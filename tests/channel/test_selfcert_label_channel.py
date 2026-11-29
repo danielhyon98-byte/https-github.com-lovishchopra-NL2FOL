@@ -367,7 +367,11 @@ def test_a_structured_report_is_labelled_with_its_own_texts():
     rep = _report().model_copy(update={"assumptions": ["Assume no air resistance."]})
     assert answer_label_text(rep) == TEXT + "\n\nAssume no air resistance."
     assert answer_label_text(_report()) == TEXT
-    assert answer_label_text(rep, TEXT) == TEXT  # an answer that arrived as prose is labelled as it arrived
+    # Rewritten in stage 2b (ruling R-2.b(i), interface I19; the review of 73fee733): stage 2a pinned an answer that arrived as
+    # prose labelled as it arrived (``== TEXT``), so the report texts that travel in its delivered payload beside the prose (the
+    # hub-given agent version among them) were never labelled. The prose path now reads the report's own texts, as the
+    # structured path does.
+    assert answer_label_text(rep, TEXT) == TEXT + "\n\nAssume no air resistance."
 
 
 def test_a_report_relayed_by_its_author_is_labelled_on_its_delivery_text():

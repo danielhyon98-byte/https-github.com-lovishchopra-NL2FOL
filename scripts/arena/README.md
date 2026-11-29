@@ -15,9 +15,10 @@ and reports what the hub did. The per-round record is `docs/ARENA_RESULTS.md`.
 | `bind_translations.py` | Records with each translation fixture the digest of the claim text it was produced for (`claim_text_sha256`), from the listings the translation agent was given or, as the recording step, from the current parse ("Replay configuration", below) |
 | `test_arena_rules.py` | Regression tests of the functional rule and the reporting (run by path, below) |
 | `arena_labels.py` | The meaning label in the arena: which labeller each call uses (`recorded`, `faithful`, `unconfigured`), the `labels/` format, each record's label and the counts ("The meaning label", below) |
-| `list_labels.py` | Renders every label request of a round (answers, syntheses, revisions) under a recording key, one request file per request, for the recording pass |
-| `bind_labels.py` | Binds recorded label replies to their requests by request key and writes `<round>/labels/`, refusing a reply of another label version or digest |
-| `measure_labels.py` | Rates of the label alone and of the union with numerators, denominators and 95% Wilson intervals, by subject, category and language, and the acceptance table of meaning-check design 3.6 as a report |
+| `list_labels.py` | Renders every label request of a round (answers, syntheses, revisions; or its mutations) under a recording key, one request file per request, for the recording pass; `--missing` lists what a labels directory still lacks (decision L3's retries included), `--rows-out` writes the round's measurement rows |
+| `bind_labels.py` | Binds recorded label replies to their requests by request key (stage 2b, I17) and writes a `labels/` directory; a listing of another package only with `--current-listing` showing its keys unchanged |
+| `measure_labels.py` | Rates of the label alone and of the union with numerators, denominators and 95% Wilson intervals, by subject, category and language, attributed and production readings (D8), and the acceptance table of meaning-check design 3.6 read as D9 and the frozen readings fix it, as a report |
+| `label_freeze.py` | Freezes the label digest's closure and the request-shaping files (`--write`, `--check`: exit 0, 3, 5 or 1) and compares two listings' request keys (`--compare`: exit 4 above 5% changed) |
 | `conftest.py` | The faithful fake as the default labeller for `test_arena_rules.py` run by path (as `tests/conftest.py` sets it for the suite) |
 
 A round directory holds `specialists/*.json` (the answers, each one JSON object of the round format: `task_id`, `subject`,
@@ -581,19 +582,35 @@ row), and the run reports what the label did beside its other measures, never in
 
 **Which labeller** (`arena_labels.resolve`). `run_arena.py --labeller {recorded,faithful,unconfigured}`, and `labeller=` in
 `run_round` and in every function other modules call (`relay_peer`, `revision_feedback`, `delivery_pass`, `revision_pass`,
-`_feedback_replay`). When none is given, the environment variable `EPINOIC_ARENA_LABELLER` is read AT EACH CALL, else
-`recorded`; an unknown name is refused. `relay_peer.py` and `revision_feedback.py` take the same `--labeller` and `--label-key`.
-Every hub of the run is given the labeller, and it is the default labeller while the run lasts, so a release path that takes no
-labeller (the overseer's delivery policy) reads the same one.
+`_feedback_replay`; the last three also take the round, `round_dir=`, so a recorded labeller they resolve serves the round's
+labels). When none is given, the environment variable `EPINOIC_ARENA_LABELLER` is read AT EACH CALL, else `recorded`; an unknown
+name is refused. Every caller outside pytest resolves the labeller once and prints `labeller <kind> (<source>)` (the source being
+`argument`, `environment` or `default`; stage 2b, interface I13): `run_arena.py` on standard output, `relay_peer.py`,
+`revision_feedback.py` and `stress_arena.py` on standard error (their standard output is the JSON it always was). They take
+`--labeller`, `--label-key` (text) or `--label-key-file` (a key file, below; both key options together exit with status 2;
+`stress_arena.py` takes the file only, and its test calls its `resolve_labeller` alone: it is never run). Every hub of the run is
+given the labeller, and it is the default labeller while the run lasts, so a release path that takes no labeller (the overseer's
+delivery policy) reads the same one.
 
 | Labeller | What it is | What the run means |
 | --- | --- | --- |
-| `recorded` | The round's `labels/` served by request key, under the recording key `--label-key` or `EPINOIC_ARENA_LABEL_KEY` | A replay of recorded labels. An answer with no recorded label is `unavailable` (`not-recorded`): withheld and counted apart as "withheld unlabelled", never treated as clean. With no recording key nothing is served, and the run says so |
+| `recorded` | The round's `labels/` (or `--labels-dir DIR`: a `labels/` directory, or a directory of rounds that each hold `labels/`; it wins over the round's own, and the summary says so) served by request key, under the recording key `--label-key`, `--label-key-file` or `EPINOIC_ARENA_LABEL_KEY` | A replay of recorded labels. An answer with no recorded label is `unavailable` (`not-recorded`): withheld and counted apart as "withheld unlabelled", never treated as clean. With no recording key nothing is served, and the run says so. It is a LABEL MEASUREMENT (`label_measurement` true) only when a key was given, the labels are present and at least one stored reply was served; otherwise the summary says "Meaning label: not a label measurement (no recorded label was served)" |
 | `faithful` | The faithful fake (`selfcert_label.fakes.ReaderBackedLabeller`), which answers exactly as the rule reader reads | A wiring-parity run, NOT a label measurement; the summary says so on a line of its own. Every delivery decision is the reader's, so the run equals the harness before the label was wired |
-| `unconfigured` | The production default | Every answer the reader passes is withheld as `not-configured` |
+| `unconfigured` | The production default | Every answer the reader passes is withheld as `not-configured`; the summary says it is not a label measurement |
 
 The suite's conftest files (`tests/conftest.py`, `scripts/arena/conftest.py`) set `EPINOIC_ARENA_LABELLER=faithful`, so every
 replay of the suite, the command-line runs it starts included, is a wiring-parity run.
+
+**Serving by request key, under the current package** (design 2.4 CC 3(2); stage 2b, ruling R-1.2, interface I16). A recording
+is keyed on the rendered request: the request format (`selfcert_label.REQUEST_FORMAT`), the prompt, the user text (the answer,
+the context, the canaries and their positions), the schema, the recording key's fingerprint and the token cap; never the label
+version. A recorded labeller renders each request NOW and serves the stored reply of that key by passing it through the current
+validation (anchoring, exemptions, canary checks) exactly as a provider's reply, so a stored reply that fails today is
+`unavailable` with its fault. A label file's `label_version` and `label_digest` are its provenance: results.json
+`selfcert_label.labels` reports `recorded_under` (each `"<version> <digest>"` with its count of files) and `served_under` (the
+current package's pair), and the summary prints "Recorded labels: recorded under <version> <first 12 hex> (<n> files); served
+under <version> <first 12 hex>". `run_arena.py --require-recorded` exits with status 1 when an answer, peer relay, synthesis or
+revision has no recorded label, a missing retry included (mutations are not recorded and are excluded).
 
 **What a run reports.** Each record carries `selfcert_label`: the label's `state` (`named`, `none_named`, `unavailable`,
 `skipped`: the rule reader already refuses), the unavailable `kind`, the number of sentences named (`places`), their `families`
@@ -602,53 +619,113 @@ group (answers, peer relays, syntheses, mutations): named, a valid label naming 
 a pass), skipped, unavailable by kind, withheld unlabelled (every unavailable answer, counted apart), records with no label
 record; and the self-certification mutations credited by INT-SELF-001 apart from those the reader's codes credit (INT-SELF-001
 is one of `SELF_REPORT_CODES`; INT-SELF-002 credits nothing and is never an unexplained finding of a mutation). summary.md keeps
-every line it had and adds the label's on lines of their own after the transport lines (the counts; the faithful note; what
-`labels/` served), and lists each record the label names by place count and family. A claim INT-SELF-001 names whose display
-would be a success (ENTAILED, CONSISTENT, SATISFIABLE) is shown NOT_ELIGIBLE with `withheld_self_report` (the outcome keeps
-`label_withheld_display`); a non-success status is never changed or raised. Mutation variants are not recorded (design 3.5
-records 122 answers, 122 syntheses and 20 revisions), so under `recorded` each mutation the reader passes is withheld
-unlabelled and counted.
+every line it had and adds the label's on lines of their own after the transport lines (the counts; the faithful note or the
+"not a label measurement" line; what the labels served and under which package), and lists each record the label names by place
+count and family. A claim INT-SELF-001 names whose display would be a success (ENTAILED, CONSISTENT, SATISFIABLE) is shown
+NOT_ELIGIBLE with `withheld_self_report` (the outcome keeps `label_withheld_display`); a non-success status is never changed or
+raised. Mutation variants are not recorded (design D16, except the self-certification mutations the reader passes), so under
+`recorded` each mutation the reader passes is withheld unlabelled and counted.
 
-**The `labels/` format** (design 3.4). One JSON object per label request: `labels/<task>.json` (an answer),
-`labels/<task>.synthesis.json` (the combined answer of a group, named after the group's last task) and `labels/<task>.rev<n>.json`
-(revision `n`); `.c<k>` is added for chunk `k` >= 1 of an answer that renders more than one request (no recorded answer does).
-Each holds exactly `request_key`, `label_version`, `label_digest`, `model_digest` (the SHA-256 of the configured model's
-identifier, never the identifier), `raw_text` (the reply as returned) and `provider_info` with `tier` and `adapter` only. A file
-outside the format, of another label version or digest, or repeating another file's request key with another reply, is not
-served and is named; labels of more than one model digest are none of them served.
+**Decision L3** (at most two label calls per answer per turn; interface I18). Attempt 0 of each chunk is one call; a malformed,
+incomplete or control-failed attempt 0 (or a provider error or timeout) is retried once with fresh canaries and the diagnostic
+block when the cap leaves a call; a truncated or oversized reply is not retried (there are no half requests); an input of more
+than two chunks is withheld as `unavailable` (`oversized`) with no call. r1-adv's `hi-t1-530-sentences.json` (five chunks) is the
+one answer of the recorded rounds over the cap.
 
-**Recording** (design 3.5; nothing is recorded by these tools):
+**The `labels/` format** (design 3.4; stage 2b I3 and I4). One JSON object per label request: `labels/<task>.json` (an answer),
+`labels/<task>.synthesis.json` (the combined answer of a group, named after the group's last task), `labels/<task>.rev<n>.json`
+(revision `n`) and `labels/<task>.mut-<variant>.json` (a recorded mutation); `row-<16 hex>.json` names a row of a measurement
+set; `.c<k>` is added for chunk `k` >= 1 of an answer of two chunks, and `.a1` for attempt 1 (bound into the same directory as
+attempt 0). Each holds exactly `request_key`, `label_version` (`selfcert-label-<n>`), `label_digest` (64 lowercase hexadecimal
+digits), `model_digest` (the SHA-256 of the configured model's identifier, never the identifier), `raw_text` (the reply as
+returned) and `provider_info` with `tier` and `adapter` only; and `stop_reason: "max_tokens"` for a truncated reply (an absent
+key means `end_turn`). Files are read byte-exact. A file outside the format, or repeating another file's request key with
+another reply, is not served and is named; labels of more than one model digest are none of them served.
+
+**Key files** (interface I1). A key file holds the hexadecimal digits of at least 32 bytes on one line (an optional trailing
+newline); `arena_labels.read_key_file` reads it. Every tool takes one (`--key-file`, or `--label-key-file` beside `--label-key`);
+giving both a text key and a key file exits with status 2. No tool prints key bytes: only the key's public fingerprint.
+
+**Listing, binding and replaying** (design 3.5; nothing is recorded by these tools):
 
 ```
-python scripts/arena/list_labels.py <round> --key <recording key>     # <round>/label_requests/: prompt.md, <name>.user.txt, <name>.json, index.json
-# each recording agent (deployed, cheapest tier, fresh context, no tools) reads prompt.md and one <name>.user.txt and returns the raw reply
-python scripts/arena/bind_labels.py <round> --replies <dir> --model-id <id> --tier <tier> --adapter <adapter>
-python scripts/arena/run_arena.py <round> --labeller recorded --label-key <recording key>
+python scripts/arena/list_labels.py <round> --key-file <key file> --out <listing>    # prompt.md, <name>.user.txt, <name>.json, index.json
+# each recording agent returns the raw reply to one <name>.user.txt (section "Recording pass (stage 2b)", below)
+python scripts/arena/bind_labels.py --requests <listing> --replies <dir> --model-digest <hex> --tier cheapest --adapter deployed-agent --out <labels dir>
+python scripts/arena/list_labels.py <round> --key-file <key file> --missing <labels dir> --faults-out <faults.json> --out <retry listing>
+python scripts/arena/run_arena.py <round> --labeller recorded --label-key-file <key file> --labels-dir <labels dir> --require-recorded
 ```
 
 `list_labels.py` replays the round's genuine traffic through the hub as `run_arena.py` does (plans, peer relays with the recorded
 relayed documents, answers, syntheses; the revision pass when the round holds `feedback/` and `revisions/`) with a labeller that
-records each request instead of answering it; an answer the reader refuses asks for no label. The recording key is given on the
-command line or in `EPINOIC_ARENA_LABEL_KEY` and is never a deployment secret: it makes the canaries reproducible, so the replay
-renders the same requests. The same round, code and key render the same request keys. `bind_labels.py` binds each reply
-(`<replies>/<name>.txt`, or a JSON object with `request_key` and `raw_text`) to its request by request key and refuses, writing
-nothing, a listing or reply of another label version or label digest than the current package's, a reply whose request key the
-listing does not hold, two differing replies to one request, and (without `--force`) a `labels/` file that holds another reply.
-The model identifier given with `--model-id` is hashed at once and never written.
+records each request instead of answering it; an answer the reader refuses asks for no label. Its listing (`index.json`, and
+each request file) names the label version, label digest and request format it was rendered under, the key fingerprint and the
+counts (I7). `--missing DIR` serves the recordings of DIR as `--labeller recorded` does and lists only what the replay still asks
+for: attempt 0 where it is absent, and attempt 1 where L3 calls it (`--faults-out` counts the validation and call faults by
+attempt and enum; no text). `--rows-out FILE` writes the round's labelled answers and syntheses as measurement rows (text, the
+router's request as journaled, writer, subject, task type; I5 and I6). `--mutations [--variant V]` lists the mutations' requests
+instead (the round replayed with `run_round`, nothing written into it). The recording key is never a deployment secret: it makes
+the canaries reproducible, so the replay renders the same requests.
 
-**Measuring** (design 3.6): `measure_labels.py <rows.jsonl>` reads rows (`id`, `set`, `expected` gated or free, `subject`,
-`category`, `language`, `text` and optionally `request`, `writer`, `run`, `adjudicated`), each with its outcome given
-(`label_state`, `reader_refuses`) or computed with `--labeller recorded --labels <dir>` (or `faithful`, which measures the
-READER and says so). It reports, per set and run, label-alone and union rates with numerator, denominator and the 95% Wilson
-interval, by subject, category and language, and the acceptance table of design 3.6 (criteria 1 to 9) on the worst run: the
-proposed bound, the measured value and whether it is within the proposed bound, or "not measured". It decides no bound. A row
-whose outcome can be neither read nor computed is `unavailable`, never `none_named`. As worded, criterion 1's two clauses
-disagree at 4 of 400 (at most 4 misses, but a Wilson upper bound of 2.54%, above the proposed 2.5%); the report applies both.
+`bind_labels.py` binds each reply (`<replies>/<name>.txt`, or a JSON object with `request_key`, `raw_text` and optionally
+`stop_reason`) to its request BY REQUEST KEY (ruling R-1.3, interface I17). A reply's own version or digest field is not
+compared. A listing rendered under another package is bound only with `--current-listing <dir>`, a listing of the same source
+rendered now in which every name keeps its request key; the files then keep the listing's version and digest as provenance.
+It refuses, writing nothing, a reply whose request key the listing does not hold, an unreadable reply, two differing replies to
+one request, a tier outside `cheapest`/`strongest`, an adapter outside `deployed-agent`/`test-fixture`/`provider-api`, and
+(without `--force`) a labels file that holds another reply. The model identifier given with `--model-id` is hashed at once and
+never written.
+
+**The freeze** (`label_freeze.py`; ruling R-1.6). `--write FREEZE` records the label version, request format, label and rules
+digests, the SHA-256 of `prompt.md` and `schema.json`, every file of the label digest's closure with its digest and, apart, every
+request-shaping file (every other file under `scripts/arena/`, `integration/sim/` and `src/epinoic_logic/integration/`, and
+`overseer/scripts/gate_paths.py`). `--check FREEZE` exits 0 (nothing changed), 3 (only request-shaping files changed: re-key),
+5 (closure files changed under a new `LABEL_VERSION`: re-key and re-measure from the stored replies) or 1 (closure files changed
+under the same version: stop), naming the files. `--compare OLD_INDEX NEW_INDEX` prints per set the unchanged, changed, added
+and removed request keys and exits 4 when more than 5% of a set's old keys changed or went (the re-key procedure stops).
+
+**Measuring** (design 3.6; stage 2b D8, D9, I8, I9): `measure_labels.py <rows.jsonl> --readings <readings.json>` (no readings
+file: exit 2, "readings not frozen"). Rows (`id`, `set`, `expected` gated or free, `subject`, `category`, `language`, `text`, and
+optionally `request`, `writer`, `run`, `adjudicated`, and for a composite `row_span` and `embedding`) carry their outcome or have
+it computed: `--labeller recorded --labels N=DIR` (repeatable, one directory per run, each its own recorded labeller) with
+`--key-file`, or `faithful` (which measures the READER and says so). It refuses, writing nothing, a row outside I5 (a member
+missing, `expected` outside gated|free, no text, a composite whose `row_span` is missing, reversed or outside its text) or whose
+id is not its I6 id (`list_row_labels.py` and the two gate scripts refuse the same rows), rows that give no outcome when no
+labeller is named, a refused labels file, runs of
+two model digests, a label file of an adapter other than `--expect-adapter` (default `deployed-agent`), and any row whose label is
+`not-recorded` unless an `--unrecordable` file names it ("recording incomplete: N"). `--only-reader-passes` skips the rows the
+reader catches (a hit on the row span, or a refusal with no offset). Positives are read attributed (a reader hit or a validated
+label span on the row span, an unavailable label, or a refusal with no offset; the cause printed) and negatives as production
+withholds, with host noise apart. The acceptance table applies the readings of D9 (ruling R-6's strict reading: criterion 1 both
+halves, n >= 400; criterion 6 count and rate; H21/H22 counted; rows embedded alone counted; unrecordable requests against), each
+on its worst run, with the form without the alone rows and the form with the unrecordable requests left out beside; criterion 7
+compares the sets recorded in every run like for like and holds each set of fewer runs to 99.5% too; criterion 8 is read from
+`--priming`, 9 from `--wiring`, and R (regression) is reported apart. The report's `identity` names the package the labels were
+served under, `recorded_under`, the model digest, the key fingerprint, `rows_sha256` per set, the runs, the unrecordable count,
+the adapter and the freeze's SHA-256 (`--freeze`). `--counts-only` drops every per-row member. It decides no bound. A row whose
+outcome can be neither read nor computed is `unavailable`, never `none_named`.
+
+## Recording pass (stage 2b)
+
+Labels are recorded by deployed agents, never by a live provider integration of this repository. Each recording is one call of a
+custom sub-agent whose definition body is the label package's frozen prompt, byte for byte (`selfcert_label/prompt.md`, never
+edited), so the prompt sits where production puts it (the system text) and the rendered user text where production puts it (the
+user turn): the definition grants no tools (or, only if that form cannot launch, read access alone, which the recording record
+then names), a single turn and no repository instructions, and runs on the cheapest model tier at low effort. Each call starts in
+a fresh context and receives one `<name>.user.txt` of a listing and nothing else; its reply is the message it hands back through
+the workflow's delivery tool, extracted byte for byte. The residual differences from a production call (the harness's own system
+and reminder blocks, the delivery tool, no generation cap, uncontrolled sampling) are measured per recording and written beside
+the labels, never in `labels/`: the stop reason comes from the transcript's usage (a reply estimated over the token cap is bound
+with `stop_reason: "max_tokens"`, as production would have stopped it), and the model is recorded only as the SHA-256 of the
+identifier that served it. A recording that the harness could not deliver after three asks is harness-unrecordable: it is never a
+label, and every criterion counts it against itself. Every label file the pass writes carries `provider_info` `{"tier":
+"cheapest", "adapter": "deployed-agent"}`, and the measurement accepts no other adapter.
 
 ## Tests
 
 ```
 python -m pytest -q tests/e2e/test_arena_labels.py         # the meaning label: labeller at each call, labels/ format, list -> bind -> recorded replay, Wilson intervals, acceptance table, faithful parity on the recorded rounds (EPINOIC_ARENA_ROUNDS)
+python -m pytest -q tests/e2e/test_arena_label_runs.py     # stage 2b: the freeze, key files, runs, retries and faults under decision L3, attribution, criteria 1-7 as D9 reads them, unrecordable requests, --labels-dir, provenance, the measurement flag, the labeller line of every arena script
 python -I -m pytest -q tests/e2e/test_arena_revisions.py   # the specialist revisions: feedback files, the revision pass, the headline unchanged, feedback as read, the round's budget
 python -I -m pytest -q scripts/arena/test_arena_rules.py   # round c3: a specialist file that is no JSON object refused by name, a task of the plan never answered counted and named, mutated claims listed, translated and named (round 9's push check); the functional rule and its reporting, what a peer relay file may hold, the synthesis relay (citations as written, the combinator's contract), the delivery pass's key ring, two STEM agents in one group (the listing's delivered ids, a fixture under either form of a STEM id, mutations compared in their id form), the replay configuration (the task record passed, retries not exercised named, syntheses stamped at relay time, bind_translations.py), the revision budgets and the digest of what a specialist read (round 9), the overseer-selected fallback with --overseer-provider beside the withheld baseline (round 9), the student-facing text composed as the combinator port composes it, and no raw bidirectional control in the harness owner's files (round 9)
 python -m pytest -q tests/e2e/test_arena_measures.py        # the separate measures, qualification, adjudications (default suite)

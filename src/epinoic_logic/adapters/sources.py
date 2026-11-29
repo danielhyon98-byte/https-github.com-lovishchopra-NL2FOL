@@ -957,6 +957,9 @@ OWN_MODEL_NOTE = ("the writer's own model sentence, under a 'Model:' or 'Rewrite
                   "a 'Better:' rewrite, a correction after an arrow): its words occur in none of the supplied texts, no "
                   "supplied text holds all of its words but one or two, and none holds four of its words in a row, so it is not a quotation "
                   "of a supplied text and is not checked as one")
+#: The fixed notes of this module that parsers write into a report's fields (stage 2b, ruling R-20 item 6; see
+#: ``selfcert.pieces.parser_notes``). A note with words filled in (:func:`uncredited_assumption`) is held by its shape there.
+NOTES = (OWN_EXAMPLE_NOTE, OWN_MODEL_NOTE)
 
 
 def _judged_or_reply(sentence: str, excerpt: str) -> bool:

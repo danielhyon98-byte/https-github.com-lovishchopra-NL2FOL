@@ -1630,6 +1630,13 @@ rows; it decides nothing about the website. It is not a row of the table above, 
   is withheld until labels are configured, and no label is recorded or measured yet. The kit's compatibility record accepts only
   policy 2026.11-v9 and contract 0.10; its generated copies and vectors are regenerated with the kit's own tooling. D34 stays
   open as above.
+- **Changed since (c3l, the tooling and fix round of stage 2b of the meaning check, POLICY_VERSION 2026.11-v10, contract
+  0.11):** the reader's rules stay `selfcert-5`; the policy identity binds the meaning label `selfcert-label-3`. Recorded labels
+  are keyed on the rendered request (no key binds the label version) and served by request key with re-validation under the
+  current package, at most two label calls are made per answer per turn (decision L3), and the label of an answer received as
+  prose reads its report texts (D37). No label is recorded or measured yet. The kit's compatibility record accepts only policy
+  2026.11-v10 and contract 0.11; its generated copies and vectors are regenerated with the kit's own tooling. D34 stays open as
+  above.
 
 ### D35. Translator branches for Geography and Language B
 
@@ -1677,7 +1684,8 @@ it. Stage 2b records labels with deployed agents of the cheapest tier and measur
   D14 and D23 allow live calls. In this kit: `EPINOIC_SELFCERT_LABEL` is `unconfigured` by default, and the hosted preflight
   refuses a staging or production service with no labeller (`KIT-HS-017`), with a fake or recorded labeller (`KIT-HS-018`), or
   with a provider labeller whose pair (label digest, model digest) has no acceptance record (`KIT-HS-019`). No acceptance
-  record exists yet (`integration.label.LABEL_ACCEPTANCE` is empty), so no hosted environment can start; the simulation and
+  record exists yet (the acceptance file `integration/label-acceptance.json` holds `[]`; it replaced the in-code tuple in stage
+  2b, D37), so no hosted environment can start; the simulation and
   development run with the unconfigured default (every answer the reader passes is withheld, `KIT-DL-014`), recorded labels
   (`recorded:<directory>`) or the faithful fake, and stay preflight ready.
 - **L2 (owner, 25 November 2026: yes).** The acceptance rule and the push-check rule of the design (sections 3.6 and 3.9): a
@@ -1733,3 +1741,66 @@ it. Stage 2b records labels with deployed agents of the cheapest tier and measur
   never delivered on the reader alone): there is no reader-only mode.
 - **Authority:** the owner's decision of 25 November 2026 on decision 1 and L2, with L3 to L6 as the design states them; the
   owner's delegation of decision 5.
+
+## Appendix: D37, recorded meaning labels are keyed on the rendered request (stage 2b of the meaning check)
+
+D37 records the rules the tooling round of stage 2b (fix-c3l) puts in place before the first label is recorded. Like D36 it is
+not a row of the table above. It records no label and measures nothing: every label of the round is scripted in a test,
+produced by the faithful fake, or a recording a test writes from the faithful fake.
+
+### D37. Recorded meaning labels are keyed on the rendered request
+
+- **The key (memo 2.4, row CC 3(2); stage 2b ruling R-1.1, interface I15).** A recording is keyed on the rendered request and
+  on nothing else: the request format (`selfcert-label-request/2`, which changes only when the rendering, the schema, the canary
+  generation or the prompt changes), the system text, the user text, the reply schema, the recording key's fingerprint and the
+  token cap. The rendered text no longer names the label version, and neither the request key nor the input key (which seeds the
+  canary draw) binds it, so a version bump that leaves the rendering alone keeps every recording's key. Why: stage 2a keyed on
+  the label version, so any change anywhere in the label digest's closure (about 161 modules) re-keyed every recording, and
+  each reader fix of the coming push check would have meant recording every label again.
+- **Serving (ruling R-1.2, I16).** A recording carries the label version and label digest it was rendered and recorded under,
+  as provenance only. Every serving path (the arena's recorded labeller, `FixtureCorpus` and the simulation service, the gate
+  re-run's scripts, the overseer's journal labeller of offline audits) finds a recording by request key and re-validates its
+  stored raw reply under the current package (anchoring, exemptions, canary checks), as it validates a provider's reply: a key
+  it does not hold is `not-recorded`, a stored reply that fails is `unavailable`; both withhold. Both packages are reported:
+  "recorded under" (the recordings' pairs and counts) and "served under" (the current label version and digest; the
+  simulation's `results.json` member `label_recordings` and its summary line). `integration.label.load_recordings` checks the
+  formats of I3 (`request_key` and `model_digest` 64 hexadecimal digits, `raw_text` a string, `label_version`
+  `selfcert-label-<n>`, `label_digest` 64 hexadecimal digits, `stop_reason` absent or `max_tokens`) and refuses, naming the
+  file, a recording outside them; it never compares the version or the digest with the current package.
+- **Acceptance (ruling R-1.4, I11).** The acceptance records are the file `integration/label-acceptance.json` (`[]` until a
+  measurement is accepted; read by `integration.label.load_acceptance`, which replaces stage 2a's in-code tuple). A record admits
+  a provider labeller only when its status is `accepted` (a draft admits nothing), its conditions are the deployed agents of the
+  cheapest tier, and its label version, label digest and model digest are the current package's and the configured model's: a
+  later change that moves the label digest makes the record stale (`KIT-HS-019`) until the measurement is re-run, re-using the
+  stored replies of every request whose key is unchanged. A file that cannot be read admits nothing (`KIT-HS-019`).
+- **Binding (ruling R-1.3, I17).** Replies are bound to requests by request key; a listing rendered under another package is
+  bound only when a listing of the same source rendered now holds every one of its requests with the same key.
+- **At most two label calls per answer per turn (decision L3; ruling R-2.a, I18).** Attempt 0 of each chunk, and one retry
+  (fresh canaries and the diagnostic block) after a malformed, incomplete, control, provider-error or timeout attempt 0 when the
+  cap leaves a call; a truncated or oversized attempt 0 is not retried, and an input of more than two chunks is withheld as
+  unavailable (`oversized`) with no call. In one turn a failed flight stays shared while a handle on it is open, so the hub's
+  submission joins the service's step-4 call; a forward or relay re-uses the delivery's result. A failure the cap stops is
+  withheld (memo 2.5.8).
+- **Step 4 labels the delivered text (the review of 73fee733, item 1; ruling R-2.b(i), I19).** The label reads exactly what is
+  delivered: an answer that arrives as prose is read like a structured report, its response followed by the report's own texts
+  that travel in the delivered payload (the hub-given agent version included). The service's step 4 asks the hub for that text
+  before the answer arrives (`RouterHub.answer_label_text`; `integration.turn.step4_label_text`) and submits nothing where the
+  hub would refuse the answer before labelling it, so its request equals the hub's and the two share one call. Stage 2a
+  labelled the prose alone, so a self-certification in the hub-given version string was delivered under a `none_named` record.
+- **The simulation (G8, G9, I13, I14).** `run_sim.py --labeller {unconfigured,recorded} --labels-dir D --label-key-file K`
+  gives the service and the reference step one labeller, chosen on the command line and printed (`labeller <kind> (<source>)`);
+  nothing is read from or written to the caller's environment, and a mismatch of the two sides' kinds or recording keys makes
+  G-EQ-ARENA and G-FAULT NOT RUN with the reason (`label_parity`). The reference harness and the fixture verifier take the
+  labeller the caller resolved and have no default. `integration/sim/list_service_labels.py` renders, in `list_labels.py`'s
+  layout, the requests the service's step 4 submits for the simulation's calls and fault cases; `integration/sim/gate_service_turn.py`
+  runs the gate re-run's path 7 (the service turn decision) and writes row ids and states only.
+- **What is not decided here.** The contract's supplied text (`SuppliedTextIn`) carries no author, so an answer whose supplied
+  text names one is labelled by the service under a context without that author (the label's known sources are the supplied
+  texts' titles and authors) and renders another request than the arena's; recordings made through the arena then do not serve
+  it (it is withheld as `not-recorded`). Carrying the author is a contract change for the owner.
+- **Who acts, when:** stage 2b records and measures labels under these rules; the kit step of fix-c3l moved the versions
+  (`selfcert-label-3`, policy 2026.11-v10, contract 0.11).
+- **How to reverse:** none needed: the rules only narrow what is served (a key no recording holds, or a reply that fails
+  today's validation, withholds).
+- **Authority:** the approved meaning-check design (memo 2.4, row CC 3(2)), the owner's decision L3, the orchestrator's rulings
+  R-1 and R-2 of stage 2b, and the review of 73fee733.

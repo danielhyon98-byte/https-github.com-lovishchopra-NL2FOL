@@ -290,7 +290,7 @@ BASELINE_KEY = b"probe-signing-key-0123456789012345"
 
 
 def test_the_component_versions_are_bumped_by_the_version_rules():
-    assert (IR_VERSION, ENGINE_VERSION, POLICY_VERSION, TRANSLATOR_VERSION) == ("1.0", "0.4.0", "2026.11-v9", "0.4.0")  # pin moved: POLICY_VERSION 2026.11-v9 (rules selfcert-5 and the meaning label selfcert-label-2 in the policy identity, c3k; was 2026.11-v8)
+    assert (IR_VERSION, ENGINE_VERSION, POLICY_VERSION, TRANSLATOR_VERSION) == ("1.0", "0.4.0", "2026.11-v10", "0.4.0")  # pin moved: c3l, 2026.11-v9 to 2026.11-v10 (the meaning label selfcert-label-3 in the policy identity; rules selfcert-5 unchanged). Earlier: POLICY_VERSION 2026.11-v9 (rules selfcert-5 and the meaning label selfcert-label-2 in the policy identity, c3k; was 2026.11-v8)
     v = compute_versions()
     assert v.engine_version == ENGINE_VERSION and v.policy_version == POLICY_VERSION
     assert all(isinstance(getattr(v, k), str) and len(getattr(v, k)) == 64 for k in ("build_id", "schema_id", "policy_id"))

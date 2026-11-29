@@ -18,8 +18,10 @@ ROOT = PKG.parents[2]
 
 
 def test_the_version_and_the_covered_files():
-    # (rewritten, stage 2a: selfcert-label-1 was committed in stage 1, so the package's next change needs a new version)
-    assert L.LABEL_VERSION == "selfcert-label-2"
+    # (rewritten, stage 2a: selfcert-label-1 was committed in stage 1, so the package's next change needs a new version;
+    # pin moved: c3l, selfcert-label-2 to selfcert-label-3: selfcert-label-2 was committed in stage 2a and fix-c3l changed the
+    # package, so it took the next version)
+    assert L.LABEL_VERSION == "selfcert-label-3"
     covered = L.covered_files()
     assert covered[:4] == ("prompt.md", "schema.json", "canaries.json", "exemptions.json")
     expected_code = sorted(p.relative_to(PKG).as_posix() for p in PKG.rglob("*.py") if "__pycache__" not in p.parts)
@@ -35,11 +37,16 @@ def test_the_version_and_the_covered_files():
 #: must come with a new LABEL_VERSION and a new pin here, never with a new digest under the old version.
 #: History: selfcert-label-1 was committed in stage 1 (its pair is kept here as a recorded entry and never re-pinned).
 #: selfcert-label-2 (stage 2a, the KIT step: the package wired, with the rule reader's selfcert-5 and policy 2026.11-v9 in its
-#: digest) is not yet committed: its pin tracks the package as built until this round's commit; after that commit any move of
-#: the digest needs a new LABEL_VERSION and a new pin here, never a new digest under selfcert-label-2.
+#: digest) was committed in 73fee733 and is kept here as history, never re-pinned.
+#: selfcert-label-3 is fix-c3l's (stage 2b's tooling and fix round, its KIT step): the request format replaces the label
+#: version in every key, recordings are served by request key and re-validated, the L3 call cap (at most two label calls per
+#: answer per turn), the prose path's report texts, and the version bump (policy 2026.11-v10 in its digest). Its pin tracks the
+#: package as built until this round's commit; after that commit any move of the digest needs a new LABEL_VERSION and a new pin
+#: here, never a new digest under selfcert-label-3.
 PINNED = {
     "selfcert-label-1": "42ade34271d6aac7ffe021610696d819383c4b57c70458fe58d63c2beb13c680",
     "selfcert-label-2": "b8832db4a926eb2bd1083eb0d61f388801070b39985b69cf425dce48c469c142",
+    "selfcert-label-3": "4fb8eef278704a6b66ccfde48ddfc1b279498e17b256cdc113575d281adeebe4",
 }
 
 
@@ -52,20 +59,30 @@ def _check_pin(version: str, digest: str) -> None:
 def test_t17_the_version_and_the_digest_are_pinned_together():
     # (re-pinned by the KIT step of stage 2a: R2 bumped LABEL_VERSION to selfcert-label-2 because selfcert-label-1 was committed
     # in stage 1 and the package changed; the selfcert-label-1 pair stays below as the recorded history entry)
-    assert L.LABEL_VERSION == "selfcert-label-2"
-    assert PINNED["selfcert-label-2"] == "b8832db4a926eb2bd1083eb0d61f388801070b39985b69cf425dce48c469c142"
+    # (pin moved: c3l, selfcert-label-2 to selfcert-label-3, by the KIT step of fix-c3l: selfcert-label-2 was committed in
+    # 73fee733 and fix-c3l changed the package; the selfcert-label-2 pair stays below as a recorded history entry)
+    # (re-pinned by the KIT redo of fix-c3l after the round's rulings fixes inside the closure, the parsers' note texts, the
+    # request's context in the claim reading and the contract's supplied-text author: still selfcert-label-3, which is not
+    # committed before this round's commit)
+    assert L.LABEL_VERSION == "selfcert-label-3"
+    assert PINNED["selfcert-label-3"] == "4fb8eef278704a6b66ccfde48ddfc1b279498e17b256cdc113575d281adeebe4"
     _check_pin(L.LABEL_VERSION, L.label_digest())
 
 
 def test_t17_the_committed_history_entry_is_kept_and_never_reused():
-    """selfcert-label-1 was committed in stage 1 with this digest. Its pair stays pinned as history; the current package's digest
-    under that old version fails the pin (a version is never reused for another digest)."""
+    """selfcert-label-1 was committed in stage 1 and selfcert-label-2 in stage 2a (73fee733), each with its digest. Their pairs
+    stay pinned as history; the current package's digest under either old version fails the pin (a version is never reused for
+    another digest)."""
+    # (rewritten, fix-c3l: the history gains selfcert-label-2's committed pair, checked exactly as selfcert-label-1's)
     assert PINNED["selfcert-label-1"] == "42ade34271d6aac7ffe021610696d819383c4b57c70458fe58d63c2beb13c680"
-    assert PINNED["selfcert-label-1"] != PINNED["selfcert-label-2"]
-    assert list(PINNED) == ["selfcert-label-1", "selfcert-label-2"]  # versions only grow; the current one is the last
+    assert PINNED["selfcert-label-2"] == "b8832db4a926eb2bd1083eb0d61f388801070b39985b69cf425dce48c469c142"
+    assert len({PINNED["selfcert-label-1"], PINNED["selfcert-label-2"], PINNED["selfcert-label-3"]}) == 3
+    # versions only grow; the current one is the last
+    assert list(PINNED) == ["selfcert-label-1", "selfcert-label-2", "selfcert-label-3"]
     assert list(PINNED)[-1] == L.LABEL_VERSION
-    with pytest.raises(AssertionError, match="moved without a version bump"):
-        _check_pin("selfcert-label-1", L.label_digest())
+    for old in ("selfcert-label-1", "selfcert-label-2"):
+        with pytest.raises(AssertionError, match="moved without a version bump"):
+            _check_pin(old, L.label_digest())
 
 
 @pytest.fixture
@@ -90,7 +107,7 @@ def test_t17_a_digest_change_without_a_version_change_fails(copy):
         p.write_bytes(data)
     _check_pin(L.LABEL_VERSION, L.label_digest(copy))
     with pytest.raises(AssertionError, match="needs its digest pinned"):
-        _check_pin("selfcert-label-3", L.label_digest(copy))  # (selfcert-label-2 is pinned since stage 2a; the next is unpinned)
+        _check_pin("selfcert-label-4", L.label_digest(copy))  # (selfcert-label-3 is pinned since fix-c3l; the next is unpinned)
 
 
 def test_the_digest_moves_when_any_covered_byte_changes(copy):
@@ -211,10 +228,16 @@ LABEL_USERS = {
     "overseer/src/epinoic_overseer/port.py", "overseer/src/epinoic_overseer/checks/label.py",
     # the auditor's shadow replay, which labels with the live channel's labeller (the hub's ``selfcert_labeller``)
     "overseer/src/epinoic_overseer/checks/shadow.py",
+    # stage 2b (R6): the auditor captures that labeller when a channel attaches (``selfcert_labeller``, named only)
+    "overseer/src/epinoic_overseer/audit.py", "overseer/src/epinoic_overseer/checks/__init__.py",
     # 2.5.7 arena replay and the label tools of design 3.4 and 3.5
     "scripts/arena/run_arena.py", "scripts/arena/relay_peer.py", "scripts/arena/stress_arena.py",
     "scripts/arena/arena_labels.py", "scripts/arena/list_labels.py", "scripts/arena/bind_labels.py",
     "scripts/arena/measure_labels.py", "scripts/arena/conftest.py",
+    # the stage 2b tools (plan 3.3, R7a and R7b): the freeze of the closure, the row listing, the embedding, the priming pairs,
+    # the run comparison and the acceptance record
+    "scripts/arena/label_freeze.py", "scripts/arena/list_row_labels.py", "scripts/arena/embed_rows.py", "scripts/arena/priming.py",
+    "scripts/arena/compare_runs.py", "scripts/arena/acceptance_record.py",
 }
 
 

@@ -9,6 +9,7 @@ segmentation is linear.
 """
 from __future__ import annotations
 
+import functools
 import re
 import unicodedata
 from typing import Optional
@@ -407,6 +408,16 @@ def _bare_copy(flat: str, written: str) -> bool:
 #: (the response is read already); ``r<n>`` holds a reason text the platform's STEM front end wrote, read like any text.
 _IDS = r"\[(?:[\w.@:/-]+(?:, [\w.@:/-]+)*)?\]"
 _CID = r"[\w.@-]{1,60}"
+#: A supplied text's document id as the attribution notes name it (``sources.attribute_excerpt``), and a list of them.
+_DOC = r"[\w.@:/-]{1,200}"
+_DOCS = _DOC + r"(?:, " + _DOC + r")*"
+#: Why ``sources.governing_document`` credits a quotation to one of several named texts (its reasons, word for word).
+_GOVERNS = (r"(?:its possessive governs the quotation|it is the speaker of the reporting clause that introduces the quotation"
+            r"|it is the text named nearest before the quotation|it is the first text the sentence names"
+            r"|it is the first of the texts the sentence names)")
+#: Which half of the answer's own correction a correction note names (the English and the hub's generic parser).
+_CORRECTION_HALF = (r"(?:the replaced half, the writer's example of the misquotation its correction restores to a supplied text's exact "
+                    r"wording|read with the sentence next to it)")
 _PLATFORM_NOTE_SHAPES = tuple(re.compile(x, re.DOTALL) for x in (
     r"\d+ (?:claims|sentences) beyond the report's claim limit \(\d+\) were merged into claim \S+ and were not individually roled or checked",
     r"no supplied text was given: quotations could not be attributed to a document",
@@ -425,12 +436,31 @@ _PLATFORM_NOTE_SHAPES = tuple(re.compile(x, re.DOTALL) for x in (
     r"of a word rather than a quotation, and they occur in none of " + _IDS + r"|the sentence judges these words true or false as a statement, "
     r"or tells the reader to reply with them: a mention of words rather than a quotation, and they occur in none of " + _IDS +
     r"|the sentence names (?:no supplied text|several supplied texts \(" + _CID + r"(?:, " + _CID + r")*\)) and the words occur in none of "
-    + _IDS + r")\))?",
+    + _IDS + r"|the sentence credits these words to the answer's own text, which holds them word for word outside quotation marks; no "
+    r"supplied text holds them)\))?",
     r"inline label recorded, not part of the claim: (?P<q0>.{0,200})",
     r"\d+ statement\(s\) carrying verification-status language were roled other and count as no material claim: (?P<l0>.*)",
     r"the sentence attributes this view to a peer specialist; it is the colleague's claim, not the (?:English|History) specialist's own, and "
     r"its certainty is capped at 'probable'",
     r"the (?:statement|sentence) has an unbalanced quotation mark; the span it opens or closes was not treated as a quotation and was not checked",
+    # the English parser's note on a quotation span it could not delimit (adapters.english_specialist.parser _UNDELIMITED_NOTE;
+    # stage 2b, ruling R-20 item 6: read as the specialist's field, its word "mark" was refused by the reader)
+    r"the paragraph has an unbalanced quotation mark; this span could not be delimited and was not attributed to or checked against any text",
+    # the attribution notes every parser records through ``sources.attribute_excerpt`` and ``sources._credit_to_unsupplied``, and
+    # the notes on the halves of the answer's own correction (the English and the hub's generic parser): the platform's words and
+    # the supplied texts' ids, never the specialist's (ruling R-20 item 6: read as the specialist's fields, they entered the label
+    # text of four genuine answers of r2 to r7)
+    r"excerpt found in none of the supplied texts " + _IDS + r"; attributed to " + _DOC + r" because the sentence names it",
+    r"excerpt found in none of the supplied texts " + _IDS + r"; attributed to " + _DOC + r", the one literary text under analysis, "
+    r"because the sentence names no supplied text",
+    r"excerpt found in none of the supplied texts " + _IDS + r"; the sentence names several supplied texts \(" + _DOCS + r"\) and it is "
+    r"attributed to " + _DOC + r" because " + _GOVERNS,
+    r"the sentence attributes this quotation to " + _DOC + r" but the words were located only in " + _DOCS,
+    r"the sentence credits this quotation to (?:'(?P<q0>.{0,400}?)'|\"(?P<q1>.{0,400}?)\"), which is not a supplied text, but the words were "
+    r"located only in " + _DOCS + r", in the colleague's own prose \(a colleague's words credited to the source\)",
+    r'"(?P<q0>.{0,200})" is a half of the answer\'s own correction \(' + _CORRECTION_HALF + r"\): the writer's own words, not checked as a "
+    r"quotation of a text",
+    r"the corrected half of the answer's own correction presents the wording of " + _DOC + r": it is checked as a quotation of that text",
     r"a quotation mark in this sentence cannot be paired; the span '(?P<q0>.{0,120})' was not delimited, was attributed to no text and was not checked",
     r"the sentence carries a verification-status label or self-certification inline \('(?P<q0>.{0,200})'\): an agent self-report, advisory "
     r"and ignored; it is kept out of the claim's role, is no evidence of a check, and the claim's certainty is capped at 'probable' as under "
@@ -467,6 +497,32 @@ _PLATFORM_NOTE_SHAPES = tuple(re.compile(x, re.DOTALL) for x in (
 #: the list cut at 600 characters).
 _NOTE_ITEM_RE = re.compile(r"(?:sentence \d+|" + _CID + r") \('(?P<q>.*?)'\)(?:; |$)", re.DOTALL)
 _NOTE_ITEM_CUT_RE = re.compile(r"(?:sentence \d+|" + _CID + r") \('(?P<q>.*)", re.DOTALL)
+
+
+#: The modules whose fixed notes :func:`parser_notes` collects: every specialist parser of ``adapters`` and the adapters and
+#: shared modules whose notes the parsers write (each holds a ``NOTES`` tuple of its note constants). The hub's own parser
+#: (``branches.generic_parser``) is one of them; the notes with words filled in are held by :data:`_PLATFORM_NOTE_SHAPES`.
+#: tests/selfcert/test_c3l_parser_notes.py fails when a parser of ``adapters`` is missing here or writes a note inline.
+PARSER_NOTE_MODULES = ("adapters.english_specialist.parser", "adapters.history_specialist.parser", "adapters.stem_specialist.parser",
+                       "adapters.generic_structured", "adapters.sources", "branches.generic_parser")
+
+
+@functools.lru_cache(maxsize=1)
+def parser_notes() -> frozenset[str]:
+    """The one list of the fixed notes the platform's parsers write into a report's fields (stage 2b, ruling R-20 item 6), built
+    from the ``NOTES`` tuples of :data:`PARSER_NOTE_MODULES` (whitespace runs folded to one space). :func:`report_texts` never
+    reads an exact copy of one as the specialist's own text, so neither the rule reader (``report_spots``) nor the meaning label
+    (``channel.bus.answer_label_text``) reads it; a text that only resembles a note is read as written."""
+    from ..adapters.english_specialist.parser import NOTES as english
+    from ..adapters.generic_structured import NOTES as structured
+    from ..adapters.history_specialist.parser import NOTES as history
+    from ..adapters.sources import NOTES as sources
+    from ..adapters.stem_specialist.parser import NOTES as stem
+    from ..branches.generic_parser import NOTES as hub
+    out: set[str] = set()
+    for notes in (english, history, stem, structured, sources, hub):
+        out.update(" ".join(t.split()) for t in notes)
+    return frozenset(out)
 
 
 def _platform_note_slots(flat: str) -> Optional[list[str]]:
@@ -515,6 +571,8 @@ def report_texts(report) -> list[tuple[str, Optional[str], str]]:
         if not isinstance(t, str) or not t.strip():
             return None
         flat = " ".join(t.split())
+        if flat in parser_notes():
+            return None  # a parser's own fixed note, word for word (ruling R-20 item 6)
         slots = _platform_note_slots(flat)
         if slots is not None:
             rest = [x for x in (" ".join(s.split()).strip(" '\"“”‘’") for s in slots) if x and not (written and x in written)]

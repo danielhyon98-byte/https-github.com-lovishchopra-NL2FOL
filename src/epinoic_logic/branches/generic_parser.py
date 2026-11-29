@@ -138,6 +138,10 @@ _JUDGE = ("therefore", "overall", "to a large extent", "on balance", "in conclus
 _MAX_CLAIMS = 512
 _TAIL_CLAIM_ID = "g.tail"
 _SELF_REPORT = "self-certified in the response text"
+_UNBALANCED_NOTE = "the sentence has an unbalanced quotation mark; the span it opens or closes was not treated as a quotation and was not checked"
+#: Every fixed note the hub's own parser writes into a report's fields (stage 2b, ruling R-20 item 6): ``selfcert.pieces.parser_notes``
+#: builds its one list from this tuple and the specialist parsers'; a note with words filled in is held by its shape there.
+NOTES = (_UNBALANCED_NOTE, OWN_MODEL_NOTE)
 _AGENT_TAG_MAX = 48
 
 # ------------------------------------------------------------------ part labels and mark annotations
@@ -1094,7 +1098,7 @@ class GenericTextParser:
                     refs_of[i].append(SourceRef(document_id=doc, excerpt=(strip_trailing_punctuation(ex) or ex)[:2000]))
                 assumptions_of[i].extend(notes_for_excerpt)
             if not u.is_json and dangling_quote_offset(sent) is not None:
-                assumptions_of[i].append("the sentence has an unbalanced quotation mark; the span it opens or closes was not treated as a quotation and was not checked")
+                assumptions_of[i].append(_UNBALANCED_NOTE)
             core, notes = split_note_clauses(sent)
             if core:  # a substantive sentence keeps its role; the inline label travels as an assumption (each distinct label once)
                 for note in notes:

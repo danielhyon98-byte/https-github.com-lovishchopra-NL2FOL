@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the infrastructure's feedback on the round's genuine answers, through the audited hub.
 
-Usage: revision_feedback.py <round_dir> [--revision-rounds N] [--labeller recorded|faithful|unconfigured] [--label-key KEY]
+Usage: revision_feedback.py <round_dir> [--revision-rounds N] [--labeller recorded|faithful|unconfigured]
+                             [--label-key KEY | --label-key-file FILE]
                              [--all | <task_id> ...]
 
 Replays each group's genuine traffic on a hub carrying a transfer auditor (the requests, the peer relays with the recorded
@@ -37,8 +38,11 @@ rendered digest are still the recorded ones (``recorded_feedback_checks``), then
 
 The meaning label (meaning-check design 2.5.7): every answer of the replay is labelled as the hub labels it, with
 ``--labeller`` (default ``EPINOIC_ARENA_LABELLER`` when set, else ``recorded``: the round's labels/ with the recording key
-``--label-key`` or ``EPINOIC_ARENA_LABEL_KEY``; ``scripts/arena/arena_labels.py``). An answer the label could not read is
-withheld as an outage and gets no revision request (it is not the specialist's fault).
+``--label-key`` or ``EPINOIC_ARENA_LABEL_KEY``, or read from ``--label-key-file``: the hexadecimal digits of at least 32 bytes
+on one line; both options together exit with status 2; ``scripts/arena/arena_labels.py``). The labeller is resolved once and its
+line, ``labeller <kind> (<source>)``, is printed on standard error (standard output carries the JSON lines it always carried;
+stage 2b, interface I13). An answer the label could not read is withheld as an outage and gets no revision request (it is not
+the specialist's fault).
 
 Standard output is the router's: one line per answer (issued or why not, and the flaw codes), never a finding message.
 """
@@ -64,14 +68,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--labeller", choices=AL.LABELLERS, default=None,
                     help=f"the meaning label's labeller (default {AL.LABELLER_ENV} when set, else {AL.DEFAULT_LABELLER})")
     ap.add_argument("--label-key", default=None, metavar="KEY", help=f"the recording key of the round's labels/ (default {AL.LABEL_KEY_ENV})")
+    ap.add_argument("--label-key-file", type=Path, default=None, metavar="FILE",
+                    help="a file holding the recording key as hexadecimal digits on one line (at least 32 bytes); not with --label-key")
     args = ap.parse_args(argv)
     rd = args.round_dir.resolve()
     try:
-        lab = AL.resolve(args.labeller, rd, key=args.label_key)
+        key = AL.key_from_options(args.label_key, args.label_key_file)
+        lab = AL.resolve(args.labeller, rd, key=key)
     except ValueError as exc:
         ap.error(str(exc))
+    print(AL.labeller_line(lab), file=sys.stderr)
     try:
-        out = revision_feedback(rd, args.task_ids or None, revision_rounds=args.revision_rounds, labeller=lab)
+        with AL.installed(lab):
+            out = revision_feedback(rd, args.task_ids or None, revision_rounds=args.revision_rounds, labeller=lab)
     except ValueError as exc:  # a budget out of range, or one the round already records otherwise: nothing was written
         print(json.dumps({"error": str(exc)}))
         return 2

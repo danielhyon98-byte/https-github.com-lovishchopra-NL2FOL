@@ -327,12 +327,20 @@ def run_overseer_checks(view: OverseerView, *, keyring: KeyRing, store: ResultSt
                         replays: Optional[dict[str, Replay]] = None, rederived: Optional[dict[int, Rederived]] = None, presented: Optional[dict[str, Any]] = None,
                         batch: bool = True, shadow: bool = True, replay_mode: str = "none", pending: Optional[dict[str, set[str]]] = None,
                         extra_findings: Iterable[tuple[int, IntegrityFinding]] = (), sampled: tuple[int, int] = (0, 0),
-                        hand_built_translators: Iterable[str] = (), task_audits: Iterable[Any] = ()) -> AuditResult:
+                        hand_built_translators: Iterable[str] = (), task_audits: Iterable[Any] = (), labeller: Any = None,
+                        captured_labeller: Any = None) -> AuditResult:
     """Run every check over ``view``; never raises. ``hand_built_translators``: the ``translator_version`` values the
     operator declared hand-built (TRN-002 exempts their provider-less translations; recorded in the coverage).
-    ``task_audits``: the auditor's own signed task audits of the channel so far (the ``feedback`` stage reads them)."""
+    ``task_audits``: the auditor's own signed task audits of the channel so far (the ``feedback`` stage reads them).
+    ``labeller``: the meaning label's labeller the label check and the shadow replay read first (stage 2b, G7; an offline audit
+    with no live channel is given a :class:`~epinoic_overseer.label_gate.JournalLabeller` over the audited journal by its caller:
+    with none, the translator's default re-validates nothing and every labelled transfer is OVS-FID-010, fail closed);
+    ``captured_labeller``: the audited channel's labeller captured when it attached (read after ``labeller``). A JournalLabeller's
+    provenance (recorded under, served under) goes into the audit's notes."""
     ctx = CheckContext(view=view, keyring=keyring, store=store, live=live, registry=registry, presented=dict(presented or {}),
-                       hand_built_translators=frozenset(hand_built_translators), task_audits=list(task_audits))
+                       hand_built_translators=frozenset(hand_built_translators), task_audits=list(task_audits), labeller=labeller,
+                       captured_labeller=captured_labeller)
+    _provenance_note(ctx)
     ctx.coverage.replay_mode = replay_mode
     if ctx.hand_built_translators:
         ctx.coverage.hand_built_translators = sorted(ctx.hand_built_translators)
@@ -361,6 +369,21 @@ def run_overseer_checks(view: OverseerView, *, keyring: KeyRing, store: ResultSt
     cov.captured_uncited = sorted(captured - set(cited))
     return AuditResult(report=report, coverage=cov, divergences=getattr(ctx, "_divergences", []), findings=findings, transfer_states=states, task_state=task,
                        auditor_result_ids=list(ctx.auditor_result_ids), cited_result_ids=cited, translations=_safe_translation_audits(ctx, findings))
+
+
+def _provenance_note(ctx: CheckContext) -> None:
+    """The note of a JournalLabeller given to the audit (interface I16): the packages its records were recorded under and the one
+    they are served under (versions and digests only)."""
+    try:
+        from .label_gate import JournalLabeller
+        if isinstance(ctx.labeller, JournalLabeller):
+            p = ctx.labeller.over([t.event for t in ctx.view.transfers]).provenance()
+            under = "; ".join(f"recorded under {pair.split(' ')[0]} {pair.split(' ')[-1][:12]} ({n} record{'s' if n != 1 else ''})"
+                              for pair, n in p["recorded_under"].items()) or "no label record journaled"
+            served = p["served_under"].split(" ")
+            ctx.note(f"meaning label (journal labeller): {under}; served under {served[0]} {served[-1][:12]}")
+    except Exception:  # noqa: BLE001 - a note that cannot be written changes no finding
+        return
 
 
 def _safe_translation_audits(ctx: CheckContext, findings: list[tuple[int, IntegrityFinding]]) -> list[TranslationAudit]:
@@ -456,6 +479,8 @@ class _ChannelState:
     audits: list[OverseerAudit] = field(default_factory=list)
     sampled_total: int = 0
     sampled_live: int = 0
+    #: the channel's meaning-label labeller, captured when the channel attached (stage 2b, G7): kept after the channel is collected
+    labeller: Any = None
 
     def live(self) -> Any:
         return self.channel_ref() if self.channel_ref is not None else None
@@ -481,8 +506,13 @@ class TransferAuditor:
     def __init__(self, keyring: KeyRing, *, replay_mode: Literal["process", "inline"] = "process", store: Optional[ResultStore] = None,
                  journals: Optional[JournalSet] = None, queue_bound: int = 256, sample_rate: float = 0.25, eager: bool = False,
                  shadow: Literal["always", "sampled", "off"] = "sampled", shadow_sample_rate: float = 0.10, registry: Any = None,
-                 hand_built_translators: Iterable[str] = (), inline_final_release: bool = False, replayer: Optional[Replayer] = None) -> None:
+                 hand_built_translators: Iterable[str] = (), inline_final_release: bool = False, replayer: Optional[Replayer] = None,
+                 labeller: Any = None) -> None:
         self.keyring = keyring
+        #: The meaning label's labeller of this auditor's checks (stage 2b, G7): read before the labeller captured from each channel
+        #: when it attached (its ``selfcert_labeller``) by the label check (OVS-FID-010) and the shadow replay. None: the captured one,
+        #: else the translator's default at each use.
+        self.labeller = labeller
         #: Decision 20: process mode is the only replay mode a FINAL audit accepts as independent. A FINAL audit whose
         #: replays ran inline carries OVS-AUDIT-002 and is never released, unless the operator configured inline release
         #: here explicitly (contained testing); the audit's signed coverage then records ``inline_final_release``.
@@ -561,6 +591,11 @@ class TransferAuditor:
         if channel is not None:
             st.channel_ref = weakref.ref(channel)
             st.view.channel = None  # the view never holds the live channel strongly
+            if st.labeller is None:
+                try:  # captured when the channel attaches: an audit after the channel is collected re-validates with it (G7)
+                    st.labeller = getattr(channel, "selfcert_labeller", None)
+                except Exception:  # noqa: BLE001 - the default decides
+                    st.labeller = None
         if registry is not None:
             st.registry = registry
         return st
@@ -617,7 +652,8 @@ class TransferAuditor:
 
     def _ctx(self, st: _ChannelState) -> CheckContext:
         return CheckContext(view=st.view, keyring=self.keyring, store=self.store, live=st.live(), registry=st.registry,
-                            hand_built_translators=self.hand_built_translators, task_audits=[a for a in st.audits if a.scope == "task"])
+                            hand_built_translators=self.hand_built_translators, task_audits=[a for a in st.audits if a.scope == "task"],
+                            labeller=self.labeller, captured_labeller=st.labeller)
 
     def _always_ids(self, st: _ChannelState, t: Transfer) -> set[str]:
         out: set[str] = set()
@@ -959,7 +995,8 @@ class TransferAuditor:
             result = run_overseer_checks(view, keyring=self.keyring, store=self.store, live=live, registry=st.registry, replays=replays, rederived=rederived,
                                          batch=True, shadow=do_shadow, replay_mode=self.replay_mode, pending=pending, extra_findings=carried_in,
                                          sampled=(st.sampled_total - st.sampled_live, st.sampled_total) if st.sampled_live else (0, 0),
-                                         hand_built_translators=self.hand_built_translators, task_audits=[a for a in st.audits if a.scope == "task"])
+                                         hand_built_translators=self.hand_built_translators, task_audits=[a for a in st.audits if a.scope == "task"],
+                                         labeller=self.labeller, captured_labeller=st.labeller)
             cov = result.coverage
             cov.results_sampled_out = st.sampled_live
             cov.results_replay_pending = sum(len(v) for v in pending.values())

@@ -50,6 +50,49 @@ from epinoic_overseer import EngineKey, KeyRing, OverseerAudit, TransferAuditor,
 #: The overseer sub-project (this harness is its ``scripts/``).
 SUBPROJECT_ROOT = Path(__file__).resolve().parents[1]
 
+#: The meaning label's labeller of a script run (stage 2b, interface I13): ``ovs_labels.Resolved``, set once by
+#: :func:`use_labeller` from the script's ``--labeller`` before any hub is built; None (in pytest, which installs its own
+#: default) leaves every hub and arena call on the translator's default at use time.
+_LABELLER: Any = None
+
+
+def use_labeller(resolved: Any, *, stream: Any = None) -> Any:
+    """Configure the run's labeller (an ``ovs_labels.Resolved``) for every hub and arena call of this module, print its line
+    (``labeller <kind> (<source>)``, I13; for ``recorded`` its provenance) on ``stream`` (stderr), and return the Labeller. The
+    caller runs its whole work inside ``ovs_labels.installed(resolved)`` too, so a path given no labeller reads the same one."""
+    global _LABELLER
+    _LABELLER = resolved
+    if resolved is not None:
+        resolved.report(stream if stream is not None else sys.stderr)
+    return labeller()
+
+
+@contextlib.contextmanager
+def run_labeller(resolved: Any, *, stream: Any = None) -> Iterator[Any]:
+    """``with run_labeller(resolved): ...``: :func:`use_labeller` for the block, and the run's labeller installed as the default
+    labeller too (``ovs_labels.installed``); both put back after, so a script's ``main`` called in a test process leaves no labeller
+    configured behind it."""
+    import ovs_labels
+    global _LABELLER
+    previous = _LABELLER
+    try:
+        lab = use_labeller(resolved, stream=stream)
+        with ovs_labels.installed(resolved):
+            yield lab
+    finally:
+        _LABELLER = previous
+
+
+def labeller() -> Any:
+    """The run's Labeller (None: the translator's default at use time)."""
+    return getattr(_LABELLER, "labeller", None) if _LABELLER is not None else None
+
+
+def arena_labeller_kwargs() -> dict:
+    """``labeller=`` for the arena's ``run_round`` and ``_feedback_replay`` when the run configured one (I13)."""
+    lab = labeller()
+    return {"labeller": lab} if lab is not None else {}
+
 
 def _translator_root() -> Optional[Path]:
     """The translator's repository, whose arena runner (``scripts/arena/run_arena.py``) replays the recorded rounds:
@@ -308,6 +351,8 @@ def audited_arena(auditor: TransferAuditor, *, genuine_only: bool = False, verif
 
     class AuditedHub(hubmod.RouterHub):
         def __init__(self, **kw):
+            if kw.get("selfcert_labeller") is None and labeller() is not None:
+                kw["selfcert_labeller"] = labeller()  # the run's labeller (I13) when the arena gave the hub none
             super().__init__(auditor=auditor, **kw)
             hubs.append(self)
 
@@ -349,7 +394,7 @@ def run_round_without_auditor(round_copy: Path, *, genuine_only: bool = False) -
         saved["DELIVERY_PASS"] = ra.DELIVERY_PASS
         ra.DELIVERY_PASS = False
     try:
-        return ra.run_round(Path(round_copy))
+        return ra.run_round(Path(round_copy), **arena_labeller_kwargs())
     finally:
         for k, v in saved.items():
             setattr(ra, k, v)
@@ -380,7 +425,7 @@ def replay_round(round_copy: Path, auditor: TransferAuditor, *, genuine_only: bo
     auditor attached to every channel, and return the channels it opened (only those the auditor journaled)."""
     ra = arena()
     with audited_arena(auditor, genuine_only=genuine_only, verify_hook=verify_hook) as hubs:
-        results = ra.run_round(Path(round_copy))
+        results = ra.run_round(Path(round_copy), **arena_labeller_kwargs())
     journaled = set(auditor.channel_uids())
     return RoundReplay(round_name=Path(round_copy).name, round_dir=Path(round_copy), results=results, auditor=auditor, hubs=hubs,
                        channels=[c for c in channel_records(hubs) if c.uid in journaled])
@@ -499,7 +544,7 @@ def deliver_recorded_answer(items: list[dict], item: dict) -> tuple[Any, Any]:
     from epinoic_logic.api.translate import SpecialistReport
     A = arena()
     group = A.group_of(item)
-    hub = RouterHub(signing_key=A.KEY, config=A.CFG)
+    hub = RouterHub(signing_key=A.KEY, config=A.CFG, selfcert_labeller=labeller())
     try:
         hub.open_task(A.group_plan(items, group))
         m, _req, _rq = hub.dispatch(group, item["agent_id"], item["question"], A.supplied(item))
@@ -561,7 +606,7 @@ def recorded_delivery(item: dict, plan: Any, fixtures: Optional[dict[str, Any]] 
             return CLAIM_OUT_OF_SCOPE
         obj = rekeyed_fixture(fixtures[rid], claim.claim_id, claim.request_id)
         return verify_claim(claim, report, Translator(FixtureTranslationProvider({claim.claim_id: json.dumps(obj)})), config=A.CFG, signing_key=A.KEY)
-    hub = RouterHub(signing_key=A.KEY, config=A.CFG, verify_claim_fn=serve)
+    hub = RouterHub(signing_key=A.KEY, config=A.CFG, verify_claim_fn=serve, selfcert_labeller=labeller())
     try:
         hub.open_task(plan)
         m, _req, _rq = hub.dispatch(plan.task_id, item["agent_id"], item["question"], A.supplied(item))

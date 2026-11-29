@@ -1295,7 +1295,7 @@ class CorePack:
             f += self._guarded("misattributed quotations", lambda: self._misattributed_quotations(report, r, request_text), f) or []
             f += self._guarded("names of the supplied texts", lambda: self._near_miss_case_names(report, request_text), f) or []
         f += self._guarded("quotation marks", lambda: self._unbalanced_quotation_marks(report, r), f) or []
-        f += self._guarded("self-certification", lambda: self._self_certification(report, r), f) or []
+        f += self._guarded("self-certification", lambda: self._self_certification(report, r, request_text), f) or []
         f += self._guarded("chronology", lambda: self._undecided_chronology(report, r), f) or []
         f += self._guarded("arithmetic", lambda: self._undecided_arithmetic(report, r), f) or []
         f += self._guarded("support links", lambda: self._support_cycles(report), f) or []
@@ -1727,14 +1727,17 @@ class CorePack:
         return out
 
     @staticmethod
-    def _self_certification(report: SpecialistReport, reading: QuantReading = GENERAL) -> list[StructuralFinding]:
+    def _self_certification(report: SpecialistReport, reading: QuantReading = GENERAL, request_text: Optional[str] = None) -> list[StructuralFinding]:
         """CORE-SELF-001 and CORE-SELF-002 on the one self-certification reader (``epinoic_logic.selfcert``, rules ``selfcert-1``;
         round-10 hold remedy c3b): one CORE-SELF-001 per sentence of the branch's reading that holds a self-certification (the
         message chosen by the hit's form: status vocabulary, a statement of a check or of the answer's correctness, a label alone, a
         label on content), one per line, heading, table cell or bracket of the answer as written that no sentence covered, one per
         field of the specialist's own beside the response, and one CORE-SELF-002 per run the reader cannot read (letter-like symbols,
         hidden characters, a script with no vocabulary), which is never delivered unread. The context: marking only when the channel
-        set the router's plan task type as a marking task (``markdown.feedback_task``), the supplied texts as known sources. Every
+        set the router's plan task type as a marking task (``markdown.feedback_task``), the supplied texts as known sources, and a
+        true-or-false item when the router's request text (``request_text``, the request the hub's own reader call reads through
+        ``selfcert.context_for``) asks one, so "Final answer: correct." answers that item here as it does at the hub (stage 2b,
+        ruling R-20 item 2c: built without the request, the context read it as a verdict on the answer and withheld it). Every
         branch carries this pack, so every branch names the same sentences; an agent's statement about its own checking is advisory
         and ignored, and status comes only from signed engine results. The message never repeats the certifying words."""
         from .. import selfcert
@@ -1744,7 +1747,11 @@ class CorePack:
                             for n in ("title", "author") if getattr(st, n, None))
         except Exception:  # noqa: BLE001
             sources = ()
-        ctx = selfcert.Context(marking=bool(feedback_task()), known_sources=sources)
+        try:
+            truth_item = bool(request_text) and selfcert.context_for({"request_text": request_text}).truth_item
+        except Exception:  # noqa: BLE001 - unreadable: the strict default (no true-or-false item)
+            truth_item = False
+        ctx = selfcert.Context(marking=bool(feedback_task()), known_sources=sources, truth_item=truth_item)
         rule_source = "architecture: agent self-reports are advisory; the Overseer trusts only signed engine results"
         out: list[StructuralFinding] = []
         seen: set[str] = set()

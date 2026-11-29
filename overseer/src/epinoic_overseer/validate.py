@@ -503,6 +503,9 @@ class _Ctx:
     claim_entries: dict[str, list[tuple[Optional[str], Optional[str]]]] = field(default_factory=dict)
     _rerun: Optional[_Base] = None
     _rerun_done: bool = False
+    #: the meaning label's labeller of the targeted re-run (stage 2b, G7): the validator's, else the auditor's; the channel's
+    #: captured one is read after it (an offline re-run is given a JournalLabeller over the audited journal)
+    labeller: Any = None
 
     # ------------------------------------------------------------------ identifiers
     def named_messages(self, ids: dict[str, list[str]]) -> set[str]:
@@ -593,14 +596,25 @@ class _Ctx:
             self.notes.append(f"targeted re-run replayed {len(submitted)} named result(s) not replayed before")
         replays = _replays_of(auditor, uid)
         fresh = OverseerView.from_journal(journal, self.store)
+        given, captured = _labellers_of(auditor, uid)
         result = run_overseer_checks(fresh, keyring=self.keyring, store=self.store, live=self.live, registry=self.registry, replays=replays,
                                      batch=True, shadow=need_shadow, replay_mode=getattr(auditor, "replay_mode", "none"),
-                                     hand_built_translators=getattr(auditor, "hand_built_translators", ()))
+                                     hand_built_translators=getattr(auditor, "hand_built_translators", ()),
+                                     labeller=self.labeller if self.labeller is not None else given, captured_labeller=captured)
         self._rerun = _Base(source="rerun", audit_id=None, findings=[f for _s, f in result.findings], covered_messages=None,
                             shadow_ran=result.coverage.shadow_run == "run", live_checked=self.live is not None, degraded=result.coverage.degraded,
                             replay_agrees={rid for rid, r in replays.items() if classify(r) is None}, pooled_claims=_pooled(fresh), replays=replays,
                             translations=list(result.translations))
         return self._rerun
+
+
+def _labellers_of(auditor: Any, channel_uid: str) -> tuple[Any, Any]:
+    """(the auditor's own labeller, the labeller it captured from the channel when it attached); (None, None) when it has none."""
+    try:
+        st = getattr(auditor, "_channels", {}).get(channel_uid)
+        return getattr(auditor, "labeller", None), getattr(st, "labeller", None) if st is not None else None
+    except Exception:  # noqa: BLE001 - the default decides
+        return None, None
 
 
 def _transfer_seq(pointer: str, seq_of_index: dict[int, int]) -> Optional[int]:
@@ -1065,9 +1079,11 @@ def _same_keys(a: KeyRing, b: KeyRing) -> bool:
 
 def validate_overseer_verdict(message: AgentMessage, view: OverseerView, store: ResultStore, task_audit: Optional[OverseerAudit], auditor: Any = None, *,
                               intake: VerdictIntake, live: Any = None, registry: Any = None, replay_timeout_s: float = 30.0,
-                              temporary_context: Any = None) -> VerdictAssessment:
+                              temporary_context: Any = None, labeller: Any = None) -> VerdictAssessment:
     """Assess one verdict envelope (see the module docstring). Never obeys the verdict; raises only on caller errors
-    (a view, audit or auditor that belongs to another channel or key configuration)."""
+    (a view, audit or auditor that belongs to another channel or key configuration). ``labeller``: the meaning label's labeller of
+    the targeted re-run's label check and shadow replay (stage 2b, G7; else the auditor's, else the one it captured from the
+    channel; an offline re-run is given a :class:`~epinoic_overseer.label_gate.JournalLabeller`)."""
     keyring = intake.keyring
     if auditor is not None and not _same_keys(auditor.keyring, keyring):
         raise ValueError("the auditor and the intake are configured with different overseer secrets")
@@ -1154,7 +1170,7 @@ def validate_overseer_verdict(message: AgentMessage, view: OverseerView, store: 
     ctx = _Ctx(view=view, store=store, keyring=keyring, intake=intake, auditor=auditor, live=live, registry=registry, replay_timeout_s=replay_timeout_s,
                verdict=verdict, dossier=dossier, ident=dossier_identifiers(dossier), receipt_to_message=r2m, seq_of_message=seq_m, seq_of_index=seq_i,
                index_pointers=index_pointers, cited_by_message=cited_m, message_of_index=mid_i, task_audit=task_audit if audit_ok else None, notes=notes,
-               typed=typed, claim_entries=claim_entries)
+               typed=typed, claim_entries=claim_entries, labeller=labeller)
     given = ctx.audit_base()
     lookups = [b for b in (given, ctx.audit_base(latest) if latest is not None else None) if b is not None]
     # ------------------------------------------------------------------ accusations: resolve and look up

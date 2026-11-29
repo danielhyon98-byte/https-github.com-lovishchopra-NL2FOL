@@ -84,6 +84,15 @@ def test_result_lists_exactly_what_a_full_apply_touches_and_the_copied_files_are
     assert (WEBSITE / "patches" / "M" / "BASE").read_text().strip() == "2cd318208980e5b236d16b4281dfc0560a7b9610"
 
 
+def test_the_record_of_the_tested_patch_set_counts_the_files_the_applier_copies():
+    """The review of 73fee733, item 3 (stage 2b, R5): TESTED.json's ``copied_files`` is the number of files the applier copies
+    (``_copy_sources``), which is the number of RESULT.sha256 lines less the files the blocks edit; at 73fee733 it still said 125
+    while the applier copied 145. The KIT step's real applier run writes the value (a KIT-owned pin until then)."""
+    tested = json.loads((WEBSITE / "patches" / "M" / "TESTED.json").read_text(encoding="utf-8"))
+    lines = (WEBSITE / "patches" / "M" / "RESULT.sha256").read_text(encoding="utf-8").splitlines()
+    assert tested["copied_files"] == len(_copy_sources()) == len(lines) - len({b["file"] for b in _blocks()})
+
+
 @pytest.mark.skipif(NODE is None, reason="needs Node.js")
 def test_the_applier_refuses_a_target_that_is_not_a_disposable_export(tmp_path):
     proc = subprocess.run([NODE, str(WEBSITE / "apply.mjs"), "--base", "M", "--target", str(tmp_path)], capture_output=True, text=True, timeout=60)

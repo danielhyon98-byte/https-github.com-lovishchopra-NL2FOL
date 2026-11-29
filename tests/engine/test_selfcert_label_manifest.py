@@ -1,4 +1,5 @@
-"""The meaning label in the policy identity (POLICY_VERSION 2026.11-v9; meaning-check design 2.5.9, the KIT step of stage 2a).
+"""The meaning label in the policy identity (POLICY_VERSION 2026.11-v9, the KIT step of stage 2a, and 2026.11-v10 since stage 2b's
+tooling and fix round; meaning-check design 2.5.9).
 
 ``engine.identity.policy_manifest()`` carries ``selfcert_meaning_label``: the label's version, its ``label_digest()`` and
 ``required: true``. The entry is identity data only: the label never reaches the IR, the compiler or the solver, and the model
@@ -20,8 +21,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_the_policy_manifest_binds_the_meaning_label():
     manifest = identity_mod.policy_manifest()
-    assert POLICY_VERSION == "2026.11-v9" and manifest["policy_version"] == "2026.11-v9"
-    assert manifest["selfcert_meaning_label"] == {"version": "selfcert-label-2", "digest": L.label_digest(), "required": True}
+    # (pin moved: c3l, 2026.11-v9 to 2026.11-v10 and selfcert-label-2 to selfcert-label-3, the KIT step of stage 2b's tooling and
+    # fix round)
+    assert POLICY_VERSION == "2026.11-v10" and manifest["policy_version"] == "2026.11-v10"
+    assert manifest["selfcert_meaning_label"] == {"version": "selfcert-label-3", "digest": L.label_digest(), "required": True}
     assert manifest["selfcert_meaning_label"]["version"] == L.LABEL_VERSION
     # exactly these three members: no model, no labeller kind, no key (configuration is never part of the policy)
     assert set(manifest["selfcert_meaning_label"]) == {"version", "digest", "required"}

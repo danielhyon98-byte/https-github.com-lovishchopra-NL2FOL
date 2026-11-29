@@ -283,6 +283,22 @@ _UNDELIMITED_NOTE = "the paragraph has an unbalanced quotation mark; this span c
 #: The assumption a colleague's reported view carries (the History parser records the same for its own peer attributions).
 _ATTRIBUTION_NOTE = ("the sentence attributes this view to a peer specialist; it is the colleague's claim, not the English specialist's own, "
                      "and its certainty is capped at 'probable'")
+_SOURCES_LIST_NOTE = "the answer's list of sources: provenance meta-text, not a claim of the answer; it counts toward no bound"
+_RELAYED_LABEL_NOTE = "the quotation is a label relayed in a note, not evidence for the argument; it supports no claim"
+_PROPOSALS_NOTE = ("claims were proposed from prose by the english-specialist adapter's deterministic text rules; "
+                   "roles, links and certainty are parser proposals, not agent assertions")
+_QUOTED_SPAN_NOTE = ("a quoted span (double marks of any kind, or single marks around two or more words) is treated as a quotation of the "
+                     "supplied text; sentence punctuation inside the closing mark is not part of the recorded excerpt")
+_LISTS_NOTE = ("headings, bullet lists and meta-text blocks (labels such as 'VERIFIED:', pasted receipts) propose no argument claims; "
+               "quotations inside lists are still recorded as evidence")
+_NO_SUPPLIED_TEXT_NOTE = "no supplied text was given: quotations could not be attributed to a document"
+_META_TEXT_NOTE = "the answer contains meta-text (a check label, a narrated step or a pasted receipt); it was excluded from the argument"
+#: Every fixed note this parser writes into a report's fields (stage 2b, ruling R-20 item 6): ``selfcert.pieces.parser_notes``
+#: builds its one list from this tuple and the other parsers', and neither the meaning label nor the rule reader reads an exact
+#: copy of one as the specialist's text. A note with words filled in (an f-string) is held by its shape in
+#: ``selfcert.pieces._PLATFORM_NOTE_SHAPES``. tests/selfcert/test_c3l_parser_notes.py fails on a note written inline.
+NOTES = (_UNDELIMITED_NOTE, _ATTRIBUTION_NOTE, _SOURCES_LIST_NOTE, _RELAYED_LABEL_NOTE, _PROPOSALS_NOTE, _QUOTED_SPAN_NOTE, _LISTS_NOTE,
+         _NO_SUPPLIED_TEXT_NOTE, _META_TEXT_NOTE, OWN_EXAMPLE_NOTE, OWN_MODEL_NOTE)
 
 
 @dataclass(frozen=True)
@@ -1319,7 +1335,7 @@ def parse_response(
             # the list of sources: one note, never part of the argument and never material
             add(f"p{para.index}-point{suffix}", para.sentences[0].text, "other", proposed_claim_kind="unknown", materiality="supporting",
                 certainty="possible", parent_claim_id=None,
-                assumptions=["the answer's list of sources: provenance meta-text, not a claim of the answer; it counts toward no bound"])
+                assumptions=[_SOURCES_LIST_NOTE])
             continue
         point_sentence = next((s for s in para.sentences if s.role == "point"), None) if para.kind == "body" else None
         point_id = f"p{para.index}-point{suffix}" if point_sentence is not None else None
@@ -1348,7 +1364,7 @@ def parse_response(
                             undelimited_paragraphs.append(para.index)
                         add(qid, f'"{q.text}"', "evidence", proposed_claim_kind="factual", materiality="supporting",
                             certainty="established" if q.delimited else "possible", source_refs=[SourceRef(document_id=doc_id, excerpt=q.excerpt)] if doc_id else [],
-                            assumptions=[*notes, "the quotation is a label relayed in a note, not evidence for the argument; it supports no claim"], parent_claim_id=None)
+                            assumptions=[*notes, _RELAYED_LABEL_NOTE], parent_claim_id=None)
                         evidence_ids[q.excerpt] = qid
                 add(sid, sentence.text, "other", proposed_claim_kind="unknown", materiality="supporting", certainty="possible", parent_claim_id=None,
                     advisory_verification_status=_SELF_REPORT if (is_json_shaped(sentence.text) or is_self_certification(sentence.text)) else None)
@@ -1434,18 +1450,11 @@ def parse_response(
             supporting_claim_ids=[*body_point_ids, *quote_ids][:_MAX_CLAIMS], assumptions=inline_notes.get(sid, []),
         )
 
-    assumptions = [
-        "claims were proposed from prose by the english-specialist adapter's deterministic text rules; "
-        "roles, links and certainty are parser proposals, not agent assertions",
-        "a quoted span (double marks of any kind, or single marks around two or more words) is treated as a quotation of the "
-        "supplied text; sentence punctuation inside the closing mark is not part of the recorded excerpt",
-        "headings, bullet lists and meta-text blocks (labels such as 'VERIFIED:', pasted receipts) propose no argument claims; "
-        "quotations inside lists are still recorded as evidence",
-    ]
+    assumptions = [_PROPOSALS_NOTE, _QUOTED_SPAN_NOTE, _LISTS_NOTE]
     if not docs and any(p.quotations for p in paragraphs):
-        unresolved.append("no supplied text was given: quotations could not be attributed to a document")
+        unresolved.append(_NO_SUPPLIED_TEXT_NOTE)
     if any(p.kind == "meta" for p in paragraphs):
-        unresolved.append("the answer contains meta-text (a check label, a narrated step or a pasted receipt); it was excluded from the argument")
+        unresolved.append(_META_TEXT_NOTE)
     if undelimited_paragraphs:
         shown = ", ".join(str(i) for i in undelimited_paragraphs[:8])
         unresolved.append(f"paragraph(s) {shown} carry an unbalanced quotation mark; the span it opens or closes was recorded as an undelimited quotation and not checked against any text")

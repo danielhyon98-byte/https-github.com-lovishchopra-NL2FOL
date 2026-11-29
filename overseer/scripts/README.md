@@ -23,6 +23,9 @@ router. A probe or recorded reply in this harness is treated exactly like a mode
 - A recorded round is read-only: it is copied into the output directory first and the arena runs on the copy. An output
   directory inside a recorded round (or a round inside it, or inside the repository's sources) is refused.
 - Every output goes under the directory given on the command line (`--out`).
+- Every script that builds a hub takes `--labeller {faithful,recorded,unconfigured}` (with `--labels-dir` and
+  `--label-key-file`; `gate_paths.py`'s key option is `--key-file`), resolves it once and prints `labeller <kind> (<source>)` on
+  stderr before any work (stage 2b, interface I13): there is no silent default (`ovs_labels.py`).
 - No stress, latency or load script: by the founder's instruction there are no stress tests after bug fixes; behaviour
   with many agents is tested later by the multi-agent scalability tests. (`stress_overseer.py` of design section 13.6 is
   therefore not built.)
@@ -44,6 +47,8 @@ Run every script from the repository root with `PYTHONPATH=src`.
 | `mutate_auditor.py` | The mutation gate (design 13.7): for each check module a mutant that disables it (in process, never editing a source file) must make its tamper cases fail. | `mutation.json`, `mutation.md` |
 | `pytest_attach.py` | A pytest plugin attaching a `TransferAuditor` to every `TranslatorChannel` the suite creates (design 13.3). | one summary line |
 | `ovs_harness.py` | What the scripts share: keys, output guards, round copies, the audited arena replay, transfer records and rebuilds, the exported pack and the probe provider. | |
+| `ovs_labels.py` | The scripts' meaning-label labeller (stage 2b, interfaces I1, I3, I13, I16): `--labeller {faithful,recorded,unconfigured}` (else `$EPINOIC_ARENA_LABELLER`, else `recorded`), `--labels-dir`, `--label-key-file`; resolved once, printed as `labeller <kind> (<source>)` on stderr (no silent default), given to every hub and to the arena's `run_round` and `_feedback_replay`, and installed as the default labeller for the run. `recorded` reads the label files with the overseer's own JSON code (exactly the I3 fields; another key or value, a name outside the I4 grammar, two replies to one request key: refused and named; files of two model digests: none served) and serves them through the public `RecordedLabeller` by request key, re-validated under the current package; it prints `Recorded labels: recorded under <version> <digest> (<n> files); served under <version> <digest>`. Without a key nothing is served (every label `not-recorded`). | |
+| `gate_paths.py` | The gate re-run on the overseer's release paths 1 to 6 (plan D19, I14): each row of a measurement row file (I5) through the hub's receipt, the overseer-selected fallback, the not-checked delivery, the router's decision, the combined-answer release (combinator rows only) and the port's delivery, in a hub the overseer port builds, with the labeller given. A specialist row is the specialist's whole answer, received as prose; a combinator row is a combined task's synthesis (labelled with `writer="combinator"` on every path; paths 2 to 4, which hand on a specialist's answer, read it with the gate they apply to a deliverable). Per path a row is `withheld` (for the class: reader codes, INT-SELF-001/002, a self-certification or label-unavailable refusal), `not-recorded`, `allowed` or `refused` (another named reason, a hub refusal of the answer included). `--only-reader-passes` skips only the rows the reader catches (an offset on the row span, or none) and runs a host-refused composite on every path (counted under `reader`); a row outside I5 or I6 refuses the run. Imports the public API, the overseer package and `ovs_labels` only; path 7 (the service's turn) is `integration/sim/gate_service_turn.py`'s. | `--states` (row id -> path -> state: ids and states only), `--out` (per-path counts by set; `--counts-only`: no id) |
 
 ```
 python scripts/tamper.py --out OUT/tamper --rounds ROUNDS
@@ -53,6 +58,7 @@ python scripts/export_dossier.py --pack OUT/contained/pack/overseer-knowledge-do
 python scripts/score_verdicts.py --export OUT/export --verdicts REPLIES --pack OUT/contained/pack/overseer-knowledge-docs-2.0 --out OUT/scores [--adjudications ADJ.json]
 python scripts/run_contained.py --out OUT/replay --pack OUT/contained/pack/overseer-knowledge-docs-2.0 --no-tamper --replies REPLIES --transfers OUT/export
 python scripts/mutate_auditor.py --out OUT/mutation
+python scripts/gate_paths.py ROWS.jsonl --labeller recorded --labels-dir LABELS --key-file KEY --states OUT/states.json --out OUT/gate.json
 PYTHONPATH=scripts python -m pytest -q -p pytest_attach <translator checkout>/tests   # from overseer/: the translator's suite, every channel audited
 ```
 

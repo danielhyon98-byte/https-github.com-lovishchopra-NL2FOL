@@ -104,6 +104,22 @@ pack: every pinned digest and the exported zip are the ones recorded before the 
 path, it says `epinoic_logic.overseer`, which is now `epinoic_overseer`; that text changes only with a new pack version
 (a new digest), never in place.
 
+### The meaning label in offline audits and the shadow replay (stage 2b)
+
+The auditor re-validates every journaled label record (OVS-FID-010) with the labeller it is given (`TransferAuditor(labeller=...)`,
+`run_overseer_checks(labeller=...)`, `validate_overseer_verdict(labeller=...)`), else the one it captured from the channel when the
+channel attached, else the live channel's, else the translator's default at the moment of the check. An offline audit (no live
+channel) is given `label_gate.JournalLabeller(events, key=..., model_digest=...)` by its caller: it serves the records the channel
+journaled, by the labelled text, the writer and the request, re-validating each under the current package (a record of another
+label version is provenance; a request-key or input-key mismatch is `not-recorded`; a mismatch only in the reading is the current
+package's reading of the stored replies; any other mismatch is `label-failed`), and its provenance (recorded under, served under)
+goes into the audit's notes. With none, the default re-validates nothing and every labelled transfer is OVS-FID-010 (fail closed).
+The shadow replay (B5) labels from the journal too, a `JournalLabeller` re-validating with that same labeller, so it makes no label
+call (decision L3: at most two label calls per answer per turn); it compares the label's reading of each receipt (its state and
+unavailable kinds) besides its codes. An explicit labeller other than a `JournalLabeller` given to the auditor replays as given.
+The package imports exactly `Labeller`, `default_labeller`, `labelled_text` and `revalidate` of `epinoic_logic.api.label`
+(`compat.REQUIRED_API`).
+
 ### The harness and the contained run
 
 From `overseer/`: `python scripts/run_contained.py --out DIR --rounds <recorded rounds>` (the contained run and its

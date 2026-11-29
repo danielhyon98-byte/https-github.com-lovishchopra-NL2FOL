@@ -101,7 +101,8 @@ def _run(rt, name="hi-s1", *, answer=None):
 
 # ============================================================================================ protocol, contract 0.10
 def test_contract_0_10_names_the_refusal_the_codes_and_the_handshake_member():
-    assert INTEGRATION_CONTRACT_VERSION == "0.10"
+    # (pin moved: c3l, 0.10 to 0.11: the members checked here came with 0.10 and are unchanged in 0.11, so the test keeps its name)
+    assert INTEGRATION_CONTRACT_VERSION == "0.11"
     assert "selfcert_label_unavailable" in OVERSEER_REFUSALS and OVERSEER_REFUSALS[-1] == "selfcert_label_unavailable"
     assert DELIVERY_CODES["KIT-DL-014"] == "selfcert_label_unavailable" and "kit_dl_014" in WORKER_RAW_CODES
     assert [HANDSHAKE_CODES[f"KIT-HS-0{n}"] for n in (17, 18, 19)] == [
@@ -251,14 +252,23 @@ def test_the_hosted_preflight_refuses_recorded_labels_and_a_provider_without_a_t
 
 
 def test_an_acceptance_record_for_the_pair_admits_a_provider_label():
+    """Rewritten in stage 2b (interface I11, ruling R-1.4): an acceptance record is now a whole record of the acceptance file
+    (``integration/label-acceptance.json``, read by ``load_acceptance``, which replaces stage 2a's in-code tuple
+    ``LABEL_ACCEPTANCE``) and admits only with its schema, the status ``accepted`` and the recording conditions; stage 2a's bare
+    triple is no record any more. The pair, the other model's refusal and the empty set of records are pinned as before; the
+    empty set is now read from the file itself."""
     lab = LBL.live_labeller(LBL.parse_setting("provider:configured-model-id"), key_hex="44" * 32, transport=_transport)
-    record = {"label_version": LABEL_VERSION, "label_digest": label_digest(), "model_digest": hashlib.sha256(b"configured-model-id").hexdigest()}
+    record = {"schema": "selfcert-label-acceptance/1", "status": "accepted", "label_version": LABEL_VERSION, "label_digest": label_digest(),
+              "request_format": "selfcert-label-request/2", "model_digest": hashlib.sha256(b"configured-model-id").hexdigest(),
+              "key_fingerprints": [], "recorded_under": {}, "sets": {}, "criteria": {}, "residual": [],
+              "conditions": {"tier": "cheapest", "adapter": "deployed-agent"}, "owner_decisions": {}}
     LBL.check_label(LBL.parse_setting("provider:configured-model-id"), lab, profile="integration", service_env="production", acceptance=[record])
     with pytest.raises(IntegrationError) as exc:  # another model's record admits nothing
         LBL.check_label(LBL.parse_setting("provider:configured-model-id"), lab, profile="integration", service_env="production",
                         acceptance=[dict(record, model_digest="d1" * 32)])
     assert exc.value.code == "KIT-HS-019"
-    assert LBL.LABEL_ACCEPTANCE == ()  # no label is measured yet: no hosted environment can start
+    assert LBL.load_acceptance() == [] and LBL.ACCEPTANCE_FILE.read_text(encoding="utf-8").strip() == "[]"  # no label is measured yet
+    assert not hasattr(LBL, "LABEL_ACCEPTANCE"), "the in-code tuple is replaced by the acceptance file (I11)"
     assert LBL.labeller_kind(lab) == "provider" and lab.model_digest == record["model_digest"]
 
 
@@ -440,12 +450,17 @@ def test_the_fixture_corpus_serves_recorded_labels_by_request_key_and_withholds_
 
 
 def test_recordings_of_two_models_or_a_malformed_recording_are_refused(tmp_path):
+    """Rewritten in stage 2b to a stricter form (interface I3; R5): the good record must load alone, or the three refusals
+    below could pass for another reason (the good record itself refused); each refusal is pinned to its reason as the loader
+    words it. The three cases are stage 2a's."""
     good = {"request_key": "a1" * 32, "label_version": LABEL_VERSION, "label_digest": "d0" * 32, "model_digest": "b1" * 32, "raw_text": "{}"}
-    with pytest.raises(ValueError):
+    recordings, model = LBL.load_recordings(_round_with_labels(tmp_path / "w", [good]))
+    assert list(recordings) == [good["request_key"]] and model == good["model_digest"]
+    with pytest.raises(ValueError, match=r"^the recorded labels name more than one model$"):
         LBL.load_recordings(_round_with_labels(tmp_path / "x", [good, dict(good, request_key="a2" * 32, model_digest="b2" * 32)]))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"^recorded label t0\.json is not a label recording \(no model digest of 64 hexadecimal digits\)$"):
         LBL.load_recordings(_round_with_labels(tmp_path / "y", [dict(good, model_digest="a model name")]))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"^two recordings of one request key differ \(t1\.json\)$"):
         LBL.load_recordings(_round_with_labels(tmp_path / "z", [good, dict(good, raw_text="{ }")]))  # one key recorded twice, differently
 
 
@@ -638,7 +653,10 @@ def test_the_simulation_summary_reports_the_label_state_and_never_a_measurement(
         "", f"Meaning label: state off, labeller unconfigured, {LABEL_VERSION}, model digest none (no label is recorded: every answer the "
             "reader passes is withheld, KIT-DL-014; not a label measurement)"]
     rec = dict(off, labeller="recorded", state="ok", model_digest="d1" * 32)
-    assert rs.label_lines({"service": {"selfcert_label": rec}}) == ["", f"Meaning label: state ok, labeller recorded, {LABEL_VERSION}, model digest configured"]
+    # stricter (check fixer, the review of 73fee733 item 2): a recorded hello whose run served no recorded label also says it is
+    # not a label measurement
+    assert rs.label_lines({"service": {"selfcert_label": rec}}) == ["", f"Meaning label: state ok, labeller recorded, {LABEL_VERSION}, model digest configured",
+                                                                  "Meaning label: not a label measurement (no recorded label was served)"]
     assert rs.label_lines({"service": {}}) == ["", "Meaning label: not reported (the service did not start)"]
     assert rs.label_lines({"service": {"selfcert_label": dict(off, labeller="faithful", state="ok")}}) == [
         "", f"Meaning label: state ok, labeller faithful, {LABEL_VERSION}, model digest none (the reader-backed test fake: not a label measurement)"]

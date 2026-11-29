@@ -66,14 +66,18 @@ def _as_previous_policy(fresh, problem: Problem, config: SolverConfig):
 
 
 def test_the_versions_of_the_c3k_bump():
-    assert POLICY_VERSION == "2026.11-v9" and INTEGRATION_CONTRACT_VERSION == "0.10" and selfcert.SELFCERT_RULES == "selfcert-5"
-    assert L.LABEL_VERSION == "selfcert-label-2"
+    # pins moved: c3l, 2026.11-v9 to 2026.11-v10, contract 0.10 to 0.11 and selfcert-label-2 to selfcert-label-3 (the rules stay
+    # selfcert-5), exact; a result signed under 2026.11-v8 stays stale below, and tests/contract/test_policy_v10_stale.py holds the
+    # same for 2026.11-v9
+    assert POLICY_VERSION == "2026.11-v10" and INTEGRATION_CONTRACT_VERSION == "0.11" and selfcert.SELFCERT_RULES == "selfcert-5"
+    assert L.LABEL_VERSION == "selfcert-label-3"
     compat = json.loads((ROOT / "integration" / "COMPATIBILITY.json").read_text(encoding="utf-8"))
     # decision D8: only the new versions are accepted, never the previous ones beside them
-    assert compat["components"]["policy"] == ["2026.11-v9"] and compat["components"]["contract"] == ["0.10"]
+    assert compat["components"]["policy"] == ["2026.11-v10"] and compat["components"]["contract"] == ["0.11"]
     assert PREVIOUS not in compat["components"]["policy"] and "0.9" not in compat["components"]["contract"]
+    assert "2026.11-v9" not in compat["components"]["policy"] and "0.10" not in compat["components"]["contract"]
     manifest = identity_mod.policy_manifest()
-    assert manifest["selfcert_meaning_label"] == {"version": "selfcert-label-2", "digest": L.label_digest(), "required": True}
+    assert manifest["selfcert_meaning_label"] == {"version": "selfcert-label-3", "digest": L.label_digest(), "required": True}
 
 
 def test_a_fresh_result_is_current_eligible_and_displayed_as_decided():

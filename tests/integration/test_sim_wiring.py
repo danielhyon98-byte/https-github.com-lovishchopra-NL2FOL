@@ -181,54 +181,75 @@ def test_the_wiring_record_names_the_labeller_the_service_reported():
 
 
 def test_the_reference_step_runs_the_arenas_faithful_fake_only_under_a_test_double(tmp_path, monkeypatch):
-    """Under a TEST DOUBLE the reference step (reference.run_reference, whose run_arena.run_round resolves the arena's labeller
-    from EPINOIC_ARENA_LABELLER at each call) runs with the arena's faithful fake, as the service does under the double, so
-    both sides label alike; the variable's previous value, or its absence, is put back after the step, also when the step
-    raises. Without a double the variable is never touched: the arena keeps the caller's setting, else its own default."""
+    """Rewritten in stage 2b (G8; the stage 2b notes, item 2): stage 2a's reference step handed the arena its labeller through
+    EPINOIC_ARENA_LABELLER (set for the step under a test double and put back after it) and called a two-argument
+    run_reference; without a double the arena read the caller's setting, while the service dropped it, so the two sides could
+    label with different labellers. G8 replaces that hand-off: the step resolves ONE arena labeller and gives it explicitly,
+    run_reference(translator, round_copy, labeller=...), and never reads or changes os.environ. Pinned here, stricter than
+    "put back": under a TEST DOUBLE the arena's faithful fake (as the service under the double); without one the labeller
+    --labeller names (the unconfigured default when absent; recorded with the given key's fingerprint); os.environ is
+    identical before, during and after the step for every prior value of EPINOIC_ARENA_LABELLER, also when the step raises;
+    the reference harness still runs in reference_step only (exactly one run_reference( call), now with the labeller."""
     spec = importlib.util.spec_from_file_location("kit_sim_arena_labels_w", ROOT / "scripts" / "arena" / "arena_labels.py")
     AL = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, spec.name, AL)  # its dataclasses read their own module while they are built
     spec.loader.exec_module(AL)
+    from epinoic_logic.selfcert_label.canaries import key_fingerprint
     assert RS.ARENA_LABELLER_ENV == AL.LABELLER_ENV == "EPINOIC_ARENA_LABELLER"
     seen: list = []
+    env_during: list = []
 
-    class Reference:  # stands in for reference.py: what the arena reads and resolves at each call of the step
+    class Reference:  # stands in for reference.py: the labeller the arena is given, and the environment during the step
         @staticmethod
-        def run_reference(translator, round_copy):
-            seen.append((round_copy.name, os.environ.get(AL.LABELLER_ENV), AL.resolve(None, round_copy).name))
+        def run_reference(translator, round_copy, labeller=None):
+            env_during.append(dict(os.environ))
+            seen.append((round_copy.name, labeller.name if labeller is not None else None, labeller.key_fingerprint if labeller is not None else None))
             return {"projections": {"hi-s1": PROJ}, "decisions": {"hi-s1": {"decision": "deliver"}}, "mutations": [{"item": "hi-s1"}],
                     "functional": [1, 1], "qualified": False, "genuine": 1}
 
     class Stopped:  # a reference step that raises
         @staticmethod
-        def run_reference(translator, round_copy):
-            seen.append(os.environ.get(AL.LABELLER_ENV))
+        def run_reference(translator, round_copy, labeller=None):
+            env_during.append(dict(os.environ))
+            seen.append(labeller.name if labeller is not None else None)
             raise RuntimeError("the arena stopped")
 
+    key = bytes(range(32, 72))
+    labels = tmp_path / "labels"
+    labels.mkdir()
     rounds = [tmp_path / "s1", tmp_path / "s2"]
     for before in (None, "recorded", "unconfigured", "faithful"):
         if before is None:
             monkeypatch.delenv(AL.LABELLER_ENV, raising=False)
         else:
             monkeypatch.setenv(AL.LABELLER_ENV, before)
+        snapshot = dict(os.environ)
         seen.clear()
+        env_during.clear()
         sub: dict = {}
         by_item, mutations, decisions = RS.reference_step(Reference, ROOT, rounds, tmp_path / "ref", sub, "kit_overseer_test_double")
-        assert seen == [("s1", "faithful", "faithful"), ("s2", "faithful", "faithful")], before
-        assert os.environ.get(AL.LABELLER_ENV) == before, "the previous value, or its absence, is put back after the step"
+        assert seen == [("s1", "faithful", None), ("s2", "faithful", None)], before
+        assert dict(os.environ) == snapshot and env_during == [snapshot, snapshot], "os.environ is never changed (before, during, after)"
         assert sorted(by_item) == sorted(decisions) == ["s1/hi-s1", "s2/hi-s1"] and mutations == [{"item": "hi-s1"}] * 2
         assert sub == {f"arena:{r}": {"functional": [1, 1], "qualified": False, "genuine": 1} for r in ("s1", "s2")}
         seen.clear()
         RS.reference_step(Reference, ROOT, rounds, tmp_path / "ref", {}, None)
-        arena = before or "recorded"  # without a double: the caller's setting, else the arena's own default
-        assert seen == [("s1", before, arena), ("s2", before, arena)] and os.environ.get(AL.LABELLER_ENV) == before, before
+        assert seen == [("s1", "unconfigured", None), ("s2", "unconfigured", None)], "without a double: the unconfigured default, never the caller's setting"
         seen.clear()
+        RS.reference_step(Reference, ROOT, rounds, tmp_path / "ref", {}, None, RS.LabelChoice("recorded", "argument", labels, key))
+        assert seen == [("s1", "recorded", key_fingerprint(key)), ("s2", "recorded", key_fingerprint(key))], before
+        assert dict(os.environ) == snapshot and all(e == snapshot for e in env_during), before
+        seen.clear()
+        env_during.clear()
         with pytest.raises(RuntimeError, match="the arena stopped"):
             RS.reference_step(Stopped, ROOT, rounds, tmp_path / "ref", {}, "kit_overseer_test_double")
-        assert seen == ["faithful"] and os.environ.get(AL.LABELLER_ENV) == before, "put back when the step raises too"
+        assert seen == ["faithful"] and env_during == [snapshot] and dict(os.environ) == snapshot, "unchanged when the step raises too"
     source = (SIM / "run_sim.py").read_text(encoding="utf-8")
-    assert 'reference_step(reference_mod, translator, rounds, reference_copy, results["subchecks"], test_double)' in source
+    assert ('reference_step(reference_mod, translator, rounds, reference_copy, results["subchecks"], test_double,\n'
+            '                                                                   choice, labeller=reference_lab)') in source
     assert source.count("reference_mod.run_reference(") == 1, "the reference harness runs in reference_step only"
+    assert source.count("run_reference(translator, reference_copy / r.name, labeller=lab)") == 1, "with the labeller resolved once"
+    assert "os.environ[ARENA_LABELLER_ENV]" not in source and "os.environ.pop(ARENA_LABELLER_ENV" not in source
 
 
 def test_the_record_of_the_last_wiring_run_names_the_files_it_ran():

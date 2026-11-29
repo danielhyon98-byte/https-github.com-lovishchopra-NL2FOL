@@ -77,8 +77,10 @@ PASS, BLOCKER, NOT_RUN, REPORTED = "PASS", "BLOCKER", "NOT RUN", "REPORTED"
 #: policy identity binds the reader's code too; 0.8 since policy 2026.11-v7, c3f and c3g: rules selfcert-3; 0.9 since policy
 #: 2026.11-v8, c3h: rules selfcert-4; 0.10 since policy 2026.11-v9, c3k, stage 2a of the meaning check: rules selfcert-5, the
 #: meaning label selfcert-label-2 in the policy identity, the refusal selfcert_label_unavailable with KIT-DL-014 and the
-#: handshake member ports.selfcert_label). A kit whose line predates it is refused at G1.
-EXPECTED_CONTRACT = "0.10"
+#: handshake member ports.selfcert_label; 0.11 since policy 2026.11-v10, c3l, stage 2b's tooling and fix round: the meaning label
+#: selfcert-label-3, its request keyed on the rendered request, recordings served by key and re-validated, the L3 call cap). A kit
+#: whose line predates it is refused at G1.
+EXPECTED_CONTRACT = "0.11"
 
 def row(rows: list, name: str, status: str, detail: str) -> None:
     rows.append((name, status, detail))

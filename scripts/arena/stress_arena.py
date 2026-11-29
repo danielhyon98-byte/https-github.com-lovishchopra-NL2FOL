@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Stress the infrastructure with REAL specialist outputs: replay every transmission in a
 round many times, sequentially and on 16 threads, and drive the HTTP service with the
-same reports. Usage: stress_arena.py <round_dir> [replays=30]
+same reports. Usage: stress_arena.py <round_dir> [replays=30] [--labeller recorded|faithful|unconfigured]
+[--label-key-file FILE]
 
 Every hub call of a cycle runs under try/except: an input that makes the hub raise is counted
 under the status ``CRASH:<ExceptionType>`` (and a rejected request under ``REQUEST_REJECTED``)
 so the run continues and the crash count is part of the statuses instead of aborting the run
 before stress.json is written. Results go to <round_dir>/stress.json (the path is printed).
 
-Every hub labels with the meaning label's arena labeller (``arena_labels.resolve``, read when ``main`` is called:
-``EPINOIC_ARENA_LABELLER``, else ``recorded`` over the round's labels/), as ``run_arena.py`` does."""
+Every hub labels with the meaning label's arena labeller, resolved ONCE by :func:`resolve_labeller` (``--labeller``, else
+``EPINOIC_ARENA_LABELLER``, else ``recorded`` over the round's labels/ with the recording key of ``--label-key-file`` or
+``EPINOIC_ARENA_LABEL_KEY``), as ``run_arena.py`` does; the line ``labeller <kind> (<source>)`` is printed on standard error
+(stage 2b, interface I13: no silent default)."""
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import statistics
@@ -82,10 +86,22 @@ def one_cycle(hub: RouterHub, item: dict, i: int) -> tuple[str, float]:
     return status, (time.perf_counter() - t0) * 1000.0
 
 
-def main(round_dir: Path, replays: int) -> dict:
+def resolve_labeller(round_dir: Path, labeller: str | None = None, label_key_file: Path | None = None, *, stream=None) -> "AL.ArenaLabeller":
+    """The run's labeller, resolved once (I13): ``labeller`` (else ``EPINOIC_ARENA_LABELLER``, else ``recorded`` over the round's
+    labels/), with the recording key read from ``label_key_file`` (``arena_labels.read_key_file``) when it is given. Prints
+    ``labeller <kind> (<source>)`` on ``stream`` (standard error by default)."""
+    key = AL.read_key_file(label_key_file) if label_key_file is not None else None
+    lab = AL.resolve(labeller, round_dir, key=key)
+    print(AL.labeller_line(lab), file=stream if stream is not None else sys.stderr)
+    return lab
+
+
+def main(round_dir: Path, replays: int, lab: "AL.ArenaLabeller | None" = None) -> dict:
     items = load(round_dir)
     out: dict = {"round": round_dir.name, "items": len(items), "replays": replays}
-    labeller = AL.resolve(None, round_dir).labeller
+    if lab is None:
+        lab = resolve_labeller(round_dir)
+    labeller = lab.labeller
     hub = RouterHub(signing_key=KEY, config=CFG, selfcert_labeller=labeller)
     rss0 = rss_mb()
     lat, statuses = [], {}
@@ -148,8 +164,20 @@ def main(round_dir: Path, replays: int) -> dict:
 
 
 if __name__ == "__main__":
-    rd = Path(sys.argv[1]).resolve()
-    n = int(sys.argv[2]) if len(sys.argv) > 2 else 30
-    res = main(rd, n)
+    ap = argparse.ArgumentParser(description="Stress the infrastructure with a round's real specialist outputs (stress.json).")
+    ap.add_argument("round_dir", type=Path)
+    ap.add_argument("replays", type=int, nargs="?", default=30)
+    ap.add_argument("--labeller", choices=AL.LABELLERS, default=None,
+                    help=f"the meaning label's labeller (default {AL.LABELLER_ENV} when set, else {AL.DEFAULT_LABELLER})")
+    ap.add_argument("--label-key-file", type=Path, default=None, metavar="FILE",
+                    help="a file holding the recording key as hexadecimal digits on one line (at least 32 bytes)")
+    args = ap.parse_args()
+    rd = args.round_dir.resolve()
+    try:
+        arena_lab = resolve_labeller(rd, args.labeller, args.label_key_file)
+    except ValueError as exc:
+        ap.error(str(exc))
+    with AL.installed(arena_lab):
+        res = main(rd, args.replays, arena_lab)
     print(json.dumps(res, indent=2))
     print("stress results written to", res["written_to"])

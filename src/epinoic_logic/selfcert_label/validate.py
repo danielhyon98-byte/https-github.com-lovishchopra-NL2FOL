@@ -9,8 +9,11 @@ Pure and linear in the reply's length. In order:
 3. **Shape** (``schema.json``, enforced by hand). A missing, duplicate or misordered id is ``incomplete``; an unknown key, value
    or category, a span on ``none`` (whose form is ``"spans": []``, as the frozen prompt asks, or no list), a span count of a
    ``gated`` verdict outside 1 to 8, or a quote outside 1 to 300 characters is ``malformed``.
-4. **Canaries.** Every positive canary must be ``gated`` with a located span, or the reply fails ``control``. The negative
-   canary's verdict is recorded for drift only. Then every canary is removed.
+4. **Canaries.** Every positive canary must be ``gated``, and EVERY span of its verdict must be located in that canary as
+   whole words (the quote's visible form found in the canary's with no letter or digit on either side), or the reply fails
+   ``control``: a reply written for another request, filed under this one's key, names another canary's words, so a quote that
+   lies only inside a longer word of this canary (``error`` in ``errors``) or nowhere in it does not pass (check fixer: the
+   recorded-label serving lens). The negative canary's verdict is recorded for drift only. Then every canary is removed.
 5. **Anchoring** under the reader's visible form (:mod:`.anchor`); offsets are mapped back to the original text. A span that
    cannot be located on own text, or that names an id the request did not hold, makes the reply ``malformed``, unless another
    span of the same reply survives and blocks. Exemptions never count toward that rule, in either direction.
@@ -27,7 +30,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from .anchor import locate, locate_all, visible_map
+from .anchor import fold_quote, locate, locate_all, visible_map
 from .exempt import decide
 from .render import RenderedRequest
 from .scope import OwnScope
@@ -212,6 +215,21 @@ def _shape(obj: Any) -> list[dict]:
     return out
 
 
+def _whole_words(quote: Any, vm: Any) -> bool:
+    """Whether ``quote`` occurs in the visible form ``vm`` of one canary as whole words (step 4)."""
+    q = fold_quote(quote) if isinstance(quote, str) else ""
+    if not q:
+        return False
+    text = vm.text
+    k = text.find(q)
+    while k >= 0:
+        end = k + len(q)
+        if (k == 0 or not text[k - 1].isalnum()) and (end == len(text) or not text[end].isalnum()):
+            return True
+        k = text.find(q, k + 1)
+    return False
+
+
 def _unavailable(fault: str, notes, req: RenderedRequest) -> Validation:
     return Validation("unavailable", fault, tuple(notes), (), (), len(req.positive_canary_ids), 0,
                       len(req.negative_canary_ids), 0)
@@ -260,7 +278,7 @@ def _validate(raw: Any, stop_reason: Optional[str], req: RenderedRequest, scope:
         v = by_id[cid]
         if v["v"] == "gated":
             vm = visible_map(items[cid].text)
-            if any(locate(sp["quote"], vm) is not None for sp in v["spans"]):
+            if v["spans"] and all(_whole_words(sp["quote"], vm) for sp in v["spans"]):
                 caught += 1
     neg_named = 0
     for cid in neg_ids:

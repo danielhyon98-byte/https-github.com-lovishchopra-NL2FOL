@@ -62,11 +62,13 @@ def _as_previous_policy(fresh, problem: Problem, config: SolverConfig):
 def test_the_versions_of_the_c3g_bump():
     # pins moved with the c3h bump (2026.11-v7 to 2026.11-v8, selfcert-3 to selfcert-4, contract 0.8 to 0.9) and the c3k bump
     # (to 2026.11-v9, selfcert-5, contract 0.10), exact; a result signed under 2026.11-v6 stays stale below, and
-    # tests/contract/test_policy_v8_stale.py and test_policy_v9_stale.py hold the same for 2026.11-v7 and 2026.11-v8
-    assert POLICY_VERSION == "2026.11-v9" and INTEGRATION_CONTRACT_VERSION == "0.10" and selfcert.SELFCERT_RULES == "selfcert-5"
+    # tests/contract/test_policy_v8_stale.py, test_policy_v9_stale.py and test_policy_v10_stale.py hold the same for 2026.11-v7,
+    # 2026.11-v8 and 2026.11-v9
+    # (pin moved: c3l, 2026.11-v9 to 2026.11-v10 and contract 0.10 to 0.11; the rules stay selfcert-5)
+    assert POLICY_VERSION == "2026.11-v10" and INTEGRATION_CONTRACT_VERSION == "0.11" and selfcert.SELFCERT_RULES == "selfcert-5"
     compat = json.loads((ROOT / "integration" / "COMPATIBILITY.json").read_text(encoding="utf-8"))
     # decision D8: only the new versions are accepted
-    assert compat["components"]["policy"] == ["2026.11-v9"] and compat["components"]["contract"] == ["0.10"]
+    assert compat["components"]["policy"] == ["2026.11-v10"] and compat["components"]["contract"] == ["0.11"]
 
 
 def test_a_fresh_result_is_current_eligible_and_displayed_as_decided():

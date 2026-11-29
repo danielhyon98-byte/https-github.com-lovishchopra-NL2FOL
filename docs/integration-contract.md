@@ -1,6 +1,6 @@
 # Integration contract: translator and Z3 engine
 
-- **Contract version:** 0.10 (2026-11-27). Version 0.1 described commit
+- **Contract version:** 0.11 (2026-11-28). Version 0.1 described commit
   `3147d08e0aa63d5eeaceb1072754f29e3862164d` (engine `0.2.0`); 0.2 describes the engine fixes of
   the external review of 12 October 2026; 0.3 adds the named engine policy a caller requests over
   HTTP and on the command line, after the end-to-end simulation of 16 October 2026; 0.4 adds the
@@ -13,11 +13,13 @@
   0.8 comes with policy `2026.11-v7`: eligibility rule 0 reads the self-certification rules `selfcert-3`; 0.9 comes with policy
   `2026.11-v8`: eligibility rule 0 reads the self-certification rules `selfcert-4`; 0.10 comes with policy `2026.11-v9`:
   eligibility rule 0 reads the self-certification rules `selfcert-5`, and the policy identity binds the block-only meaning
-  label `selfcert-label-2` (see section 11 for what changed). The component versions are unchanged by 0.3, 0.4 and 0.5.
+  label `selfcert-label-2`; 0.11 comes with policy `2026.11-v10`: the meaning label `selfcert-label-3`, its request keyed on
+  the rendered request and served by key with re-validation, and at most two label calls per answer per turn (see section 11
+  for what changed). The component versions are unchanged by 0.3, 0.4 and 0.5.
 - **Component versions:**
   - IR `1.0`
   - engine `0.4.0`
-  - policy `2026.11-v9`
+  - policy `2026.11-v10`
   - translator `0.4.0`
 
   These come from `src/epinoic_logic/version.py`, beside the argument rules `argdiag-2`
@@ -334,8 +336,8 @@ Input:
  "conclusion": {"id": "C", "expr": {"op": "gt", "left": {"op": "var", "name": "x"}, "right": {"op": "var", "name": "z"}}}}
 ```
 
-Output (abridged; run again through the CLI on 2026-10-31 for contract 0.5, and on 2026-11-27 for contract 0.10, which
-changed only `policy_version`; the identity digests and the derived problems' digests change with every build and are
+Output (abridged; run again through the CLI on 2026-10-31 for contract 0.5, on 2026-11-27 for contract 0.10 and on
+2026-11-28 for contract 0.11, each of which changed only `policy_version`; the identity digests and the derived problems' digests change with every build and are
 elided):
 
 ```json
@@ -349,7 +351,7 @@ elided):
                         "derived_problem_digests": ["…", "…", "…"], "rule_version": "argdiag-2",
                         "message": "the proof also needs fact premise(s) that no check established: P1; P2 (…)"}],
  "argument_rules": "argdiag-2",
- "versions": {"ir_version": "1.0", "engine_version": "0.4.0", "policy_version": "2026.11-v9", "z3_version": "5.1.0",
+ "versions": {"ir_version": "1.0", "engine_version": "0.4.0", "policy_version": "2026.11-v10", "z3_version": "5.1.0",
               "build_id": "…", "schema_id": "…", "policy_id": "…"}}
 ```
 
@@ -575,6 +577,23 @@ What the protocol states about this contract's own surfaces (all within 0.4; no 
 - Independently of these rules, the bound identity (`build_id`, `schema_id`, `policy_id`) changes
   with any change to the engine or IR source, the schemas or the decision policy, so a missed
   version bump cannot make another build's result current.
+
+**0.10 to 0.11** (policy 2026.11-v10; c3l, the tooling and fix round of stage 2b of the meaning check): the policy identity
+binds the meaning label `selfcert-label-3` (`selfcert_meaning_label`: its version, its `label_digest()` and `required: true`).
+The rendered label request names its request format (`selfcert-label-request/2`) in place of the label version, and no key
+binds the label version: the request key hashes exactly the rendered request (the request format, the system text, the user
+text, the schema, the recording key's fingerprint and the token cap), so a version bump that leaves the rendering alone moves
+no key (meaning-check design 2.4, CC 3(2)). A recorded reply is served by its request key and re-validated under the current
+package; the recording's label version and digest are reported as provenance beside the pair it is served under, and a key
+that does not match the current rendering is not served. At most two label calls are made per answer per turn (decision L3):
+an input of more than two chunks is withheld as an outage (`selfcert_label_unavailable`, kind oversized) with no call, and a
+failure the cap stops is withheld, never passed. The label of an answer received as prose reads its report texts, the same
+text the reader reads. The checks port's supplied text (`SuppliedTextIn`) gains an optional `author` (at most 200 characters,
+the hub's own bound), which the service turn carries into the hub's request with the title and the text, so the label request
+the service renders is the one the hub path renders for the same task (the author is a known source of the label's context).
+The rules `selfcert-5`, the delivery policy `delivery-v2`, the overseer pack 2.3 and the public API 1.5
+are unchanged, and no label is recorded or measured in this version. The result fields and status meanings are unchanged.
+Results signed under policy 2026.11-v9 are stale.
 
 **0.9 to 0.10** (policy 2026.11-v9; c3k, stage 2a of the meaning check, the owner's decision 1 of 25 November with its
 acceptance rule L2): the policy identity binds the block-only meaning label of the self-certification class

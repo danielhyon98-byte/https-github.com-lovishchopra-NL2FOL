@@ -1887,23 +1887,50 @@ def _flat(text: str) -> str:
 def answer_label_text(report: SpecialistReport, prose: Optional[str] = None) -> str:
     """The text the meaning label reads for a specialist's answer: exactly the text that is delivered as the answer.
 
-    * An answer that arrived as prose (``respond_text``) is that text as it arrived, which is the report's ``original_response``
-      (the service's step 4 labels the same text against the same request, so both render byte-identical label requests).
-    * A structured report (a report object or a JSON report) also carries its own texts beyond the response, which travel in the
-      delivered payload: its assumptions and unresolved issues and each claim's assumptions, assessment criteria and locators
-      (``selfcert.pieces.report_texts``: a platform note's own shape and a copy of the response are left out). The label reads
-      the response followed by each of them as a paragraph of its own, in report order, so it reads what a reader of the
-      delivered answer reads.
+    An answer that arrived as prose (``respond_text``) and a structured report (a report object or a JSON report) are read
+    alike (stage 2b, ruling R-2.b(i), interface I19): the response, then each of the report's own texts that travel in the
+    delivered payload beyond the response, as a paragraph of its own, in report order, a repeated one once
+    (``selfcert.pieces.report_texts``: its assumptions and unresolved issues, each claim's assumptions, assessment criteria and
+    locators, and the hub-given ``agent_version`` of the report and of each claim; a platform note's own shape and a field
+    whose words are a bare copy of the response are left out). The label therefore reads what a reader of the delivered answer
+    reads, the version string the hub states for a prose answer included (the review of 73fee733: stage 2a labelled the prose
+    alone, so a self-certification in that string was delivered under a ``none_named`` record). ``prose`` (the text as it
+    arrived) is accepted for the callers' sake and changes nothing: the parsed report's response is that text. The service's
+    step 4 reads the same text through :meth:`TranslatorChannel.answer_label_text_for`, so both render byte-identical label
+    requests and share one call.
+
+    A STRUCTURED report (``prose`` None: a report object, a mapping or a report sent as JSON) carries claims the specialist
+    wrote itself, which travel in the delivered payload: each claim text that is not part of the response (its letters and
+    digits are not a run of the response's) is read too, as a paragraph of its own after the report's texts, in report order
+    (check fixer: a self-certification placed in a claim of a structured report beyond its response was delivered unlabelled).
+    The claims of a prose answer are the hub's own parse of that prose (``prose`` given), so they add nothing.
 
     Raises on a report it cannot read: the caller turns that into an unavailable label (``label-failed``), never into no label."""
     response = report.original_response
-    if prose is not None and prose == response:
-        return prose
     from ..selfcert.pieces import report_texts
-    extra = [t for _where, _cid, t in report_texts(report) if isinstance(t, str) and t.strip()]
+    notes = _hub_parser_notes()
+    extra = [t for _where, _cid, t in report_texts(report) if isinstance(t, str) and t.strip() and " ".join(t.split()) not in notes]
+    if prose is None:
+        held = _alnum_index(response)[0]
+        for c in report.claims:
+            t = c.claim_text
+            if isinstance(t, str) and t.strip():
+                letters = _alnum_index(t)[0]
+                if letters and letters not in held:
+                    extra.append(t)
     if not extra:
         return response
     return "\n\n".join([response] + list(dict.fromkeys(extra)))
+
+
+def _hub_parser_notes() -> frozenset[str]:
+    """The fixed notes the platform's parsers write into a report's own fields: the one list ``selfcert.pieces.parser_notes``
+    builds from every parser's note constants (stage 2b, ruling R-20 item 6). ``report_texts`` already leaves an exact copy of
+    one out (so the rule reader does not read it either); this filter keeps the label text's rule stated where it is applied
+    (check fixer: the English parser's note on an unbalanced quotation mark, which the rule reader refuses for its word "mark",
+    turned three of r1-adv's quotation mutations from ``none_named`` to ``skipped``). Only an exact copy of a note is left out."""
+    from ..selfcert.pieces import parser_notes
+    return parser_notes()
 
 
 def synthesis_label_text(synthesis: Synthesis) -> str:
@@ -1914,22 +1941,178 @@ def synthesis_label_text(synthesis: Synthesis) -> str:
     locator that holds a letter. Each is a paragraph of its own, in payload order, a repeated one once. The label therefore reads
     what a reader of the delivered synthesis reads, as :func:`answer_label_text` does for a structured report's own fields (check
     round of stage 2a: a self-certification in a ledger reason or a conflict was delivered unlabelled)."""
+    text, pieces = synthesis_label_pieces(synthesis)
+    return "\n\n".join([text] + [t for t, _fields in pieces]) if pieces else text
+
+
+#: A recorded field of a synthesis the label reads as a paragraph of its own: (which: ``reason``, ``description`` or ``basis``;
+#: the record that holds it: ``ledger entry <k>`` or ``conflict record <id>``).
+LabelField = tuple[str, str]
+
+
+def synthesis_label_pieces(synthesis: Synthesis) -> tuple[str, list[tuple[str, list[LabelField]]]]:
+    """The parts :func:`synthesis_label_text` joins: the synthesis text, then each further paragraph (in payload order, a
+    repeated one once) with the recorded fields whose words it is (a ledger entry's reason, a conflict's description or basis;
+    none for a claim or a locator). The channel locates a named span's paragraph with it (interface I20)."""
     text = synthesis.text
     flat = _flat(text)
-    extra = [c.text for c in synthesis.claims if c.text.strip() and _flat(c.text) not in flat]
+    extra: list[tuple[str, Optional[LabelField]]] = [(c.text, None) for c in synthesis.claims if c.text.strip() and _flat(c.text) not in flat]
     for c in synthesis.claims:
         for ref in c.evidence_refs:
             loc = getattr(ref, "locator", None)
             if isinstance(loc, str) and any(ch.isalpha() for ch in loc):
-                extra.append(loc)
-    for e in synthesis.ledger:
+                extra.append((loc, None))
+    for k, e in enumerate(synthesis.ledger):
         if isinstance(e.reason, str) and e.reason.strip():
-            extra.append(e.reason)
-    for k in synthesis.conflicts:
-        for t in (k.description, k.basis):
+            extra.append((e.reason, ("reason", f"ledger entry {k}")))
+    for conf in synthesis.conflicts:
+        for which, t in (("description", conf.description), ("basis", conf.basis)):
             if isinstance(t, str) and t.strip():
-                extra.append(t)
-    return "\n\n".join([text] + list(dict.fromkeys(extra))) if extra else text
+                extra.append((t, (which, f"conflict record {conf.conflict_id}")))
+    pieces: dict[str, list[LabelField]] = {}
+    for t, field in extra:
+        held = pieces.setdefault(t, [])
+        if field is not None and field not in held:
+            held.append(field)
+    return text, list(pieces.items())
+
+
+#: The receipt codes whose messages quote a recorded field of a synthesis (a ledger entry's reason, a conflict's description
+#: or basis): INT-LEDGER-019 quotes a dropped claim's reason, INT-LEDGER-029 the sentences of a field that state a check result.
+LEDGER_QUOTING_CODES = ("INT-LEDGER-019", "INT-LEDGER-029")
+_SHINGLE_WORDS = 4
+_WORD_RE = re.compile(r"\w+")
+_QUOTE_LEAD_RE = re.compile(r"\(?\s*recorded reason:\s*$")
+
+
+def _visible_words(text: str) -> list[str]:
+    """The words of ``text`` in its visible form (``selfcert.visible_form``: invisible characters removed, look-alikes and
+    letter-spaced runs folded), case-folded."""
+    from .. import selfcert
+    return _WORD_RE.findall(selfcert.visible_form(text).casefold())
+
+
+def _shingles(text: str) -> set[tuple[str, ...]]:
+    """The 4-word visible-form shingles of ``text`` (the whole word run when it holds fewer than four words)."""
+    words = _visible_words(text)
+    if len(words) < _SHINGLE_WORDS:
+        return {tuple(words)} if words else set()
+    return {tuple(words[i:i + _SHINGLE_WORDS]) for i in range(len(words) - _SHINGLE_WORDS + 1)}
+
+
+def _holds_shingle(message: str, shingles: set[tuple[str, ...]]) -> bool:
+    words = _visible_words(message)
+    for n in {len(sh) for sh in shingles}:
+        for i in range(len(words) - n + 1):
+            if tuple(words[i:i + n]) in shingles:
+                return True
+    return False
+
+
+def _named_field_quote(message: str, text: str) -> Optional[int]:
+    """Where ``message`` quotes the field ``text``: its ``repr``, or one of the sentences of it that state a check result
+    (``integrity.ledger.ledger_field_self_reports``, as INT-LEDGER-029 lists them; from the list's opening bracket), the earliest;
+    None when it quotes neither."""
+    from ..integrity.ledger import ledger_field_self_reports
+    at = [message.find(repr(text))]
+    for frag in ledger_field_self_reports(text):
+        i = message.find(repr(frag))
+        if i < 0:
+            i = message.find(frag)
+        if i > 0 and message[i - 1] == "[":
+            i -= 1
+        at.append(i)
+    found = [i for i in at if i >= 0]
+    return min(found) if found else None
+
+
+def unquote_named_fields(findings: list[IntegrityFinding], synthesis: Synthesis, labelled_text: str, spans) -> list[IntegrityFinding]:
+    """The receipt findings of a synthesis whose meaning label is ``named``, with no INT-LEDGER-019 or INT-LEDGER-029 message
+    quoting a recorded field the label names a sentence in (stage 2b, ruling R-2.c, interface I20). A field is named when a
+    named span of the label lies in its paragraph of :func:`synthesis_label_text` (``labelled_text``, the text the label read).
+    A message that quotes a named field (its ``repr``, or its check-result sentences) is replaced by one with the same code,
+    severity and ids: its lead up to the quote, then "the recorded <reason | description | basis> of <ledger entry k |
+    conflict record ID> is not quoted: the meaning label names a sentence in it (<place>; INT-SELF-001)". As a last guard, a
+    message that still holds a 4-word visible-form shingle of a named field is replaced by "<code>: a recorded reason of the
+    synthesis is not quoted (the meaning label names a sentence in it)".
+
+    Then, wherever in the label text a named span lies (the synthesis text, a claim, a field), the SENTENCE it lies in is never
+    re-emitted by any message of the receipt but the label's own (INT-SELF-*; ruling R-2.c's principle, check fixer): a quoted
+    passage (between quotation marks) of a message that holds a 4-word visible-form shingle of a named sentence is replaced by
+    "[a sentence the meaning label names (<place>)]", and a message that still holds one is replaced by "<code>: a sentence of the
+    synthesis is not quoted (the meaning label names it: <place>; INT-SELF-001)" (INT-LEDGER-019 quoting a reason whose words
+    are also a sentence of the text, INT-LEDGER-031 quoting the text's sentence). Every other finding is returned unchanged."""
+    text, pieces = synthesis_label_pieces(synthesis)
+    if "\n\n".join([text] + [t for t, _f in pieces]) != labelled_text:
+        raise ValueError("the labelled text is not this synthesis's label text")
+    return _unquote_named_sentences(_unquote_named_field_quotes(findings, text, pieces, spans), labelled_text, spans)
+
+
+_QUOTED_RE = re.compile(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|\u2018[^\u2019\n]*\u2019|\u201c[^\u201d\n]*\u201d")
+
+
+def _unquote_named_sentences(findings: list[IntegrityFinding], labelled_text: str, spans) -> list[IntegrityFinding]:
+    """The second rule of :func:`unquote_named_fields`: no message but the label's own re-emits a sentence the label names."""
+    sentences: list[tuple[set, str]] = []
+    for sp in spans:
+        lo, hi = _sentence_bounds(labelled_text, sp.start, sp.end, ())
+        sh = _shingles(labelled_text[lo:hi])
+        if sh:
+            sentences.append((sh, sp.place))
+    if not sentences:
+        return findings
+    guard = set().union(*(sh for sh, _p in sentences))
+    out: list[IntegrityFinding] = []
+    for f in findings:
+        if str(f.code).startswith("INT-SELF-") or not _holds_shingle(f.message, guard):
+            out.append(f)
+            continue
+        places = " and ".join(dict.fromkeys(p for sh, p in sentences if _holds_shingle(f.message, sh)))
+
+        def swap(m: "re.Match[str]") -> str:
+            return f"[a sentence the meaning label names ({places})]" if _holds_shingle(m.group(0), guard) else m.group(0)
+        message = _QUOTED_RE.sub(swap, f.message)
+        if _holds_shingle(message, guard):
+            message = (f"{f.code}: a sentence of the synthesis is not quoted (the meaning label names it: {places}; "
+                       f"{SELFCERT_LABEL_CODES['named']})")
+        out.append(f.model_copy(update={"message": message}))
+    return out
+
+
+def _unquote_named_field_quotes(findings: list[IntegrityFinding], text: str, pieces, spans) -> list[IntegrityFinding]:
+    """The first rule of :func:`unquote_named_fields`: the quotes of a named recorded field."""
+    named: list[tuple[str, list[LabelField], list[str]]] = []
+    at = len(text)
+    for t, fields in pieces:
+        start, end = at + 2, at + 2 + len(t)
+        at = end
+        if not fields:
+            continue
+        places = list(dict.fromkeys(sp.place for sp in spans if start <= sp.start < end))
+        if places:
+            named.append((t, fields, places))
+    if not named:
+        return findings
+    out: list[IntegrityFinding] = []
+    guard = set().union(*(_shingles(t) for t, _f, _p in named))
+    for f in findings:
+        if f.code not in LEDGER_QUOTING_CODES:
+            out.append(f)
+            continue
+        message = f.message
+        for t, fields, places in named:
+            pos = _named_field_quote(message, t)
+            if pos is None:
+                continue
+            which, record = fields[0]
+            lead = _QUOTE_LEAD_RE.sub("", message[:pos]).rstrip()
+            lead = (lead + " ") if lead.endswith((";", ":", ",", "(")) else (lead + "; " if lead else "")
+            message = (f"{lead}the recorded {which} of {record} is not quoted: the meaning label names a sentence in it "
+                       f"({' and '.join(places)}; {SELFCERT_LABEL_CODES['named']})")
+        if _holds_shingle(message, guard):
+            message = f"{f.code}: a recorded reason of the synthesis is not quoted (the meaning label names a sentence in it)"
+        out.append(f if message == f.message else f.model_copy(update={"message": message}))
+    return out
 
 
 def _alnum_index(text: str) -> tuple[str, list[int]]:
@@ -2009,6 +2192,8 @@ class _LabelPending:
     handle: Any = None
     result: Any = None
     failed: bool = False
+    #: the label result collected by ``_label_end`` when it became the receipt's findings with no failure in the channel
+    collected: Any = None
 
 
 class TranslatorChannel:
@@ -2038,6 +2223,11 @@ class TranslatorChannel:
         #: report id -> (labelled text, request, request JSON) of the report's delivery, so a forward or relay of it is labelled
         #: on the same text against the same request (and shares its label)
         self._answer_labels: dict[str, tuple[str, Any, Optional[str]]] = {}
+        #: report id -> the label result collected for the report's delivery (beside ``_answer_labels``): a forward or relay of
+        #: the report on this channel re-uses it when its text and request equal the delivery's, and submits nothing (decision
+        #: L3, at most two label calls per answer per turn; stage 2b, ruling R-2.a, interface I18). A failure is kept here only
+        #: for this channel's carries of the same answer, never cached by the labeller.
+        self._answer_results: dict[str, Any] = {}
         # Observation (optional, never part of the channel's checks): the observers, and the per-instance state that owns
         # the channel uid, the event counter, the call depth and the bounded observer failures.
         self._observers: tuple[ChannelObserver, ...] = tuple(_check_observer(o) for o in observers)
@@ -2287,60 +2477,168 @@ class TranslatorChannel:
         with INT-REQ-009; nothing raises."""
         if not isinstance(text, str):  # a structured payload (a JSON object as received) or nothing: never parsed as text
             return self._respond_payload(request_message_id, text, agent_id=agent_id, report_id=report_id)
+        agent_id, report_id = _scrub(agent_id), _scrub(report_id)
+        step, got = self._text_prelude(request_message_id, text, agent_id=agent_id, report_id=report_id, supplied_texts=supplied_texts)
+        if step == "withheld":
+            return got
+        if step == "payload":  # a report sent as JSON text: validated against the contract like a report received as a mapping
+            return self._respond_payload(request_message_id, got, agent_id=agent_id, report_id=report_id)
+        branch, req, texts, agent_id, report_id = got
+        parser = branch.parser()
+        try:
+            report = self._parse_text(parser, req, texts, text, agent_id=agent_id, report_id=report_id, agent_version=agent_version)
+            if needs_qualified_ids(parser, report, ids_held_by_other_agents(self.transmitted_reports.values(), agent_id)):
+                # integration gate 1 (combinator-faults-9): the report's ids are ids a report of ANOTHER agent already delivered
+                # on this task holds (two agents of one STEM branch number their statements alike), so it is parsed with its
+                # ids qualified by its agent: no two reports on one task share a claim id, and a synthesis citing them can be
+                # accounted for (INT-LEDGER-014) and handed to the combinator port (KIT-CB-001)
+                report = self._parse_text(parser, req, texts, text, agent_id=agent_id, report_id=report_id, agent_version=agent_version, qualify_ids=True)
+        except Exception as exc:  # adapter and contract errors become a rejection, never an exception out of the hub
+            return self._withheld_text(request_message_id, text, agent_id=agent_id, report_id=report_id, branch_key=branch.key, findings=[
+                IntegrityFinding(code="INT-REQ-009", severity="error", message=f"response could not be parsed into a report by branch {branch.key}: {type(exc).__name__}: {_shape_reason(exc)}", report_ids=[report_id], agent_ids=[agent_id])])
+        self._prose_answer = text  # the answer as it arrived (the label reads the report's own texts beside it: ``answer_label_text``)
+        try:
+            return self.respond(request_message_id, report, sender_agent_id=agent_id)
+        finally:
+            self._prose_answer = None
+
+    def _text_prelude(self, request_message_id: str, text: str, *, agent_id: str, report_id: str,
+                      supplied_texts: Optional[list[SuppliedText]] = None) -> tuple[str, Any]:
+        """The refusals :meth:`respond_text` makes on raw text before it parses it, in its order: ``("withheld", (message,
+        receipt))`` for a refused text (an unknown or misaddressed sender, a text over its limit, text that is not valid Unicode,
+        a bidirectional control, a JSON object cut short), ``("payload", mapping)`` for a report sent as JSON text (validated as
+        a mapping), else ``("parse", (branch, request, supplied texts, agent id, report id))``. Shared with
+        :meth:`answer_label_text_for` through :meth:`_text_steps`, which must refuse exactly where this does (interface I19); only
+        this caller builds the refusal (a refused text journals its envelope)."""
+        return self._text_steps(request_message_id, text, agent_id=agent_id, report_id=report_id, supplied_texts=supplied_texts, withhold=True)
+
+    def _text_steps(self, request_message_id: str, text: str, *, agent_id: str, report_id: str, supplied_texts: Optional[list[SuppliedText]],
+                    withhold: bool) -> tuple[str, Any]:
         req = self.requests.get(request_message_id) if _message_id_given(request_message_id)[0] is not None else None
         texts = supplied_texts if supplied_texts is not None else (req.supplied_texts if req else [])
         agent_id, report_id = _scrub(agent_id), _scrub(report_id)
         branch, _profile = self._branch_for(agent_id)
+
+        def refused(findings_fn: Callable[[], list[IntegrityFinding]]) -> tuple[str, Any]:
+            if not withhold:
+                return "withheld", None
+            return "withheld", self._withheld_text(request_message_id, text, agent_id=agent_id, report_id=report_id, branch_key=branch.key, findings=findings_fn())
         identity = self._sender_identity(agent_id, req)
         if identity:
-            return self._withheld_text(request_message_id, text, agent_id=agent_id, report_id=report_id, branch_key=branch.key, findings=identity)
+            return refused(lambda: identity)
         limit = _JSON_TEXT_MAX if _JSON_LEAD_RE.match(text) else _RESPONSE_MAX
         if len(text) > limit:
             # round 9 (c2, queued q211b): the contract's limit on the response is held BEFORE any reader runs on the text (the
             # surrogate, bidi-text and hidden-text scans, the JSON reader, the branch adapter's segmenter), so the work spent on
             # a response never grows with an over-long text; the length is named, never the text. A report sent as JSON text
             # also carries its claims and texts, so it is held to the JSON bound here and to the contract by its validation.
-            return self._withheld_text(request_message_id, text, agent_id=agent_id, report_id=report_id, branch_key=branch.key, findings=[
-                IntegrityFinding(code="INT-REQ-009", severity="error", message=_oversize_message("the response text", len(text), limit), report_ids=[report_id], agent_ids=[agent_id])])
+            return refused(lambda: [IntegrityFinding(code="INT-REQ-009", severity="error", message=_oversize_message("the response text", len(text), limit), report_ids=[report_id], agent_ids=[agent_id])])
         bad = surrogate_offsets(text)
         if bad:  # not valid Unicode: no adapter or contract can take it, so it is refused before parsing (never an exception)
-            return self._withheld_text(request_message_id, text, agent_id=agent_id, report_id=report_id, branch_key=branch.key, findings=[
-                IntegrityFinding(code="INT-REQ-009", severity="error", message=_surrogate_message("response text", bad), report_ids=[report_id], agent_ids=[agent_id])])
+            return refused(lambda: [IntegrityFinding(code="INT-REQ-009", severity="error", message=_surrogate_message("response text", bad), report_ids=[report_id], agent_ids=[agent_id])])
         bidi = bidi_control_message("response text", text)
         if bidi is not None:  # rule bidi-text: what a reader is shown may differ from what every check reads, so it is refused before parsing
-            return self._withheld_text(request_message_id, text, agent_id=agent_id, report_id=report_id, branch_key=branch.key, findings=[
-                IntegrityFinding(code="INT-REQ-009", severity="error", message=bidi, report_ids=[report_id], agent_ids=[agent_id])])
+            return refused(lambda: [IntegrityFinding(code="INT-REQ-009", severity="error", message=bidi, report_ids=[report_id], agent_ids=[agent_id])])
         cut, mapping = _json_report_text(text)
         if cut is not None:  # a JSON object cut off before its end: never parsed as prose (a fragment would read as claims)
-            return self._withheld_text(request_message_id, text, agent_id=agent_id, report_id=report_id, branch_key=branch.key, findings=[
-                IntegrityFinding(code="INT-REQ-009", severity="error", message=f"the response is a truncated or malformed JSON payload: a JSON object that ends before it is closed ({cut}); it was neither parsed nor delivered", report_ids=[report_id], agent_ids=[agent_id])])
-        if mapping is not None:  # a report sent as JSON text: validated against the contract like a report received as a mapping
-            return self._respond_payload(request_message_id, mapping, agent_id=agent_id, report_id=report_id)
+            return refused(lambda: [IntegrityFinding(code="INT-REQ-009", severity="error", message=f"the response is a truncated or malformed JSON payload: a JSON object that ends before it is closed ({cut}); it was neither parsed nor delivered", report_ids=[report_id], agent_ids=[agent_id])])
+        if mapping is not None:
+            return "payload", mapping
         if len(text) > _RESPONSE_MAX:  # text that looked like JSON and is none: prose, held to the response limit before the adapter
-            return self._withheld_text(request_message_id, text, agent_id=agent_id, report_id=report_id, branch_key=branch.key, findings=[
-                IntegrityFinding(code="INT-REQ-009", severity="error", message=_oversize_message("the response text", len(text)), report_ids=[report_id], agent_ids=[agent_id])])
-        parser = branch.parser()
+            return refused(lambda: [IntegrityFinding(code="INT-REQ-009", severity="error", message=_oversize_message("the response text", len(text)), report_ids=[report_id], agent_ids=[agent_id])])
+        return "parse", (branch, req, texts, agent_id, report_id)
+
+    def _parse_text(self, parser, req: Optional[TaskRequest], texts, text: str, *, agent_id: str, report_id: str, agent_version: Optional[str],
+                    qualify_ids: bool = False) -> SpecialistReport:
+        """The branch adapter's parse of raw text into a report (:meth:`respond_text`); raises what the adapter raises."""
         extra = {"request_text": req.user_input} if (req is not None and getattr(parser, "accepts_request_text", False) is True) else {}
+        if qualify_ids:
+            extra["qualify_ids"] = True
+        return parser.parse_response(text, request_id=self.plan.request_id, task_id=self.plan.task_id, report_id=report_id, subject=self._subject_for(agent_id),
+                                     task_type=self._task_type_for(agent_id), supplied_texts=list(texts), course_level=self.plan.course_level or "unknown",
+                                     agent_version=agent_version, agent_id=agent_id, **extra)
+
+    def answer_label_text_for(self, request_message_id: str, payload: Any, *, agent_id: str, report_id: str,
+                              agent_version: Optional[str] = None) -> Optional[str]:
+        """The text this channel's meaning label would read if :meth:`respond_text` were called with the same arguments
+        (stage 2b, ruling R-2.b(i), interface I19), or None where it would refuse before labelling: the refusals it makes on
+        raw text before parsing (:meth:`_text_prelude`), then its parse (the claim-id qualification is not repeated: it changes
+        no text the label reads); for a report object, a mapping or a report sent as JSON text, the validation of the payload
+        path (a claim carrying another report's provenance, a mapping that does not validate, a payload of another type). It
+        returns :func:`answer_label_text` of the report as delivered: the response, then the report's own texts the response
+        does not already hold (the hub-given agent version included). The service's step 4 submits this text, so its label
+        request equals the hub's and the in-flight call is shared. It journals nothing, issues no receipt and changes no
+        state; anything it cannot read gives None (the hub then labels on its own)."""
         try:
-            report = parser.parse_response(text, request_id=self.plan.request_id, task_id=self.plan.task_id, report_id=report_id, subject=self._subject_for(agent_id),
-                                           task_type=self._task_type_for(agent_id), supplied_texts=list(texts), course_level=self.plan.course_level or "unknown", agent_version=agent_version, agent_id=agent_id,
-                                           **extra)
-            if needs_qualified_ids(parser, report, ids_held_by_other_agents(self.transmitted_reports.values(), agent_id)):
-                # integration gate 1 (combinator-faults-9): the report's ids are ids a report of ANOTHER agent already delivered
-                # on this task holds (two agents of one STEM branch number their statements alike), so it is parsed with its
-                # ids qualified by its agent: no two reports on one task share a claim id, and a synthesis citing them can be
-                # accounted for (INT-LEDGER-014) and handed to the combinator port (KIT-CB-001)
-                report = parser.parse_response(text, request_id=self.plan.request_id, task_id=self.plan.task_id, report_id=report_id, subject=self._subject_for(agent_id),
-                                               task_type=self._task_type_for(agent_id), supplied_texts=list(texts), course_level=self.plan.course_level or "unknown", agent_version=agent_version,
-                                               agent_id=agent_id, qualify_ids=True, **extra)
-        except Exception as exc:  # adapter and contract errors become a rejection, never an exception out of the hub
-            return self._withheld_text(request_message_id, text, agent_id=agent_id, report_id=report_id, branch_key=branch.key, findings=[
-                IntegrityFinding(code="INT-REQ-009", severity="error", message=f"response could not be parsed into a report by branch {branch.key}: {type(exc).__name__}: {_shape_reason(exc)}", report_ids=[report_id], agent_ids=[agent_id])])
-        self._prose_answer = text  # the label reads the answer as it arrived (``answer_label_text``)
+            report, prose = self._report_for_label(request_message_id, payload, agent_id=agent_id, report_id=report_id, agent_version=agent_version)
+            if report is None:
+                return None
+            if self._refused_before_label(request_message_id, report, _scrub(str(agent_id or "")) or None):
+                return None  # respond would REJECT the report before its label is asked (check fixer, I19)
+            report = self._as_delivered(report, report.model_dump(mode="json", exclude_none=True))
+            text = answer_label_text(report, prose)
+            return text if isinstance(text, str) else None
+        except Exception:  # noqa: BLE001 - nothing is shared, nothing is shown: the hub labels the answer when it arrives
+            return None
+
+    def _refused_before_label(self, request_message_id: str, report: SpecialistReport, sender_agent_id: Optional[str]) -> bool:
+        """Whether :meth:`respond` would refuse ``report`` before it asks the label (interface I19), read without journaling
+        anything: a reply to no accepted request (INT-REQ-000, INT-ENV-003), a payload that does not re-validate or carries
+        another report's claims (INT-REQ-009, INT-HANDOFF-012), a bidirectional control in its texts, a sender the request was
+        not addressed to (INT-REQ-001), and every blocking finding of the envelope binding, the replay check, the plan's
+        hand-off rules (subject, timestamps), a reused report id or revision report id and the supplied texts (INT-REQ-002).
+        Anything it cannot read counts as a refusal (nothing is submitted: the hub labels on its own if it accepts)."""
         try:
-            return self.respond(request_message_id, report, sender_agent_id=agent_id)
-        finally:
-            self._prose_answer = None
+            rid, _problem = _message_id_given(request_message_id)
+            req = self.requests.get(rid) if rid is not None else None
+            if req is None:
+                return True
+            sender = sender_agent_id or report.agent_id
+            payload = report.model_dump(mode="json", exclude_none=True)
+            msg = AgentMessage(message_id=uuid.uuid4().hex, request_id=report.request_id, task_id=report.task_id, sender_agent_id=sender,
+                               sender_role=AgentRole.SPECIALIST, recipient_role=AgentRole.ROUTER, contract="specialist_report/1.0",
+                               payload=payload, payload_sha256=payload_hash(payload), in_reply_to=rid, created_at=_now())
+            image = self._revalidate(report, payload)
+            if any(f.code in ("INT-REQ-009", "INT-HANDOFF-012") for f in image):
+                return True
+            report = self._as_delivered(report, payload)
+            image += report_bidi_findings(report)
+            if any(f.code == "INT-REQ-009" for f in image):
+                return True
+            if sender != req.to_agent_id:
+                return True
+            findings = list(image) + bind_payload(msg, report) + self._dedupe(msg)
+            findings += check_report_against_plan(self.plan, report)
+            findings += self._report_id_reuse(report, msg, findings)
+            if req.revision is not None and revision_report_reuse(self, report, req, rid) is not None:
+                return True
+            findings += self._supplied_text_mismatch(report, req)
+            return _is_blocking(findings)
+        except Exception:  # noqa: BLE001 - a report that cannot be read is not submitted
+            return True
+
+    def _report_for_label(self, request_message_id: str, payload: Any, *, agent_id: str, report_id: str,
+                          agent_version: Optional[str]) -> tuple[Optional[SpecialistReport], Optional[str]]:
+        """``(report, prose)``: the report as :meth:`respond_text` would read it, and the prose it was parsed from (None for a
+        structured report), or ``(None, None)`` where it would refuse it unread."""
+        if isinstance(payload, str):
+            step, got = self._text_steps(request_message_id, payload, agent_id=agent_id, report_id=report_id, supplied_texts=None, withhold=False)
+            if step == "withheld":
+                return None, None
+            if step == "parse":
+                branch, req, texts, aid, rid = got
+                return self._parse_text(branch.parser(), req, texts, payload, agent_id=aid, report_id=rid, agent_version=agent_version), payload
+            payload = got
+        if isinstance(payload, SpecialistReport):
+            return payload, None
+        if isinstance(payload, Mapping):
+            if _raw_claim_provenance(payload):
+                return None, None
+            try:
+                return SpecialistReport.model_validate(dict(payload)), None
+            except (ValidationError, TypeError, ValueError):
+                return None, None
+        return None, None
 
     def _respond_payload(self, request_message_id: str, payload, *, agent_id: str, report_id: str) -> tuple[Optional[AgentMessage], TransmissionReceipt]:
         """A response handed over as something other than text: a mapping (a report as JSON received over the wire) is
@@ -2685,7 +2983,8 @@ class TranslatorChannel:
         return out
 
     @_observed
-    def respond(self, request_message_id: str, report: SpecialistReport, *, sender_agent_id: Optional[str] = None) -> tuple[Optional[AgentMessage], TransmissionReceipt]:
+    def respond(self, request_message_id: str, report: SpecialistReport, *, sender_agent_id: Optional[str] = None,
+                prose: Optional[str] = None) -> tuple[Optional[AgentMessage], TransmissionReceipt]:
         """Check a specialist's report against the request it answers and deliver it with a receipt.
 
         ``sender_agent_id`` is the agent the hub says sent the report (raw text arriving
@@ -2697,7 +2996,9 @@ class TranslatorChannel:
         # INT-REQ-000 like a reply to an unknown id, never an exception.
         request_message_id, id_problem = _message_id_given(request_message_id)
         req = self.requests.get(request_message_id) if request_message_id is not None else None
-        prose, self._prose_answer = self.__dict__.get("_prose_answer"), None
+        # ``prose``: the report is the hub's parse of that prose (``respond_text``; an audit's replay of such an answer states it),
+        # so the label reads it in the prose form (:func:`answer_label_text`)
+        prose, self._prose_answer = (prose if isinstance(prose, str) else self.__dict__.get("_prose_answer")), None
         findings: list[IntegrityFinding] = []
         try:
             sender = sender_agent_id or report.agent_id
@@ -2769,7 +3070,7 @@ class TranslatorChannel:
         if echo is not None:
             findings.append(echo)
         view = (lambda t: self._hook(lambda: hooks.word_count_view(t, profile.key), t)) if hooks else None
-        findings += self._guarded("answer presence (INT-REQ-012)", findings, lambda: self._no_answer(report, view=view), [], **rid)
+        findings += self._guarded("answer presence (INT-REQ-012)", findings, lambda: self._no_answer(report, view=view, request_text=req.user_input), [], **rid)
         # round 10 (c3): a decline or a deferral is read per item (``withheld_items``): one that names its part or its item leaves the
         # other items' coverage as it is
         withheld = self._guarded("a declined or deferred deliverable (INT-REQ-004)", findings, lambda: withheld_items(report.original_response, req.items), {}, **rid)
@@ -2834,8 +3135,10 @@ class TranslatorChannel:
         if not _is_blocking(findings):  # delivered <=> transmitted: a synthesis may cite any report the router received
             self.transmitted_reports.setdefault(report.report_id, report)
             self.report_deliveries.setdefault(report.report_id, set()).add(msg.message_id)
-            if label.text is not None:
-                self._answer_labels.setdefault(report.report_id, (label.text, req, label.request_json))
+            if label.text is not None and report.report_id not in self._answer_labels:
+                self._answer_labels[report.report_id] = (label.text, req, label.request_json)
+                if label.collected is not None:
+                    self._answer_results[report.report_id] = label.collected
         return self._finish(msg, "specialist_to_router", findings, coverage, constraint_results, outcomes, formal_ids, structural=structural, branch_formal=branch_formal, branch_key=bk,
                             report=report, report_named=report_named)
 
@@ -2986,6 +3289,7 @@ class TranslatorChannel:
             synthesis = payload_obj
             synth_label = self._label_begin(lambda: synthesis_label_text(synthesis), self._synthesis_request, writer="combinator")
             self._label_end(synth_label, msg, findings, [], synthesis=synthesis, agent_ids=[synthesis.combinator_agent_id])
+            findings = self._unquote_named(findings, synthesis, synth_label)
             if not _is_blocking(findings):
                 self.syntheses.setdefault(payload_obj.synthesis_id, payload_obj)
         return self._finish(msg, "agent_to_agent", findings, [], [], outcomes, branch_ids, structural=structural, branch_formal=branch_formal, branch_key=bk,
@@ -3230,13 +3534,46 @@ class TranslatorChannel:
             out["user_input"] = reqs[0].user_input
         return out
 
+    @staticmethod
+    def _unquote_named(findings: list[IntegrityFinding], synthesis: Synthesis, pending: "_LabelPending") -> list[IntegrityFinding]:
+        """A named synthesis's receipt never re-emits a sentence its label names in a ledger reason or a conflict record
+        (:func:`unquote_named_fields`; interface I20). A synthesis the label does not name keeps the ledger's messages. When the
+        rewrite itself fails, every INT-LEDGER-019 and INT-LEDGER-029 message of the named synthesis quotes nothing (fail closed)."""
+        result = pending.collected
+        if result is None or getattr(result, "state", None) != "named":
+            return findings
+        try:
+            return unquote_named_fields(findings, synthesis, pending.text, result.spans)
+        except Exception:  # noqa: BLE001 - quote nothing rather than a sentence the label names
+            return [f.model_copy(update={"message": f"{f.code}: a recorded reason of the synthesis is not quoted (the meaning label names a sentence in it)"})
+                    if f.code in LEDGER_QUOTING_CODES or str(f.code).startswith("INT-LEDGER-") else f for f in findings]
+
     def _label_begin_report(self, report: SpecialistReport) -> "_LabelPending":
         """The label of a report carried again (a forward or a relay): the text and request of its delivery, so it shares the
-        delivery's label; a report with no delivery on this channel is read as a structured report against no request."""
+        delivery's label; a report with no delivery on this channel is read as a structured report against no request.
+
+        A carry whose text equals the delivery's (it is labelled against the delivery's request) re-uses the label result the
+        delivery collected and submits nothing (decision L3, stage 2b ruling R-2.a, interface I18): a failed label is not
+        asked again for the same answer in the same turn, so no answer costs more than two label calls on this channel; the
+        carry's record and findings are the delivery's (an unavailable label withholds the carry as it withheld the delivery)."""
         held = self._answer_labels.get(report.report_id)
+        kept = self._answer_results.get(report.report_id)
+        if held is not None and kept is not None:
+            try:
+                # a delivery that arrived as prose was labelled in the prose form (its claims are the hub's parse of it)
+                same = held[0] in (answer_label_text(report), answer_label_text(report, report.original_response))
+            except Exception:  # noqa: BLE001 - the label path below fails closed on a report it cannot read
+                same = False
+            if same:
+                pending = _LabelPending(text=held[0], request=held[1], request_json=held[2], writer="specialist", what="answer", result=kept)
+                try:
+                    pending.labeller = self._labeller()
+                except Exception:  # noqa: BLE001 - only a failed record would need it
+                    pending.labeller = None
+                return pending
 
         def delivery() -> tuple[str, Any]:
-            if held is not None and held[0] == answer_label_text(report, held[0]):
+            if held is not None and held[0] in (answer_label_text(report), answer_label_text(report, report.original_response)):
                 return held[0], held[1]
             return answer_label_text(report), None
         got: list = []
@@ -3307,6 +3644,7 @@ class TranslatorChannel:
                                             claim_ids=cids, message_ids=[msg.message_id], **ids))
             if result.withholds and result.state != "skipped" and not new:
                 raise RuntimeError("a withholding label gave no finding")
+            pending.collected = result
         except Exception:  # noqa: BLE001 - fail closed: the answer is withheld as unavailable (label-failed)
             record_json = record_json if result is not None and result.state == "unavailable" else self._failed_record(pending)
             named_claims = []
@@ -3964,12 +4302,19 @@ class TranslatorChannel:
             return fallback
 
     @staticmethod
-    def _no_answer(report: SpecialistReport, view=None) -> list[IntegrityFinding]:
+    def _no_answer(report: SpecialistReport, view=None, request_text: Optional[str] = None) -> list[IntegrityFinding]:
         """INT-REQ-012 (error): the response carries no material claim (every claim is a note, a label or a self-report)
         or its answer proper has no words, so it addresses no request item whatever words its notes share with them.
-        ``view``: the branch's word-count view (STEM: a maths span or code block is one word)."""
+        ``view``: the branch's word-count view (STEM: a maths span or code block is one word). The words are counted in the
+        context the report was parsed in, as the packs read it (``markdown.parse_task_of``: the plan's task type for a parsed
+        answer) and in the router's request ``request_text`` (``self_report.request_reading``: a true-or-false item it asks), so a
+        sentence the parser's roles read as an answer in that context is never counted as a note here (stage 2b, ruling R-21
+        item 3: "Final answer: correct." to a true-or-false item, a marking task's "Criterion A: 5/5.")."""
+        from ..adapters.markdown import parse_task_of, quotation_task
+        from ..adapters.self_report import request_reading
         material = _material_claims(report)
-        answer_words, note_words = count_answer_words(report.original_response, view=view)
+        with quotation_task(parse_task_of(report)), request_reading(request_text):
+            answer_words, note_words = count_answer_words(report.original_response, view=view)
         if material and answer_words > 0:
             return []
         why = []

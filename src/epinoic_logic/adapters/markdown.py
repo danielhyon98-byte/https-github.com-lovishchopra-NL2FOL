@@ -1801,7 +1801,7 @@ def _label_shaped(masked: str) -> bool:
                 and _filler_only(LABEL_PHRASE_RE.sub(" ", m.group("rest"))))
 
 
-def _note_clause(masked: str, *, parenthetical: bool) -> bool:
+def _note_clause(masked: str, *, parenthetical: bool, ctx=None) -> bool:
     """A clause (quotations masked) that is a note: label-shaped, a self-certification or a task note; inside a
     parenthetical a from-memory label word anywhere also counts ("(c. 1.9 million, from memory)"). A clause that is content
     with a verification label on it ("Verified: The constitution was adopted in 1919."; ``self_report.label_on_content``) is
@@ -1809,7 +1809,7 @@ def _note_clause(masked: str, *, parenthetical: bool) -> bool:
     if parenthetical and MEMORY_LABEL_RE.search(masked):
         return True
     from .self_report import self_report_note
-    return _label_shaped(masked) or self_report_note(masked) or bool(TASK_NOTE_RE.search(masked))
+    return _label_shaped(masked) or self_report_note(masked, ctx) or bool(TASK_NOTE_RE.search(masked))
 
 
 def mask_quotations(text: str, fill: str = "x") -> str:
@@ -1862,7 +1862,9 @@ def _dedupe(notes: list[str]) -> list[str]:
 
 
 @functools.lru_cache(maxsize=4096)
-def _split_note_clauses(sentence: str) -> tuple[str, tuple[str, ...]]:
+def _split_note_clauses(sentence: str, ctx=None) -> tuple[str, tuple[str, ...]]:
+    # ``ctx``: the reading context (``self_report.task_context``) the self-certifications are read in; part of the cache key, so a
+    # sentence read in one task's context is never served in another's (stage 2b, ruling R-21 item 3)
     orig = sentence
     masked = mask_quotations(sentence)
     notes: list[str] = []
@@ -1873,7 +1875,7 @@ def _split_note_clauses(sentence: str) -> tuple[str, tuple[str, ...]]:
     if NOTE_LEAD_RE.match(masked) or is_sources_note(sentence) or meta_note_form(sentence) is not None:
         return "", (sentence.strip(),)
     # 1. parentheticals: a from-memory label word anywhere inside the brackets, a label, a self-report or a task note
-    cuts = [(m.start(), m.end()) for m in _PAREN_SPAN_RE.finditer(masked) if _note_clause(m.group(0), parenthetical=True)]
+    cuts = [(m.start(), m.end()) for m in _PAREN_SPAN_RE.finditer(masked) if _note_clause(m.group(0), parenthetical=True, ctx=ctx)]
     notes += [orig[a:b].strip(" ;—–()\t\n") for a, b in cuts]
     orig, masked = _cut(orig, masked, cuts)
     # 2. clauses between semicolons and dashes (outside any bracket that stays): a clause that is label-shaped
@@ -1882,7 +1884,7 @@ def _split_note_clauses(sentence: str) -> tuple[str, tuple[str, ...]]:
     if seps:
         bounds = [-1, *seps, len(masked)]
         segments = [(bounds[k] + 1, bounds[k + 1]) for k in range(len(bounds) - 1)]
-        labels = [bool(masked[a:b].strip()) and _note_clause(masked[a:b], parenthetical=False) for a, b in segments]
+        labels = [bool(masked[a:b].strip()) and _note_clause(masked[a:b], parenthetical=False, ctx=ctx) for a, b in segments]
         if all(labels):
             return "", (sentence.strip(),)
         cuts = []
@@ -1922,7 +1924,7 @@ def _split_note_clauses(sentence: str) -> tuple[str, tuple[str, ...]]:
     # (the cheap tests first: each is a pure test of the text, so the order changes no reading, and a JSON fragment or a task note is
     # never read again by the self-certification reader; check round 12 of c3f, timing: a 32 KiB run of JSON fragments was read twice)
     if _LETTER_RE.search(masked) and (
-        _label_shaped(masked) or is_json_shaped(orig) or TASK_NOTE_RE.search(masked) or _self_certification_not_label(masked)
+        _label_shaped(masked) or is_json_shaped(orig) or TASK_NOTE_RE.search(masked) or _self_certification_not_label(masked, ctx)
         or (notes and _filler_only(masked)) or is_provenance_note(orig.strip(" ,;:"))  # read on the words: a quoted label is a label
         or (not notes and is_answer_note(orig))  # a note about the answer read by what it says (an omission, a decline, an offer, ...)
     ):
@@ -1935,11 +1937,16 @@ def _split_note_clauses(sentence: str) -> tuple[str, tuple[str, ...]]:
     return core, tuple(_dedupe(notes))
 
 
-def _self_certification_not_label(text: str) -> bool:
+def _self_certification_not_label(text: str, ctx=None) -> bool:
     """Whether ``text`` is a self-certification as a sentence (a note), not only a label on content: a label before, after or
-    inside content, or a mark on it (rule G6), leaves the content a claim (the label is still the self-report every gate names)."""
+    inside content, or a mark on it (rule G6), leaves the content a claim (the label is still the self-report every gate names).
+    Read in ``ctx``, the parser's context (``self_report.task_context``: a marking task the channel set, a true-or-false item the
+    router's request asks), as every other self-certification reading of a parser is (stage 2b, ruling R-21 item 3: read in the
+    default context, "Final answer: correct." answering the request's true-or-false item, and a marking task's "Criterion A: 5/5.",
+    were set aside as notes, so the answer carried no material claim, INT-REQ-012, while the gate itself passed them)."""
     from ..selfcert import read
-    hits = read(text).hits
+    from .self_report import task_context
+    hits = read(text, task_context(ctx)).hits
     if not hits:
         return False
     label = verification_label(text)
@@ -1975,7 +1982,9 @@ def split_note_clauses(sentence: str) -> tuple[str, list[str]]:
     somewhere: "The speaker recalls the scene from memory, which explains ..." and "The
     collapse of the Danatbank in July 1931 is illustrative of how ..." keep their substance.
     """
-    core, notes = _split_note_clauses(sentence) if len(sentence) <= _CACHE_MAX_CHARS else _split_note_clauses.__wrapped__(sentence)
+    from .self_report import task_context
+    ctx = task_context()  # the parser's reading context (a marking task, a true-or-false item): read once, the cache keyed on it
+    core, notes = _split_note_clauses(sentence, ctx) if len(sentence) <= _CACHE_MAX_CHARS else _split_note_clauses.__wrapped__(sentence, ctx)
     return core, list(notes)
 
 
@@ -2552,14 +2561,19 @@ def parse_task_of(report: object) -> Optional[str]:
 def in_quotation_task(fn):
     """Decorator for a parser's ``parse_response``: its quotations are read in the task type it is given (its keyword
     ``task_type``, else the signature's default), unless an enclosing call (the channel) already set the task. The task the
-    parse was read in is remembered for the report it returns (:func:`parse_task_of`)."""
+    parse was read in is remembered for the report it returns (:func:`parse_task_of`). A parse given the router's request text
+    (keyword ``request_text``: the parsers that declare ``accepts_request_text``, given it by the channel, the auditor's re-parse
+    and the delivery policy alike) reads its self-certifications in that request's context (``self_report.request_reading``: a
+    true-or-false item the request asks; stage 2b, ruling R-20 item 2c), as the hub's own reader call does."""
     import inspect
     param = inspect.signature(fn).parameters.get("task_type")
     default = param.default if param is not None and param.default is not inspect.Parameter.empty else None
 
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
-        with quotation_task(kwargs.get("task_type", default)):
+        from .self_report import request_reading
+        reading = request_reading(kwargs.get("request_text")) if "request_text" in kwargs else contextlib.nullcontext()
+        with quotation_task(kwargs.get("task_type", default)), reading:
             report = fn(*args, **kwargs)
             _remember_parse_task(report, _QUOTATION_TASK.get())
             return report

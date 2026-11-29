@@ -21,6 +21,10 @@ self-report codes, the task audit's, and the rule reader on the payload as writt
   combines both into the one refusal a path gives, with its reason named by place, family, state and kind, never by a word of the
   answer (and never by a word the label quoted).
 
+* :class:`JournalLabeller` (stage 2b, ruling R-1.2, interface I16) is the labeller of an offline audit and of the shadow
+  replay: it serves the label records a channel journaled (by the labelled text, the writer and the request), re-validating each
+  under the current package, and never calls anyone (decision L3: the shadow replay makes no second label call).
+
 Trust rule T17 (pack 2.3, ``01-role-and-trust.md``): the label is the one agent output that may act without a deterministic check,
 and only to withhold. Nothing here releases, selects, labels, raises a status or changes an accuracy upward; the label never
 reaches the IR, the compiler or the engine. Reached through the translator's public API only (``epinoic_logic.api.label``,
@@ -28,15 +32,19 @@ reaches the IR, the compiler or the engine. Reached through the translator's pub
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from dataclasses import dataclass
-from typing import Any, Mapping, Optional, Sequence
+from typing import Any, Iterable, Mapping, Optional, Sequence
+
+from epinoic_logic.api.label import Labeller, revalidate
 
 __all__ = [
     "LabelUnavailable", "LabelReading", "label_gate", "receipt_label", "label_refusal", "label_member", "LABEL_RECEIPT_CODES",
     "NAMED_CODE", "UNAVAILABLE_CODE", "LABEL_AUDIT_CODE", "GATE_RULE", "UNAVAILABLE_RULE", "UNAVAILABLE_REASONS", "LABELLED_KINDS",
-    "named_claim_ids", "labeller_of", "LabelRefusal",
+    "named_claim_ids", "labeller_of", "LabelRefusal", "JournalLabeller", "journal_label_class", "SERVED", "NOT_RECORDED",
+    "LABEL_FAILED",
 ]
 
 #: The receipt code of a sentence the meaning label names (the channel's; warning, ``deterministic=False``).
@@ -333,3 +341,251 @@ def label_member(refusal: Optional[LabelRefusal], audit_codes: Sequence[str] = (
     if LABEL_AUDIT_CODE in audit_codes:
         out["audit_code"] = LABEL_AUDIT_CODE
     return out
+
+
+
+# ============================================================================================ the journal labeller (stage 2b)
+#: The journal labeller's offline classification of a re-validated record (:func:`journal_label_class`): the record is served
+#: (its re-validated result under the current package), its request is not the one asked (``not-recorded``), or it is not a
+#: record the journal labeller may serve at all (``label-failed``).
+SERVED, NOT_RECORDED, LABEL_FAILED = "served", "not-recorded", "label-failed"
+#: Mismatches that are provenance, not a fault: the package the record was rendered and recorded under (ruling R-1.2).
+_PROVENANCE = frozenset({"label_version"})
+#: Mismatches that say the record answers another rendered request: it is not this request's recording.
+_OTHER_REQUEST = frozenset({"request_key", "input_key"})
+#: Mismatches only in the reading: the current package reads the stored replies otherwise (it serves its own reading).
+_READING = frozenset({"validation", "state", "kind", "spans", "exemptions", "canary"})
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+_VERSION_RE = re.compile(r"^selfcert-label-[1-9][0-9]{0,3}$")
+
+
+def journal_label_class(rv: Any) -> str:
+    """The offline classification of one re-validation (``revalidate(..., label_digest=<the record's own>)``; interface I16):
+    :data:`SERVED` when it re-validates, or when every mismatch is provenance (``label_version``) or only in the reading
+    (validation, state, kind, spans, exemptions, canary); :data:`NOT_RECORDED` when the record answers another request
+    (``request_key`` or ``input_key``) and nothing else is wrong; :data:`LABEL_FAILED` for any other mismatch (seal,
+    model_digest, writer, attempts, raw_sha256, render, record, a re-validation that failed). Where both a fault and another
+    request are named, the fault decides (both withhold)."""
+    try:
+        if getattr(rv, "ok", False) is True:
+            return SERVED
+        mm = {str(m) for m in (getattr(rv, "mismatches", None) or ())}
+        if not mm:
+            return LABEL_FAILED
+        other = mm - _PROVENANCE - _READING - _OTHER_REQUEST
+        if other:
+            return LABEL_FAILED
+        if mm & _OTHER_REQUEST:
+            return NOT_RECORDED
+        return SERVED
+    except Exception:  # noqa: BLE001 - a classification that fails withholds
+        return LABEL_FAILED
+
+
+def _event_of(item: Any) -> Any:
+    """A channel event, or the event a journal view's transfer carries."""
+    if hasattr(item, "label_json") or not hasattr(item, "event"):
+        return item
+    return getattr(item, "event", None)
+
+
+def _request_digest(request: Any) -> Optional[str]:
+    if request is None:
+        return None
+    from epinoic_logic.api.ir import canonical_json, sha256_hex
+    return sha256_hex(canonical_json(request))
+
+
+class JournalLabeller(Labeller):
+    """The labeller of an offline audit and of the shadow replay (stage 2b, ruling R-1.2, interface I16): it serves the label
+    records ``events`` journaled (``ChannelEvent.label_json`` with its digest, ``labelled_text`` with its digest and
+    ``label_request_json``; a journal view's transfers are read for their events) and NEVER calls anyone.
+
+    **Index.** Each record is indexed by (the SHA-256 of the labelled text, the writer, the SHA-256 of the request JSON or None).
+    A label asked for a text, writer and request is the record under that key; when none is (a replay re-issues the router's
+    request with a new time and new message ids), a record of the same text and writer whose input key (the content key of the
+    label input: request format, writer, context, text, task text, supplied texts, command terms; never the canary key or a
+    time) equals the asked label's is the one. No record: ``unavailable`` ``not-recorded``.
+
+    **Serving.** A record whose state is ``unavailable`` is served as ``unavailable`` with the record's kind (it withholds by
+    itself). A ``named`` or ``none_named`` record is re-validated:
+
+    * online (``labeller`` given: the live channel's or the one captured when the channel attached; or neither ``labeller`` nor
+      ``key``: the translator's default looked up at the moment of the call): ``labeller.revalidate_record(record, text,
+      request)``, strict (the current label version and digest); ok gives the re-validated result, anything else
+      ``unavailable`` ``label-failed``;
+    * offline (``key`` and ``model_digest`` given): ``revalidate(record, text, request, key=key, model_digest=model_digest,
+      label_digest=<the record's own>)``, classified by :func:`journal_label_class`: the re-validated result (a record of another
+      label version is provenance; a reading that differs is the current package's reading of the stored replies), ``not-recorded``
+      or ``label-failed``.
+
+    A ``skipped`` record is never served as a label (the channel asks no label for a text the reader refuses, so a request for one
+    means the reading changed): ``unavailable`` ``label-failed``. :meth:`revalidate_record` re-validates the same way for the
+    label gate (a re-validated record is ``ok``). :meth:`provenance` counts the indexed records by the package they were recorded
+    under and names the package they are served under."""
+
+    def __init__(self, events: Iterable[Any] = (), *, labeller: Any = None, key: Optional[bytes] = None, model_digest: Optional[str] = None):
+        if key is not None and (not isinstance(key, (bytes, bytearray)) or not key):
+            raise ValueError("the journal labeller's offline key is non-empty bytes")
+        if (key is None) != (model_digest is None):
+            raise ValueError("an offline journal labeller is given both the canary key and the model digest")
+        if model_digest is not None and not (isinstance(model_digest, str) and _HEX64_RE.match(model_digest)):
+            raise ValueError("the model digest is 64 lowercase hexadecimal digits")
+        self._inner = labeller
+        self._key = bytes(key) if key is not None else None
+        self.model_digest = model_digest if model_digest is not None else (getattr(labeller, "model_digest", "") or "")
+        self._events = [e for e in (_event_of(x) for x in (events or ())) if e is not None]
+        self._exact: dict[tuple, list[dict]] = {}
+        self._loose: dict[tuple, list[dict]] = {}
+        self._recorded_under: dict[str, int] = {}
+        self.served: dict[str, int] = {}
+        for ev in self._events:
+            self._index(ev)
+
+    # ---------------------------------------------------------------------------------------------- configuration
+    @property
+    def offline(self) -> bool:
+        return self._key is not None
+
+    def over(self, events: Iterable[Any]) -> "JournalLabeller":
+        """A journal labeller with this one's configuration (its labeller, or its key and model digest) over ``events``."""
+        if self.offline:
+            return JournalLabeller(events, key=self._key, model_digest=self.model_digest)
+        return JournalLabeller(events, labeller=self._inner)
+
+    def _index(self, ev: Any) -> None:
+        try:
+            record_json = getattr(ev, "label_json", None)
+            digest = getattr(ev, "label_sha256", None)
+            if not isinstance(record_json, str) or not isinstance(digest, str):
+                return
+            from epinoic_logic.api.ir import sha256_hex
+            from epinoic_logic.api.label import labelled_text
+            if sha256_hex(record_json) != digest:
+                return  # a record not bound to its digest is never served
+            text = labelled_text(ev)
+            if text is None:
+                return
+            record = json.loads(record_json)
+            if not isinstance(record, dict) or record.get("writer") not in ("specialist", "combinator"):
+                return
+            rj = getattr(ev, "label_request_json", None)
+            request = json.loads(rj) if isinstance(rj, str) and rj else None
+            entry = {"record": record, "text": text, "request": request, "request_sha256": sha256_hex(rj) if isinstance(rj, str) and rj else None}
+            tsha = hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
+            self._exact.setdefault((tsha, record["writer"], entry["request_sha256"]), []).append(entry)
+            self._loose.setdefault((tsha, record["writer"]), []).append(entry)
+            version, ldigest = record.get("label_version"), record.get("label_digest")
+            if isinstance(version, str) and isinstance(ldigest, str):
+                pair = f"{version} {ldigest}"
+                self._recorded_under[pair] = self._recorded_under.get(pair, 0) + 1
+        except Exception:  # noqa: BLE001 - a record that cannot be read is not indexed (asked for, it is not-recorded)
+            return
+
+    def provenance(self) -> dict:
+        """``{"recorded_under": {"<version> <digest>": records}, "served_under": "<version> <digest>"}``: the packages the indexed
+        records were recorded under, and the one they are served under (the current package)."""
+        return {"recorded_under": dict(sorted(self._recorded_under.items())), "served_under": _served_under()}
+
+    def health(self) -> str:
+        """``off`` when this labeller can re-validate nothing (online over the unconfigured default): the label gate then reads a
+        ``skipped`` record by the reader's refusal alone, as it does with no labeller."""
+        if self.offline:
+            return "ok"
+        try:
+            return self._online().health()
+        except Exception:  # noqa: BLE001
+            return "ok"
+
+    def _online(self) -> Any:
+        if self._inner is not None:
+            return self._inner
+        from epinoic_logic.api.label import default_labeller
+        return default_labeller()
+
+    # ---------------------------------------------------------------------------------------------- serving
+    def _candidates(self, raw_text: str, request: Any, writer: str) -> list[dict]:
+        tsha = hashlib.sha256(raw_text.encode("utf-8", "surrogatepass")).hexdigest()
+        exact = self._exact.get((tsha, writer, _request_digest(request)), [])
+        if exact:
+            return exact
+        loose = self._loose.get((tsha, writer), [])
+        if not loose:
+            return []
+        try:
+            asked = Labeller.skipped(self, raw_text, request, writer=writer).record.get("input_key")
+        except Exception:  # noqa: BLE001
+            return []
+        return [e for e in loose if isinstance(asked, str) and asked and e["record"].get("input_key") == asked]
+
+    def _serve(self, record: dict, raw_text: str, request: Any) -> tuple[str, Any]:
+        """(class, re-validation) of ``record`` for ``raw_text`` and ``request``."""
+        if self.offline:
+            ldigest = record.get("label_digest")
+            version = record.get("label_version")
+            if not (isinstance(ldigest, str) and _HEX64_RE.match(ldigest) and isinstance(version, str) and _VERSION_RE.match(version)):
+                return LABEL_FAILED, None
+            rv = revalidate(record, raw_text, request, key=self._key, model_digest=self.model_digest, label_digest=ldigest)
+            return journal_label_class(rv), rv
+        rv = self._online().revalidate_record(record, raw_text, request)
+        return (SERVED if getattr(rv, "ok", False) is True else LABEL_FAILED), rv
+
+    def _count(self, what: str) -> None:
+        self.served[what] = self.served.get(what, 0) + 1
+
+    def _label(self, raw_text: str, request: Any, *, writer: str, deadline: Optional[float]):
+        writer = "combinator" if writer == "combinator" else "specialist"
+        cands = self._candidates(raw_text, request, writer)
+        if not cands:
+            self._count(NOT_RECORDED)
+            return self._failed(raw_text, request, writer, "not-recorded")
+        record = cands[-1]["record"]
+        state = record.get("state")
+        if state == "unavailable":
+            self._count("unavailable")
+            kind = record.get("kind")
+            return self._failed(raw_text, request, writer, kind if isinstance(kind, str) and kind in _RECORD_KINDS else "label-failed")
+        if state not in ("named", "none_named"):
+            self._count(LABEL_FAILED)
+            return self._failed(raw_text, request, writer, "label-failed")
+        cls, rv = self._serve(record, raw_text, request)
+        result = getattr(rv, "result", None)
+        if cls == SERVED and result is not None and getattr(result, "state", None) in ("named", "none_named", "unavailable"):
+            self._count(SERVED)
+            return result
+        self._count(NOT_RECORDED if cls == NOT_RECORDED else LABEL_FAILED)
+        return self._failed(raw_text, request, writer, "not-recorded" if cls == NOT_RECORDED else "label-failed")
+
+    def revalidate_record(self, record: Any, raw_text: str, request: Any = None) -> Any:
+        """The label gate's re-validation of a journaled record: online, the labeller's own (strict); offline, ``revalidate``
+        with the record's own label digest, classified by :func:`journal_label_class` (served: ``ok`` with the re-validated
+        result; otherwise not ok, with the mismatches)."""
+        try:
+            if not self.offline:
+                return self._online().revalidate_record(record, raw_text, request)
+            cls, rv = self._serve(record if isinstance(record, dict) else {}, raw_text, request)
+            if rv is None:
+                return _Revalidated(False, ("label_digest",), None)
+            if cls == SERVED and (rv.result is not None or (isinstance(record, dict) and record.get("state") == "skipped")):
+                return _Revalidated(True, (), rv.result)
+            return _Revalidated(False, tuple(getattr(rv, "mismatches", ()) or ("revalidation-failed",)), None)
+        except Exception:  # noqa: BLE001 - a record that cannot be re-validated does not re-validate
+            return _Revalidated(False, ("revalidation-failed",), None)
+
+
+@dataclass(frozen=True)
+class _Revalidated:
+    """The journal labeller's answer to the label gate (the shape of the translator's ``Revalidation``)."""
+    ok: bool
+    mismatches: tuple
+    result: Any
+
+
+def _served_under() -> str:
+    """``<LABEL_VERSION> <label_digest()>`` of the installed translator, read from the record a labeller makes now (the overseer
+    imports no more of the label package than it needs: ``compat.REQUIRED_API``)."""
+    try:
+        rec = Labeller().skipped("served under", None).record
+        return f"{rec.get('label_version')} {rec.get('label_digest')}"
+    except Exception:  # noqa: BLE001
+        return "unknown"

@@ -134,8 +134,9 @@ python integration/sim/run_sim.py --website <patched export> --specialist <runti
 of the call's first reply. It audits nothing, so under it **every gate is NOT RUN** ("the overseer port is a test
 double") and the exit status is 1; what each gate computed is kept only as the sub-checks `gates_with_test_double` and
 `gate_cases_with_test_double`. Under the double both the service (`EPINOIC_SELFCERT_LABEL=faithful`) and the arena
-reference (`EPINOIC_ARENA_LABELLER=faithful`, for the reference step only) run the meaning label's faithful fake, so the
-wiring record measures the wiring, not the label (its `labeller` names what the service's hello reported).
+reference (given the arena's faithful fake explicitly by `reference_step`; no environment variable is read or set) run the
+meaning label's faithful fake, so the wiring record measures the wiring, not the label (its `labeller` names what the
+service's hello reported).
 `--record-wiring` writes `TESTED.json`: the digests of the files the run used, the
 export's provenance, the commits of both copies with the runtime copy's contract, and what each gate computed.
 `tests/integration/test_sim_wiring.py` fails when one of those files changes after the record was written.
@@ -154,8 +155,34 @@ label (`EPINOIC_SELFCERT_LABEL` unset) until stage 2b records labels: no label i
 reader passes is withheld as an outage (`KIT-DL-014`) and counted, never delivered on the reader alone. The service stays
 preflight ready. `results.json` keeps the label as the service's hello reported it
 (`service.selfcert_label`: version, digest, labeller kind, state, whether a model digest is configured), and `summary.md`
-says so on a line of its own, which also says that such a run is not a label measurement. Recorded labels are served with
-`EPINOIC_SELFCERT_LABEL=recorded:<directory>` (an unrecorded request key withholds as `not-recorded`).
+says so on a line of its own, which also says that such a run is not a label measurement.
+
+**One labeller for both sides (stage 2b, D37).** `run_sim.py --labeller {unconfigured,recorded}` (default `unconfigured`)
+names the labeller of the service and of the reference step together, and the run prints it (`labeller <kind> (<source>)`);
+nothing is read from or written to the caller's environment. `--labeller recorded --labels-dir <dir>` serves the label
+files of `<dir>` (a `labels/` directory, or a directory of rounds that each hold one; copied into the run's work area first)
+with the recording key of `--label-key-file <file>` (its hexadecimal digits on one line; default: the public offline
+recording key): the service is started with `EPINOIC_SELFCERT_LABEL=recorded:<the copy>` and that key, and the reference
+step's arena is given the same labeller. A recording is served by the key of the request rendered now and its stored reply
+is re-validated under the current package (an unrecorded key withholds as `not-recorded`). `results.json` gains
+`label_parity` (each side's labeller kind and recording-key fingerprint: a mismatch makes G-EQ-ARENA and G-FAULT NOT RUN
+with the reason) and, for recorded labels, `label_recordings` (`recorded_under`: the label version and digest each recording
+was made under, with its count; `served_under`: the current pair); `summary.md` prints both.
+
+**Tools for recording and the gate re-run (sim and development only; no call is made).**
+`list_service_labels.py <corpus> [--key-file K] --out D [--faults]` renders, in `list_labels.py`'s layout, exactly the label
+requests the service's step 4 submits for the simulation's calls (`users.json`) and, with `--faults`, its fault cases; its
+names end in `-svc`, so its listing and the arena's can be bound into one `labels/` directory by `bind_labels.py`.
+`gate_service_turn.py <rows.jsonl> --labeller {faithful,recorded,unconfigured} [--labels-dir D --key-file K]
+[--only-reader-passes] --states S --out F [--counts-only]` runs each row through the service turn decision (path 7 of the
+gate re-run) and writes row ids and states only, never row text. Its overseer port double refuses, as the overseer does, a
+delivery whose receipt carries the reader's codes (CORE-SELF-001/002), so a reader-refused answer is never `allowed`; a
+combinator row is labelled against its own listed request; a row whose subject has no row in the subject map is NOT RUN, counted
+apart and left out of the denominator; a row outside I5 or I6 refuses the run. A refusal for incomplete checks (KIT-DL-011,
+KIT-DL-013) is also counted by the statuses that left the checks incomplete (`incomplete_by_status` in `--out` and the printed
+line: `NOT_ATTEMPTED provider_unavailable`, `UNKNOWN attempted`, `NOT_ATTEMPTED budget`, ...; ruling R-21 item 4), a refusal of
+the service, never the label's. `run_sim.py` records `label_measurement` (true only
+when recorded labels were served with a key) and otherwise prints "Meaning label: not a label measurement (<why>)".
 
 ## Which gates have material on the synthetic corpus
 

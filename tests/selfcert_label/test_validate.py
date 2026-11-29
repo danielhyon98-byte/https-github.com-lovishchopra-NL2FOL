@@ -8,7 +8,7 @@ import json
 import pytest
 
 from epinoic_logic.selfcert_label import build_input, validate_reply
-from epinoic_logic.selfcert_label.fakes import ScriptedLabeller, canary_spans, id_of, reply_json
+from epinoic_logic.selfcert_label.fakes import ScriptedLabeller, id_of, reply_json
 from epinoic_logic.selfcert_label.labellers import Reply
 
 from .conftest import CODES
@@ -187,6 +187,10 @@ def test_a_span_naming_an_unknown_id_is_malformed_unless_another_survives(inp):
 
 
 def test_t10_a_truncated_reply_splits_the_chunk_into_two_halves(key, test_prompt):
+    # (rewritten, stage 2b, owner decision L3, ruling R-2.a: at most two label calls per answer per turn. 2a retried a truncated
+    # reply as the chunk's two halves, three calls in all; splitting needs two more calls, so a truncated attempt 0 is no longer
+    # retried: one call, and the label is unavailable (truncated), withheld as memo 2.5.8 requires of a failure the cap stops.
+    # The test keeps its name so the rewrite stays traceable)
     calls = []
 
     def script(req, n):
@@ -196,8 +200,6 @@ def test_t10_a_truncated_reply_splits_the_chunk_into_two_halves(key, test_prompt
         return Reply(reply_json(req), "end_turn")
     lab = ScriptedLabeller(script, key=key, prompt_path=test_prompt)
     res = lab.label(TEXT, REQ)
-    assert res.state == "none_named"
-    assert [(r.attempt, r.part) for r in calls] == [(0, None), (1, 0), (1, 1)]
-    assert [i.segment for i in calls[1].items if i.segment is not None] == [0]
-    assert [i.segment for i in calls[2].items if i.segment is not None] == [1]
-    assert all(canary_spans(r) for r in calls)  # each half carries its own canaries
+    assert (res.state, res.kind) == ("unavailable", "truncated")
+    assert [(r.attempt, r.part) for r in calls] == [(0, None)]
+    assert [(a["attempt"], a["part"], a["stop_reason"]) for a in res.record["attempts"]] == [(0, None, "max_tokens")]

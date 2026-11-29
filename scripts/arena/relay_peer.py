@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Relay one specialist's delivered report to a peer specialist through the hub.
 
-Usage: relay_peer.py <round_dir> <task_id> [--labeller recorded|faithful|unconfigured] [--label-key KEY]
+Usage: relay_peer.py <round_dir> <task_id> [--labeller recorded|faithful|unconfigured] [--label-key KEY | --label-key-file FILE]
        (the task must carry "peer_of")
 
 Receives the peer task's genuine reply on the group's channel, relays the DELIVERED
@@ -43,8 +43,11 @@ with "list indices must be integers or slices, not str").
 
 The meaning label (meaning-check design 2.5.7): the peer's answer is labelled as the hub labels it, with ``--labeller``
 (default ``EPINOIC_ARENA_LABELLER`` when set, else ``recorded``: the round's labels/ with the recording key ``--label-key`` or
-``EPINOIC_ARENA_LABEL_KEY``; ``scripts/arena/arena_labels.py``). The router's file records the label's state on the peer
-receipt (``selfcert_label``: state, kind, places, families; never words).
+``EPINOIC_ARENA_LABEL_KEY``, or read from ``--label-key-file``: the hexadecimal digits of at least 32 bytes on one line;
+``--label-key`` and ``--label-key-file`` together are refused with exit status 2; ``scripts/arena/arena_labels.py``). The labeller
+is resolved once and its line, ``labeller <kind> (<source>)``, is printed on standard error (standard output carries the JSON
+it always carried; stage 2b, interface I13). The router's file records the label's state on the peer receipt
+(``selfcert_label``: state, kind, places, families; never words).
 """
 from __future__ import annotations
 
@@ -56,7 +59,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arena_labels as AL  # noqa: E402
 from run_arena import RoundInputError, relay_peer  # noqa: E402
 
-USAGE = "usage: relay_peer.py <round_dir> <task_id> [--labeller recorded|faithful|unconfigured] [--label-key KEY]"
+USAGE = "usage: relay_peer.py <round_dir> <task_id> [--labeller recorded|faithful|unconfigured] [--label-key KEY | --label-key-file FILE]"
+_LABEL_OPTIONS = ("--labeller", "--label-key", "--label-key-file")
 
 
 def _options(argv: list[str]) -> tuple[list[str], dict] | None:
@@ -64,7 +68,7 @@ def _options(argv: list[str]) -> tuple[list[str], dict] | None:
     pos, opts, i = [], {}, 0
     while i < len(argv):
         a = argv[i]
-        if a in ("--labeller", "--label-key"):
+        if a in _LABEL_OPTIONS:
             if i + 1 >= len(argv) or a in opts:
                 return None
             opts[a] = argv[i + 1]
@@ -79,21 +83,25 @@ def _options(argv: list[str]) -> tuple[list[str], dict] | None:
     return pos, opts
 
 
-if __name__ == "__main__":
-    parsed = _options(sys.argv[1:])
+def main(argv: list[str] | None = None) -> int:
+    parsed = _options(sys.argv[1:] if argv is None else list(argv))
     if parsed is None:
         print(USAGE, file=sys.stderr)
-        sys.exit(2)
+        return 2
     (round_arg, task_arg), opts = parsed
     try:
-        lab = AL.resolve(opts.get("--labeller"), Path(round_arg).resolve(), key=opts.get("--label-key"))
-        out = relay_peer(Path(round_arg).resolve(), task_arg, labeller=lab)
+        key = AL.key_from_options(opts.get("--label-key"), opts.get("--label-key-file"))
+        lab = AL.resolve(opts.get("--labeller"), Path(round_arg).resolve(), key=key)
+    except ValueError as exc:  # an unknown EPINOIC_ARENA_LABELLER, both key options, or a key file that is not one: nothing relayed
+        print(f"relay_peer.py: nothing relayed, nothing written: {exc}", file=sys.stderr)
+        return 2
+    print(AL.labeller_line(lab), file=sys.stderr)
+    try:
+        with AL.installed(lab):
+            out = relay_peer(Path(round_arg).resolve(), task_arg, labeller=lab)
     except RoundInputError as exc:
         print(f"relay_peer.py: nothing relayed, nothing written: {exc}", file=sys.stderr)
-        sys.exit(2)
-    except ValueError as exc:  # an unknown EPINOIC_ARENA_LABELLER: nothing relayed
-        print(f"relay_peer.py: nothing relayed, nothing written: {exc}", file=sys.stderr)
-        sys.exit(2)
+        return 2
     router = out["router"]
     receipt = router.get("peer_receipt") or {}
     print(json.dumps({"relayed_file (the dependent agent's only document of its peer)": out["relayed_file"],
@@ -102,3 +110,8 @@ if __name__ == "__main__":
                       "request": router.get("request"), "peer_receipt": {"status": receipt.get("status"), "codes": receipt.get("codes")} if receipt else None,
                       "error": router.get("error") or (router.get("relay") or {}).get("error")}, indent=2, default=str))
     print("claims delivered:", len((out["relayed"].get("payload") or {}).get("claims", [])))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

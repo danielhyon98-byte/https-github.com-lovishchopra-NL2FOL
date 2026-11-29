@@ -19,7 +19,14 @@ withhold. This module is the service's side of it:
 * **The daily outage counts** :class:`LabelOutageCounter`: INT-SELF-002 answers by kind, per UTC day, in the metadata log
   (counts only, never text: decision D15), with an alarm above :data:`ALARM_RATE` of the day's answers.
 * **Recorded labels** :func:`load_recordings`: a round's ``labels/`` directory (design 3.4), keyed by request key. An
-  unrecorded key is ``unavailable`` (``not-recorded``): withheld and counted, never treated as clean.
+  unrecorded key is ``unavailable`` (``not-recorded``): withheld and counted, never treated as clean. The rule (design 2.4
+  CC 3(2); stage 2b, ruling R-1.2, interfaces I3 and I16): a recording is served by the request key of the request rendered
+  NOW, and its stored raw reply is re-validated under the current package (``selfcert_label.RecordedLabeller``); the label
+  version and label digest a file carries are its provenance (the package it was recorded under), checked for their form and
+  never compared with the current package. :func:`recorded_under` and :func:`served_under` report both.
+* **Acceptance records** :func:`load_acceptance`: ``integration/label-acceptance.json`` (interface I11; ``[]`` until a
+  measurement is accepted). A record admits a provider labeller only for the pair it measured: the current label version and
+  label digest and the model digest; a later change that moves the label digest makes it stale (``KIT-HS-019``, ruling R-1.4).
 
 Nothing here calls a provider, opens a connection, or lets a label's text reach a verdict, a log, the IR or the engine.
 """
@@ -38,10 +45,10 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 from .errors import IntegrationError
 
 __all__ = [
-    "SETTING_ENV", "KEY_ENV", "RECORDING_KEY", "LABELLER_KINDS", "LABEL_STATES", "LABEL_ACCEPTANCE", "ALARM_RATE",
-    "UNAVAILABLE_REFUSAL", "NAMED_REFUSAL", "LabelSetting", "LabelSetup", "parse_setting", "live_labeller", "check_label",
-    "labeller_kind", "label_caps", "receipt_label", "named_claim_ids", "load_recordings", "provider_labeller",
-    "LabelOutageCounter", "HOSTED_ENVS",
+    "SETTING_ENV", "KEY_ENV", "RECORDING_KEY", "LABELLER_KINDS", "LABEL_STATES", "ACCEPTANCE_FILE", "ACCEPTANCE_SCHEMA",
+    "ACCEPTANCE_CONDITIONS", "ALARM_RATE", "UNAVAILABLE_REFUSAL", "NAMED_REFUSAL", "LabelSetting", "LabelSetup", "parse_setting",
+    "live_labeller", "check_label", "load_acceptance", "labeller_kind", "label_caps", "receipt_label", "named_claim_ids",
+    "load_recordings", "recorded_under", "served_under", "provider_labeller", "LabelOutageCounter", "HOSTED_ENVS",
 ]
 
 log = logging.getLogger("epinoic_logic.integration")
@@ -60,10 +67,19 @@ LABELLER_KINDS: tuple[str, ...] = ("unconfigured", "recorded", "faithful", "prov
 LABEL_STATES: tuple[str, ...] = ("ok", "degraded", "off")
 #: Environments that are hosted: they serve labels from an accepted provider only.
 HOSTED_ENVS = frozenset({"staging", "production"})
-#: Acceptance records (decision L2): the pairs (label version, label digest, model digest) whose measurement on the blind
-#: sets met the approved bounds. A hosted preflight serves labels only for a pair listed here. EMPTY: no label has been
-#: measured yet (stage 2b records and measures them), so every hosted preflight refuses (``KIT-HS-019``).
-LABEL_ACCEPTANCE: tuple[Mapping[str, str], ...] = ()
+#: The acceptance records (decision L2; stage 2b interface I11, which replaces stage 2a's in-code tuple): a JSON list of the
+#: records whose measurement on the blind sets met the approved bounds. A hosted preflight serves labels only for a pair a
+#: record of this file admits (:func:`check_label`). It holds ``[]`` until a measurement is accepted, so every hosted preflight
+#: refuses (``KIT-HS-019``); a deployment that does not ship it refuses too (a file that cannot be read admits nothing).
+ACCEPTANCE_FILE = Path(__file__).resolve().parents[3] / "integration" / "label-acceptance.json"
+#: The schema every acceptance record names (I11).
+ACCEPTANCE_SCHEMA = "selfcert-label-acceptance/1"
+#: The members of an acceptance record (I11), every one required.
+ACCEPTANCE_KEYS: tuple[str, ...] = ("schema", "status", "label_version", "label_digest", "request_format", "model_digest", "key_fingerprints",
+                                    "recorded_under", "sets", "criteria", "residual", "conditions", "owner_decisions")
+#: The recording conditions an acceptance record may state (derived from the label files' ``provider_info``, never typed in):
+#: the deployed agents of the cheapest tier, the only adapter accepted in stage 2b (I11).
+ACCEPTANCE_CONDITIONS: Mapping[str, str] = {"tier": "cheapest", "adapter": "deployed-agent"}
 #: The daily alarm (design 2.5.8): more than this share of the day's answers withheld for an unavailable label.
 ALARM_RATE = 0.02
 #: The overseer refusal of an unavailable label (KIT-DL-014) and of a named one (KIT-DL-006), interface (b).
@@ -72,6 +88,10 @@ NAMED_REFUSAL = "not_deliverable"
 #: The receipt codes of the label (raised by the channel, ``channel.bus.SELFCERT_LABEL_CODES``).
 _NAMED_CODE, _UNAVAILABLE_CODE = "INT-SELF-001", "INT-SELF-002"
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
+#: The form of a recording's label version (I3): provenance, never compared with the current package.
+_LABEL_VERSION_RE = re.compile(r"^selfcert-label-[1-9][0-9]{0,3}$")
+#: The one stop reason a recording may state (I3): an absent key means ``end_turn``.
+_STOP_TRUNCATED = "max_tokens"
 
 
 @dataclass(frozen=True)
@@ -119,12 +139,42 @@ def _key(hex_value: Optional[str], *, required: bool) -> Optional[bytes]:
     return key
 
 
+def _recording_problem(rec: Any) -> Optional[str]:
+    """Why ``rec`` is not a label recording the service serves by (I3), or None. It checks exactly the members the service serves
+    by, in I3's formats: ``request_key`` and ``model_digest`` 64 lowercase hexadecimal digits, ``raw_text`` a string,
+    ``label_version`` ``selfcert-label-<n>`` and ``label_digest`` 64 lowercase hexadecimal digits (provenance: their form only),
+    and ``stop_reason`` absent or ``"max_tokens"``. ``provider_info`` and any other member are information: neither required
+    nor checked (as stage 2a's loader)."""
+    if not isinstance(rec, dict):
+        return "not one JSON object"
+    if not (isinstance(rec.get("request_key"), str) and _HEX64.fullmatch(rec["request_key"])):
+        return "no request key of 64 hexadecimal digits"
+    if not (isinstance(rec.get("model_digest"), str) and _HEX64.fullmatch(rec["model_digest"])):
+        return "no model digest of 64 hexadecimal digits"
+    if not isinstance(rec.get("raw_text"), str):
+        return "no raw reply text"
+    if not (isinstance(rec.get("label_version"), str) and _LABEL_VERSION_RE.fullmatch(rec["label_version"])):
+        return "no label version of the form selfcert-label-<n>"
+    if not (isinstance(rec.get("label_digest"), str) and _HEX64.fullmatch(rec["label_digest"])):
+        return "no label digest of 64 hexadecimal digits"
+    if "stop_reason" in rec and rec["stop_reason"] != _STOP_TRUNCATED:
+        return f"a stop reason other than {_STOP_TRUNCATED!r} (an absent stop reason means end_turn)"
+    return None
+
+
 def load_recordings(directory: str | Path) -> tuple[dict[str, dict], Optional[str]]:
     """``(recordings by request key, the one model digest they name)`` from a ``labels/`` directory (design 3.4), or from
     a directory of rounds each holding one (``<round>/labels/``). Each file is a JSON object ``{request_key, label_version,
-    label_digest, model_digest, raw_text, stop_reason?, provider_info?}``, or a list of them. A directory with no recording is
-    valid (every key is then unrecorded: withheld as ``not-recorded``). Raises ``ValueError`` on a file that is not such a
-    record, on two recordings of one key that differ, and on recordings of more than one model."""
+    label_digest, model_digest, raw_text, stop_reason?, provider_info?}``, or a list of them, in the formats of I3
+    (:func:`_recording_problem`); any file name is read, the attempt-1 names (``<name>.a1.json``, decision L3) included.
+
+    The rule (design 2.4 CC 3(2); stage 2b, ruling R-1.2): a recording is served by its request key, which binds the whole
+    rendered request, and its raw reply is re-validated under the current package when it is served
+    (``selfcert_label.RecordedLabeller``). Its ``label_version`` and ``label_digest`` are its provenance (the package it was
+    rendered and recorded under): kept in the entry (:func:`recorded_under`) and never compared with the current package, so a
+    recording of another label version or digest is accepted. A directory with no recording is valid (every key is then
+    unrecorded: withheld as ``not-recorded``). Raises ``ValueError`` naming the file on a file that is not such a record, on two
+    recordings of one key that differ, and on recordings of more than one model."""
     d = Path(directory)
     if not d.is_dir():
         raise ValueError("the recorded labels directory does not exist")
@@ -134,14 +184,13 @@ def load_recordings(directory: str | Path) -> tuple[dict[str, dict], Optional[st
     for ld in dirs:
         for path in sorted(ld.glob("*.json")):
             try:
-                doc = json.loads(path.read_text(encoding="utf-8"))
+                doc = json.loads(path.read_bytes().decode("utf-8"))  # byte-exact: no newline translation of a raw reply
             except (OSError, ValueError):
                 raise ValueError(f"recorded label {path.name} is not readable JSON") from None
             for rec in (doc if isinstance(doc, list) else [doc]):
-                if not (isinstance(rec, dict) and isinstance(rec.get("request_key"), str) and _HEX64.match(rec["request_key"])
-                        and isinstance(rec.get("raw_text"), str) and isinstance(rec.get("model_digest"), str)
-                        and _HEX64.match(rec["model_digest"]) and isinstance(rec.get("label_version"), str)):
-                    raise ValueError(f"recorded label {path.name} is not a label recording")
+                why = _recording_problem(rec)
+                if why is not None:
+                    raise ValueError(f"recorded label {path.name} is not a label recording ({why})")
                 entry = {k: rec[k] for k in ("raw_text", "model_digest", "label_version", "label_digest", "stop_reason") if k in rec}
                 held = out.get(rec["request_key"])
                 if held is not None and held != entry:
@@ -151,6 +200,22 @@ def load_recordings(directory: str | Path) -> tuple[dict[str, dict], Optional[st
     if len(models) > 1:
         raise ValueError("the recorded labels name more than one model")
     return out, (next(iter(models)) if models else None)
+
+
+def recorded_under(recordings: Mapping[str, Mapping[str, Any]]) -> dict[str, int]:
+    """The provenance of ``recordings`` (:func:`load_recordings`): ``{"<label version> <label digest>": recordings}``, the
+    package each was rendered and recorded under (I16)."""
+    out: dict[str, int] = {}
+    for rec in recordings.values():
+        pair = f"{rec.get('label_version')} {rec.get('label_digest')}"
+        out[pair] = out.get(pair, 0) + 1
+    return dict(sorted(out.items()))
+
+
+def served_under() -> str:
+    """``"<LABEL_VERSION> <label_digest()>"``: the package recorded labels are served (re-validated) under now (I16)."""
+    from ..selfcert_label import LABEL_VERSION, label_digest
+    return f"{LABEL_VERSION} {label_digest()}"
 
 
 def live_labeller(setting: LabelSetting, *, key_hex: Optional[str] = None, transport: Optional[Callable[..., Any]] = None,
@@ -213,24 +278,53 @@ def labeller_kind(labeller: Any) -> str:
     return "other"
 
 
+def load_acceptance(path: str | Path | None = None) -> list[dict]:
+    """The acceptance records of ``path`` (default :data:`ACCEPTANCE_FILE`; interface I11): a JSON list of records. Raises
+    ``IntegrationError`` ``KIT-HS-019`` when the file cannot be read, is not a JSON list, or holds a member that is not an object
+    (a file that cannot be read admits nothing; memo 2.5.9). Each record is returned as it is; :func:`check_label` decides which
+    one admits a labeller (a draft, a record of another pair or another model, or one not in I11's form admits nothing)."""
+    p = Path(path) if path is not None else ACCEPTANCE_FILE
+    try:
+        doc = json.loads(p.read_bytes().decode("utf-8"))
+    except (OSError, ValueError):
+        raise IntegrationError("KIT-HS-019", "the acceptance records (integration/label-acceptance.json) cannot be read: no label is accepted") from None
+    if not isinstance(doc, list) or not all(isinstance(r, dict) for r in doc):
+        raise IntegrationError("KIT-HS-019", "the acceptance records (integration/label-acceptance.json) are not a JSON list of records")
+    return [dict(r) for r in doc]
+
+
+def _admits(record: Any, *, version: str, digest: str, model: Any) -> bool:
+    """Whether one acceptance record admits a provider labeller of ``model`` under the current ``(version, digest)`` (I11):
+    every member of I11 present, the schema, the status ``accepted`` (a draft admits nothing), the measured pair equal to the
+    current one (a record whose label digest has since moved is stale: ruling R-1.4), the model digest measured, and the
+    recording conditions of the deployed agents of the cheapest tier."""
+    if not isinstance(record, Mapping) or any(k not in record for k in ACCEPTANCE_KEYS):
+        return False
+    return (record.get("schema") == ACCEPTANCE_SCHEMA and record.get("status") == "accepted"
+            and record.get("label_version") == version and record.get("label_digest") == digest
+            and isinstance(model, str) and _HEX64.fullmatch(model) is not None and record.get("model_digest") == model
+            and record.get("conditions") == dict(ACCEPTANCE_CONDITIONS))
+
+
 def check_label(setting: LabelSetting, labeller: Any, *, profile: str, service_env: str,
-                acceptance: Optional[Iterable[Mapping[str, str]]] = None) -> None:
+                acceptance: Optional[Iterable[Mapping[str, Any]]] = None) -> None:
     """The preflight's part (``KIT-HS-017/018/019``; module docstring). A hosted environment (staging, production) serves
-    labels only from a provider labeller whose pair (label digest, model digest) has an acceptance record; development
-    and the simulation run with the unconfigured default, recorded labels or the faithful fake, never a provider."""
+    labels only from a provider labeller whose pair (label version and label digest, model digest) an acceptance record admits
+    (``acceptance``, else :func:`load_acceptance`; :func:`_admits`): the record's pair must equal the current
+    ``(LABEL_VERSION, label_digest())``, so a record goes stale when the label digest moves (ruling R-1.4). Development and the
+    simulation run with the unconfigured default, recorded labels or the faithful fake, never a provider."""
     kind = labeller_kind(labeller) if labeller is not None else setting.kind
     if service_env in HOSTED_ENVS:
         if labeller is None or kind == "unconfigured":
             raise IntegrationError("KIT-HS-017", "a hosted environment needs a meaning labeller (EPINOIC_SELFCERT_LABEL is unconfigured)")
         if kind != "provider":
             raise IntegrationError("KIT-HS-018", f"a hosted environment serves no {kind} labeller (fakes and recordings serve development and sim only)")
-        from ..selfcert_label import label_digest
-        records = tuple(acceptance) if acceptance is not None else LABEL_ACCEPTANCE
-        from ..selfcert_label import LABEL_VERSION
+        from ..selfcert_label import LABEL_VERSION, label_digest
+        records = list(acceptance) if acceptance is not None else load_acceptance()
         digest, model = label_digest(), getattr(labeller, "model_digest", None)
-        if not any(isinstance(r, Mapping) and r.get("label_version") == LABEL_VERSION and r.get("label_digest") == digest
-                   and r.get("model_digest") == model for r in records):
-            raise IntegrationError("KIT-HS-019", "no acceptance record exists for this label and model digest (decision L2)")
+        if not any(_admits(r, version=LABEL_VERSION, digest=digest, model=model) for r in records):
+            raise IntegrationError("KIT-HS-019", "no accepted acceptance record exists for this label version, label digest and model digest "
+                                                 "(decision L2; a record measured under another label digest is stale until re-measured)")
         return
     if profile == "integration-sim" and kind == "provider":
         raise IntegrationError("KIT-HS-018", "the sim profile labels with recorded labels or the unconfigured default only")
