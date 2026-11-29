@@ -3124,3 +3124,12 @@ Measured results only.
   labeller on fresh copies of all 11 recorded rounds equals the stage 2a line round by round. It moves the label to
   `selfcert-label-3`, the policy to `2026.11-v10` and the integration contract to `0.11`; no label is recorded and nothing is
   measured yet. Its push check has not run, so nothing new is uploaded.
+
+### Progress, 05:00 UTC (29 November)
+- An independent review of `ff6ac7c0` (three lenses, two verifiers per finding) found no weakened or deleted test and confirmed
+  5 of 6 findings: 1 blocking (a report field shaped like one of the platform's own notes can carry a self-certification in its
+  document-id slots, which the rule reader, the meaning label, the overseer's self-report gate and the payload check do not
+  read), 1 major (the measurement tool takes outcomes written in the rows even when a labeller is named) and 3 minor (decision
+  D37 out of date, the acceptance records read from a path an installed package cannot provide, and the commit message naming
+  two files that are not in the repository). They are fixed in the next round, with the regression tool's source formats,
+  before any label is recorded; nothing new is uploaded.
