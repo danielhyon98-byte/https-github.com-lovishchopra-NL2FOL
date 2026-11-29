@@ -3117,3 +3117,10 @@ Measured results only.
 ### Progress, 06:00 UTC (28 November)
 - No code change since 05:00: the last commit with content is `73fee733` (meaning check, stage 2a); the next round's
   code changes are planned, not yet started, and nothing new is uploaded.
+
+### Progress, 04:00 UTC (29 November)
+- Meaning check, stage 2b tooling round committed as `ff6ac7c0` and verified before the commit: the full suite in two shards,
+  52,097 passed, 1 skipped, 1 expected failure and no failures (the 29 stress tests are not run); the harness with the faithful
+  labeller on fresh copies of all 11 recorded rounds equals the stage 2a line round by round. It moves the label to
+  `selfcert-label-3`, the policy to `2026.11-v10` and the integration contract to `0.11`; no label is recorded and nothing is
+  measured yet. Its push check has not run, so nothing new is uploaded.
