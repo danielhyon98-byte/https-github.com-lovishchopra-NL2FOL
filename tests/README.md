@@ -3133,3 +3133,9 @@ Measured results only.
   D37 out of date, the acceptance records read from a path an installed package cannot provide, and the commit message naming
   two files that are not in the repository). They are fixed in the next round, with the regression tool's source formats,
   before any label is recorded; nothing new is uploaded.
+
+### Progress, 06:00 UTC (29 November)
+- No code change since 05:00. Before the next fix round starts, an independent review of its work plan found 27 problems in
+  the plan's control flow and file ownership (4 of them would have let unfinished items or earlier repairs drop out of the
+  record); all 27 are corrected. The tools for recording and measuring the labels are in their second fix round. Nothing new
+  is uploaded.
