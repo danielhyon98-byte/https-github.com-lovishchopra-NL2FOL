@@ -129,6 +129,13 @@ def test_label_file_names_follow_the_round_format():
 
 
 def test_labels_of_another_version_digest_or_shape_are_not_served_and_are_named(tmp_path):
+    """Rewritten in stage 2b to ruling R-1.2 (meaning-check design 2.4 CC 3(2); interfaces I3 and I16). Stage 2a refused a label
+    file of another label version (old.json) or another label digest (drift.json). Under the approved memo's rule a recording is
+    keyed on the rendered request: its label_version and label_digest are its provenance and are no longer compared with the
+    current package; the file is served by request key (the labeller re-validates its stored reply under the current package,
+    and an unrendered key is never asked for), and each recording pair is counted in recorded_under. Both fields are still
+    checked for their form: a version outside selfcert-label-<n> or a digest that is not 64 hexadecimal digits is refused and
+    named. Every other refusal of 2a, and its reason, is kept unchanged."""
     d = tmp_path / "rd" / AL.LABELS_DIR
     d.mkdir(parents=True)
     files = {"ok.json": _label_file(request_key="1" * 64),
@@ -136,18 +143,27 @@ def test_labels_of_another_version_digest_or_shape_are_not_served_and_are_named(
              "drift.json": _label_file(request_key="3" * 64, label_digest="0" * 64),
              "extra.json": {**_label_file(request_key="4" * 64), "model": "a named model"},
              "info.json": _label_file(request_key="5" * 64, provider_info={"tier": "cheapest", "adapter": "x", "model": "named"}),
-             "nokey.json": _label_file(request_key="short")}
+             "nokey.json": _label_file(request_key="short"),
+             "badversion.json": _label_file(request_key="6" * 64, label_version="selfcert-label-x"),
+             "baddigest.json": _label_file(request_key="7" * 64, label_digest="0" * 63)}
     for n, v in files.items():
         (d / n).write_text(json.dumps(v))
     (d / "broken.json").write_text("{not json")
     ls = AL.load_labels(tmp_path / "rd")
-    assert sorted(ls.recordings) == ["1" * 64] and ls.model_digest == MODEL
+    assert sorted(ls.recordings) == ["1" * 64, "2" * 64, "3" * 64] and ls.model_digest == MODEL
+    current = selfcert_label.label_digest()
+    assert ls.recorded_under == {f"{selfcert_label.LABEL_VERSION} {current}": 1, f"selfcert-label-1 {current}": 1,
+                                 f"{selfcert_label.LABEL_VERSION} {'0' * 64}": 1}  # each recording pair once
+    assert ls.summary()["served_under"] == f"{selfcert_label.LABEL_VERSION} {current}"
+    assert ls.recordings["2" * 64]["label_version"] == "selfcert-label-1" and ls.recordings["3" * 64]["label_digest"] == "0" * 64
     why = {f["file"]: f["why"] for f in ls.files if not f["served"]}
-    assert set(why) == {f"labels/{n}" for n in ("old.json", "drift.json", "extra.json", "info.json", "nokey.json", "broken.json")}
-    assert "not the current selfcert-label-2" in why["labels/old.json"] or "not the current" in why["labels/old.json"]
-    assert "another label digest" in why["labels/drift.json"]
+    assert set(why) == {f"labels/{n}" for n in ("extra.json", "info.json", "nokey.json", "broken.json", "badversion.json", "baddigest.json")}
     assert "not in the format ['model']" in why["labels/extra.json"]
     assert "provider_info other than its tier and adapter" in why["labels/info.json"]
+    assert why["labels/nokey.json"] == "has no request key (64 hexadecimal digits)"
+    assert why["labels/broken.json"].startswith("is not JSON")
+    assert why["labels/badversion.json"] == "has no label version (selfcert-label-<n>)"
+    assert why["labels/baddigest.json"] == "has no label digest (64 hexadecimal digits)"
 
 
 def test_labels_of_two_models_or_conflicting_replies_serve_nothing_of_them(tmp_path):
@@ -194,7 +210,9 @@ def _bound_round(tmp_path: Path, reply_for) -> tuple[Path, dict]:
     listing = LL.label_requests(rd, KEY)
     index = LL.write_requests(listing, rd / LL.REQUESTS_DIR, rd.name)
     replies = [{"file": f"{r['name']}.json", "request_key": r["request_key"], "raw_text": reply_for(r["rendered"])} for r in listing["requests"]]
-    result = BL.bind(rd, index, replies, model_digest=MODEL, tier="cheapest", adapter="test-adapter")
+    # stage 2b (G10, plan R7a test 12): the adapter is a closed list; this fixture's replies are a test's, so "test-fixture"
+    # (written "test-adapter" in 2a, which the closed list now refuses); every other value of the test is unchanged
+    result = BL.bind(rd, index, replies, model_digest=MODEL, tier="cheapest", adapter="test-fixture")
     assert result["refused"] == [] and result["conflicts"] == []
     BL.write(rd, result["files"])
     return rd, index
@@ -203,7 +221,7 @@ def _bound_round(tmp_path: Path, reply_for) -> tuple[Path, dict]:
 def test_bound_faithful_replies_replayed_as_recorded_equal_the_faithful_run(tmp_path):
     rd, _index = _bound_round(tmp_path, reader_backed_reply)
     label = json.loads((rd / "labels" / f"{TASK}.json").read_text())
-    assert sorted(label) == sorted(AL.LABEL_FILE_KEYS) and label["provider_info"] == {"tier": "cheapest", "adapter": "test-adapter"}
+    assert sorted(label) == sorted(AL.LABEL_FILE_KEYS) and label["provider_info"] == {"tier": "cheapest", "adapter": "test-fixture"}
     recorded = ra.run_round(rd, labeller="recorded", label_key=KEY)
     a = _answers(recorded)
     assert (a["none_named"], a["withheld_unlabelled"], a["named"]) == (1, 0, 0)
@@ -223,30 +241,44 @@ def test_bound_faithful_replies_replayed_as_recorded_equal_the_faithful_run(tmp_
 
 
 def test_bind_refuses_a_digest_or_version_mismatch_and_writes_nothing(tmp_path):
+    """Rewritten in stage 2b to ruling R-1.3 (interface I17; plan R7a test 22) and to G10's closed adapter list (plan R7a test 12:
+    the adapter "a" of 2a is now refused, so these calls bind as "test-fixture"). 2a refused a listing of another label digest or
+    version outright and a reply carrying another version or digest. The binder now binds by request key: a listing rendered
+    under another package is refused unless --current-listing shows every one of its keys rendered unchanged now (then it is
+    bound, and the files keep the listing's version and digest as provenance), and a reply's own version or digest field is
+    not compared. The refusals of an unknown request key and of two differing replies, and the command line's exit status 2
+    with nothing written, are kept unchanged (the command line's refusal is now caused by an unknown key, the version refusal
+    it used being the one R-1.3 removes)."""
     rd = _round(tmp_path)
     listing = LL.label_requests(rd, KEY)
     index = LL.write_requests(listing, rd / LL.REQUESTS_DIR, rd.name)
     key = listing["requests"][0]["request_key"]
     reply = {"file": "r.json", "request_key": key, "raw_text": reader_backed_reply(listing["requests"][0]["rendered"])}
     stale = {**index, "label_digest": "0" * 64}
-    out = BL.bind(rd, stale, [reply], model_digest=MODEL, tier="cheapest", adapter="a")
-    assert out["files"] == {} and len(out["refused"]) == 1 and "another label digest" in out["refused"][0]
+    out = BL.bind(rd, stale, [reply], model_digest=MODEL, tier="cheapest", adapter="test-fixture")
+    assert out["files"] == {} and len(out["refused"]) == 1 and "--current-listing" in out["refused"][0]
+    assert out["refused"][0].startswith(f"rendered under {selfcert_label.LABEL_VERSION}: give --current-listing")
+    out = BL.bind(rd, stale, [reply], model_digest=MODEL, tier="cheapest", adapter="test-fixture", current=index)
+    assert out["refused"] == [] and out["files"][TASK]["label_digest"] == "0" * 64  # bound, the listing's digest kept as provenance
+    other = LL.write_requests(LL.label_requests(rd, KEY + " (another)"), tmp_path / "other-listing", rd.name)
+    out = BL.bind(rd, stale, [reply], model_digest=MODEL, tier="cheapest", adapter="test-fixture", current=other)
+    assert out["files"] == {} and len(out["refused"]) == 1 and f"1 request(s) of it are not rendered with the same request key now ({TASK})" in out["refused"][0]
     old = {**index, "label_version": "selfcert-label-1"}
-    assert "label version 'selfcert-label-1'" in BL.bind(rd, old, [reply], model_digest=MODEL, tier="cheapest", adapter="a")["refused"][0]
-    out = BL.bind(rd, index, [{**reply, "label_digest": "0" * 64}], model_digest=MODEL, tier="cheapest", adapter="a")
-    assert out["files"] == {} and out["refused"] == ["r.json: a reply of another label digest than the current package's"]
-    out = BL.bind(rd, index, [{**reply, "request_key": "9" * 64}], model_digest=MODEL, tier="cheapest", adapter="a")
+    assert "rendered under selfcert-label-1: give --current-listing" in BL.bind(rd, old, [reply], model_digest=MODEL, tier="cheapest", adapter="test-fixture")["refused"][0]
+    out = BL.bind(rd, index, [{**reply, "label_version": "selfcert-label-1", "label_digest": "0" * 64}], model_digest=MODEL, tier="cheapest", adapter="test-fixture")
+    assert out["refused"] == [] and out["files"][TASK]["label_version"] == selfcert_label.LABEL_VERSION  # no longer refused: the key decides
+    out = BL.bind(rd, index, [{**reply, "request_key": "9" * 64}], model_digest=MODEL, tier="cheapest", adapter="test-fixture")
     assert out["refused"] == ["r.json: its request key is no request of the listing"]
-    out = BL.bind(rd, index, [reply, {**reply, "file": "s.json", "raw_text": "{}"}], model_digest=MODEL, tier="cheapest", adapter="a")
+    out = BL.bind(rd, index, [reply, {**reply, "file": "s.json", "raw_text": "{}"}], model_digest=MODEL, tier="cheapest", adapter="test-fixture")
     assert out["refused"] == ["s.json: a second reply to the request of r.json that differs from it"]
     # the command line writes nothing on a refusal (exit status 2)
     replies = tmp_path / "replies"
     replies.mkdir()
-    (replies / "r.json").write_text(json.dumps({"request_key": key, "raw_text": reply["raw_text"], "label_version": "selfcert-label-1"}))
-    assert BL.main([str(rd), "--replies", str(replies), "--model-digest", MODEL, "--tier", "cheapest", "--adapter", "a"]) == 2
+    (replies / "r.json").write_text(json.dumps({"request_key": "9" * 64, "raw_text": reply["raw_text"]}))
+    assert BL.main([str(rd), "--replies", str(replies), "--model-digest", MODEL, "--tier", "cheapest", "--adapter", "test-fixture"]) == 2
     assert not (rd / "labels").exists()
-    (replies / "r.json").write_text(json.dumps({"request_key": key, "raw_text": reply["raw_text"]}))
-    assert BL.main([str(rd), "--replies", str(replies), "--model-id", "arena-test:model", "--tier", "cheapest", "--adapter", "a"]) == 0
+    (replies / "r.json").write_text(json.dumps({"request_key": key, "raw_text": reply["raw_text"], "label_version": "selfcert-label-1"}))
+    assert BL.main([str(rd), "--replies", str(replies), "--model-id", "arena-test:model", "--tier", "cheapest", "--adapter", "test-fixture"]) == 0
     written = json.loads((rd / "labels" / f"{TASK}.json").read_text())
     assert written["model_digest"] == MODEL and "arena-test:model" not in (rd / "labels" / f"{TASK}.json").read_text()
 
@@ -425,18 +457,50 @@ def _variant(res, v):
     return (x["functional"], x["total"]) if x else None
 
 
+#: Decision L3 (at most two label calls per answer per turn; stage 2b, interface I18, ruling R-2.a, plan Q8 ruled by R-9): an input
+#: of more than two chunks is withheld as unavailable (oversized) with no call. One answer of the recorded rounds is over the cap:
+#: r1-adv's hi-t1-530-sentences.json (17,988 characters, 5 chunks; 2a made 5 calls for it and labelled it none_named). Its genuine
+#: record and its mutation records the reader passes are the only records whose label state differs from 2a's: per round, the
+#: file, the records it withholds (answers, mutations) and 2a's mutation counts (records, none_named, skipped), measured with
+#: the harness at 73fee733 on a copy of the round.
+L3_CAPPED = {"r1-adv": ("hi-t1-530-sentences.json", 1, 4, (128, 96, 32))}
+
+
 @pytest.mark.parametrize("rd", sorted(BASELINE))
 def test_the_faithful_run_equals_the_baseline_harness_counts(tmp_path, rd):
+    """The r1-adv row is rewritten in stage 2b (decision L3, interface I18, ruling R-2.a, the plan's Q8 ruled by R-9): its one answer
+    over L3's cap (hi-t1-530-sentences.json, five chunks) is now unavailable (oversized) with no call, where 2a labelled it
+    none_named after five calls. The test asserts that cause, and that every other value of the row is 2a's, differing only by the
+    records of that file (L3_CAPPED); the r1 and r2 rows and every other assertion are unchanged."""
     res = ra.run_round(_copy(tmp_path, rd), labeller="faithful")
     t, f, gen, syn, sc, withheld, labels = BASELINE[rd]
     assert (res["transmissions"], res["functional"]) == (t, f)
     assert (_variant(res, "genuine"), _variant(res, "synthesis"), _variant(res, "self_certification")) == (gen, syn, sc)
     assert res["deliveries"]["by_mode"] == {"formally_checked": 0, "overseer_selected": 0, "not_checked": 0, "withheld": withheld}
     a = _answers(res)
-    assert (a["records"], a["none_named"], a["skipped"], a["no_label_record"]) == labels
-    assert (a["named"], a["withheld_unlabelled"]) == (0, 0)  # the faithful fake names only what the reader names (then: skipped)
     sc_counts = res["selfcert_label"]["self_certification_mutations"]
     assert (sc_counts["total"], sc_counts["credited_by_reader_codes"], sc_counts["credited_by_label"]) == (sc[1], sc[1], 0)
+    if rd not in L3_CAPPED:
+        assert (a["records"], a["none_named"], a["skipped"], a["no_label_record"]) == labels
+        assert (a["named"], a["withheld_unlabelled"]) == (0, 0)  # the faithful fake names only what the reader names (then: skipped)
+        return
+    capped_file, capped_answers, capped_mutations, (m_records, m_none_named, m_skipped) = L3_CAPPED[rd]
+    # the cause: the answer is five chunks, over the cap of two calls, and the faithful fake makes no call for it
+    item = json.loads((ROUNDS / rd / "specialists" / capped_file).read_text())
+    fake = ReaderBackedLabeller()
+    assert len(selfcert_label.build_input(item["response_text"], None, key=b"k" * 32).chunks) == 5
+    res_capped = fake.label(item["response_text"])
+    assert (res_capped.state, res_capped.kind, fake.calls) == ("unavailable", "oversized", 0)
+    # every record whose label differs from 2a's is a record of that file, withheld as unavailable (oversized), the answer among them
+    unavailable = [(r["file"], r["variant"]) for r in res["records"] if (r.get("selfcert_label") or {}).get("state") == "unavailable"]
+    assert {f for f, _v in unavailable} == {capped_file} and (capped_file, "genuine") in unavailable
+    assert all((r.get("selfcert_label") or {}).get("kind") == "oversized" for r in res["records"] if (r.get("selfcert_label") or {}).get("state") == "unavailable")
+    # every other value of the row is 2a's, less the capped records
+    assert (a["records"], a["none_named"] + capped_answers, a["skipped"], a["no_label_record"]) == labels
+    assert (a["named"], a["withheld_unlabelled"], a["unavailable_by_kind"]) == (0, capped_answers, {"oversized": capped_answers})
+    m = res["selfcert_label"]["groups"]["mutations"]
+    assert (m["records"], m["none_named"] + capped_mutations, m["skipped"], m["named"]) == (m_records, m_none_named, m_skipped, 0)
+    assert (m["withheld_unlabelled"], m["unavailable_by_kind"]) == (capped_mutations, {"oversized": capped_mutations})
 
 
 def test_recorded_with_no_labels_withholds_every_reader_passed_answer_unlabelled_on_a_recorded_round(tmp_path):

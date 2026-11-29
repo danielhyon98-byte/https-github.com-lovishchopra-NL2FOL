@@ -108,7 +108,9 @@ Notes are not answers. A claim roled `other` (a from-memory label, a self-certif
 never addresses a request item in the coverage heuristic, never carries a verdict (INT-REQ-008) and
 never makes a report supersede an earlier one. A response whose claims are all notes, or whose
 answer proper has no words, is delivered with the error INT-REQ-012 so it never reads as covering the
-request; a response that restates the request (INT-REQ-011) is delivered, counts for no item, is
+request (its words are counted in the context the report was parsed in and in the router's request, as the parsers role them:
+a marking task's score line and "Final answer: correct." to the request's true-or-false item are answers; ruling R-21 item 3);
+a response that restates the request (INT-REQ-011) is delivered, counts for no item, is
 verified for the record but never pooled, and never supersedes the agent's genuine report.
 
 Supersession (INT-HANDOFF-009) is decided on content: a later report of the same agent re-states a
@@ -410,14 +412,43 @@ ACCEPTED_WITH_FINDINGS, never ACCEPTED).
 - **Which labeller.** `TranslatorChannel(selfcert_labeller=...)` and `RouterHub(selfcert_labeller=...)`; with none, the channel
   calls `selfcert_label.labellers.default_labeller()` at each use. The production default is `UnconfiguredLabeller`: every answer
   the reader passes is withheld (INT-SELF-002 `not-configured`). The test suite installs the faithful fake (`tests/conftest.py`).
-- **Which text.** Exactly the text that is delivered as the answer (`bus.answer_label_text`): an answer that arrived as prose is
-  read as it arrived (the report's `original_response`, so the service's step 4 and the hub render byte-identical label requests
-  and share one call); a structured report is read as its response followed by each of its own texts (assumptions, unresolved
-  issues, a claim's assumptions, criteria and locators) as a paragraph of its own. A synthesis is read as its text followed by
+- **Which text.** Exactly the text that is delivered as the answer (`bus.answer_label_text`): the response followed by each of
+  the report's own texts that travel in the delivered payload (assumptions, unresolved issues, the agent version of the report
+  and of each claim, a claim's assumptions, criteria and locators) as a paragraph of its own, in report order, a repeated one
+  once. An answer that arrived as prose is read the same way (stage 2b, ruling R-2.b(i), interface I19: stage 2a read the prose
+  alone, so the hub-given agent version of a prose answer was delivered unlabelled; review of 73fee733). A structured report (an
+  object, a mapping or a report sent as JSON) also has each claim text that is not part of its response (its letters and digits
+  are no run of the response's) read as a paragraph of its own: the specialist wrote those claims and they travel in the
+  payload; a prose answer's claims are the hub's own parse and add nothing (an audit's replay of a parsed prose answer states
+  it: `respond(..., prose=...)`). A parser's own note is never read as the specialist's text, by the label or by the rule reader
+  (stage 2b, ruling R-20 item 6): an exact copy of a fixed note of the one list `selfcert.pieces.parser_notes` (built from the
+  `NOTES` tuples of every parser) and a note with words filled in that has a platform note's whole shape
+  (`selfcert.pieces._PLATFORM_NOTE_SHAPES`: the attribution notes of `sources.attribute_excerpt` among them) are left out of
+  `selfcert.pieces.report_texts`; `tests/selfcert/test_c3l_parser_notes.py` iterates over every parser's notes.
+  `TranslatorChannel.answer_label_text_for` and `RouterHub.answer_label_text` give that text before the reply arrives (None
+  where the receipt would refuse it before labelling: `respond_text`'s refusals before it parses, its parse, the payload
+  path's validation, or a refusal `respond` makes before it asks the label: an unknown request, a payload that does not
+  re-validate, a bidirectional control, a misaddressed sender, a hand-off or timestamp fault, a reused report id or a supplied
+  text the request never sent); they journal nothing and change no state, so the service's step 4 and the hub render byte-identical label
+  requests and share one call. A synthesis is read as its text followed by
   each synthesized claim its text does not carry, then every other free text of the synthesis that travels in the delivered
   payload and that the rule reader reads there (each evidence locator holding a letter, each ledger reason, each conflict's
   description and basis), each as a paragraph of its own (`bus.synthesis_label_text`), with `writer="combinator"`. A forward or
-  relay of a delivered report is read on the text and request of its delivery, so it shares that label.
+  relay of a delivered report is read on the text and request of its delivery and re-uses the label result its delivery
+  collected, submitting nothing (decision L3, at most two label calls per answer per turn; stage 2b, ruling R-2.a, interface
+  I18): a failed label is not asked again for the same answer, and the carry is withheld as its delivery was.
+- **The ledger's quotes of a named field** (stage 2b, ruling R-2.c, interface I20). When a synthesis's label is `named`, a
+  ledger entry's reason or a conflict's description or basis holding a named span (located by the span's paragraph of
+  `bus.synthesis_label_text`, `bus.synthesis_label_pieces`) is a named field, and no INT-LEDGER-019 or INT-LEDGER-029 message of
+  the receipt quotes it (`bus.unquote_named_fields`): a message holding the field's `repr` or its check-result sentences keeps its
+  code, severity and ids and reads its lead up to the quote, then "the recorded <reason | description | basis> of <ledger entry k
+  | conflict record ID> is not quoted: the meaning label names a sentence in it (<place>; INT-SELF-001)"; a message that still
+  holds a 4-word visible-form shingle of a named field reads "<code>: a recorded reason of the synthesis is not quoted (the
+  meaning label names a sentence in it)". Wherever a named span lies (the text, a claim or a field), no message of the receipt
+  but the label's own re-emits the sentence it lies in: a quoted passage holding a 4-word shingle of it reads "[a sentence the
+  meaning label names (<place>)]" (INT-LEDGER-019 quoting a reason that is also a sentence of the text, INT-LEDGER-031 quoting
+  the text's sentence), and a message that still holds one is replaced whole. A synthesis the label does not name (including
+  one the rule reader refuses, whose label is `skipped`) keeps the ledger's messages.
 - **Which claims a named sentence names.** Each claim is located in the labelled text by its letters and digits alone (the
   parser's claim text drops marks such as a tick and normalises spacing), and every claim with an occurrence that overlaps the
   label's own unit holding the named span is listed in that INT-SELF-001's `claim_ids` (`bus._named_claims`); a claim whose words

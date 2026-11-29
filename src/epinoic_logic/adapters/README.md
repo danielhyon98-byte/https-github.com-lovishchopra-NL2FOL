@@ -103,7 +103,10 @@ roles) and runs deterministic structural checks that produce `StructuralFinding`
   kept, a trailing appositive or concessive label, ", a figure I give from memory", ", though
   this date is from memory", ", so check your notes", and a closing "from memory" in a dated
   sentence; a label is a clause carrying a label phrase, `LABEL_PHRASE_RE`, with nothing but
-  label filler left or "from memory" as its whole predicate; each distinct label recorded once),
+  label filler left or "from memory" as its whole predicate; each distinct label recorded once;
+  a self-certification is read in the parser's context, `self_report.task_context`: a marking task the channel set and a
+  true-or-false item the router's request asks, with the cache keyed on that context, so "Final answer: correct." answering
+  the request's item and a marking task's "Criterion A: 5/5." are answers, not notes; stage 2b, ruling R-21 item 3),
   and one quotation-mark discipline
   (`find_quotation_spans`: every double mark is one class, straight, curly, guillemet or low-9;
   two adjacent double marks that together open or close a quotation are one nested mark, so

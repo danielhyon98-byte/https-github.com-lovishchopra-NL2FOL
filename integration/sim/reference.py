@@ -1,6 +1,9 @@
 """The reference side of the simulation (PROTOCOL.md section 14.5, step 3): the translator's own harnesses on a COPY of the corpus.
 
-* ``run_arena.run_round`` on the copy (the genuine pass and the arena's own mutations), exactly as the harness runs it.
+* ``run_arena.run_round`` on the copy (the genuine pass and the arena's own mutations), exactly as the harness runs it,
+  with the meaning labeller the caller resolved once (``labeller``: an ``arena_labels.ArenaLabeller``; G9, interface I13): it
+  is passed to ``run_round`` and installed as the default labeller for the whole run (``arena_labels.installed``), so no
+  release path of the run reads another one. The environment is never consulted for it.
   The arena's records keep no result digests, so the digests of each genuine result are captured from the same
   receipts by observing ``RouterHub.receive`` (the wrapper returns the hub's own result unchanged; it never changes
   what the harness does or decides), keyed by the delivered text (items may share a task id).
@@ -38,11 +41,16 @@ def contained_available(translator: Path) -> Optional[Path]:
     return path if path.exists() else None
 
 
-def run_reference(translator: Path, round_copy: Path) -> dict:
-    """``{"projections": {item: projection}, "mutations": [record...], "qualified": bool, "functional": [n, total]}``."""
+def run_reference(translator: Path, round_copy: Path, *, labeller: Any) -> dict:
+    """``{"projections": {item: projection}, "mutations": [record...], "qualified": bool, "functional": [n, total]}``.
+    ``labeller`` is the arena labeller the caller resolved (module docstring); there is no default."""
     arena_dir = translator / "scripts" / "arena"
-    sys.path.insert(0, str(arena_dir))
+    if str(arena_dir) not in sys.path:
+        sys.path.insert(0, str(arena_dir))
+    import arena_labels as al
     import run_arena as ra  # the harness itself
+    if not isinstance(labeller, al.ArenaLabeller):
+        raise TypeError("run_reference needs the arena labeller the caller resolved (arena_labels.resolve), never a default")
     compare = _compare_module(Path(__file__).resolve().parent)
 
     # The genuine deliveries (report id rep-<task>-0, raw text), observed by wrapping RouterHub.receive for the run (it
@@ -66,7 +74,8 @@ def run_reference(translator: Path, round_copy: Path) -> dict:
 
     RouterHub.receive = observing_receive
     try:
-        out = ra.run_round(round_copy)
+        with al.installed(labeller):
+            out = ra.run_round(round_copy, labeller=labeller)
     finally:
         RouterHub.receive = original_receive
     projections: dict[str, dict] = {}

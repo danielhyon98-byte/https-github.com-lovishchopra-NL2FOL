@@ -17,6 +17,13 @@ CORPUS = ROOT / "integration" / "sim" / "corpus" / "synthetic" / "s1"
 ARENA = ROOT / "scripts" / "arena"
 
 
+def _suite_labeller():
+    """The meaning labeller the fixture verifier's hub is given explicitly (G9, interface I13): the suite's default (the faithful
+    fake ``tests/conftest.py`` installs), which the arena's run of the same round resolves too, so both sides label alike."""
+    from epinoic_logic.selfcert_label.labellers import default_labeller
+    return default_labeller()
+
+
 def _module(name: str, path: Path):
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -75,7 +82,8 @@ def test_the_corpus_is_served_identically_by_the_fixture_verifier_and_the_arena(
         fixture_ids = json.loads((copy / "translations" / f"{stem}.json").read_text(encoding="utf-8"))["claims"].keys()
         record = next(r for r in records if r["file"] == f"{stem}.json")
         plan = ra.group_plan(items, ra.group_of(item))
-        _reply, rc = fv.deliver_genuine(corpus, item, plan, config=ra.CFG, signing_key=ra.KEY, supplied=ra.supplied(item))
+        _reply, rc = fv.deliver_genuine(corpus, item, plan, config=ra.CFG, signing_key=ra.KEY, supplied=ra.supplied(item),
+                                        labeller=_suite_labeller())
         ours = compare.receipt_projection(rc.model_dump(mode="json"), fixture_ids=fixture_ids)
         theirs = compare.record_projection(record, fixture_ids=fixture_ids)
         assert {f: ours[f] for f in fields} == {f: theirs[f] for f in fields}, stem
@@ -116,7 +124,8 @@ def test_the_website_path_and_the_arena_bind_the_same_encodings(arena_run, tmp_p
         rt.checker.check(req)
         evidence = json.loads((tmp_path / "ev" / f"a_{stem}_00000001.json").read_text(encoding="utf-8"))
         website = [r for r in evidence["receipts"] if r and r["direction"] == "specialist_to_router"][-1]
-        _reply, rc = fv.deliver_genuine(corpus, item, ra.group_plan(list(items.values()), ra.group_of(item)), config=ra.CFG, signing_key=ra.KEY)
+        _reply, rc = fv.deliver_genuine(corpus, item, ra.group_plan(list(items.values()), ra.group_of(item)), config=ra.CFG, signing_key=ra.KEY,
+                                        labeller=_suite_labeller())
         ours = sorted(d for d in (compare.result_digests(o) for o in website["outcomes"]) if d)
         theirs = sorted(d for d in (compare.result_digests(o) for o in rc.model_dump(mode="json")["outcomes"]) if d)
         assert ours and ours == theirs, stem
@@ -183,7 +192,7 @@ def test_the_fixture_verifier_encodes_the_arenas_problems_with_the_task_record(a
         fn, _provider = corpus.verifier_for(sha256_text(item["response_text"]), config=ra.CFG, signing_key=ra.KEY)
         assert fn is not None and _accepts_task(fn), stem
         _reply, rc = fv.deliver_genuine(corpus, item, ra.group_plan(items, ra.group_of(item)), config=ra.CFG, signing_key=ra.KEY,
-                                        supplied=ra.supplied(item))
+                                        supplied=ra.supplied(item), labeller=_suite_labeller())
         ours = sorted(d for d in (compare.result_digests(o) for o in rc.model_dump(mode="json")["outcomes"]) if d)
         theirs = delivered.get(sha256_text(item["response_text"]))
         assert theirs is not None, f"{stem}: the arena delivered the item's genuine answer"

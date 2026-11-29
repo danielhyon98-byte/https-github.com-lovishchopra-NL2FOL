@@ -101,6 +101,14 @@ class CheckContext:
     #: The auditor's own signed task audits of the channel issued before this run (the ``feedback`` stage, OVS-FB-001, verifies
     #: a revision request's audit-basis flaws against them).
     task_audits: list = field(default_factory=list)
+    #: The meaning label's labeller given to the auditor (``TransferAuditor(labeller=...)``, ``run_overseer_checks(labeller=...)``, the
+    #: validator's), read before any other by the label check (OVS-FID-010) and the shadow replay (B5): for an offline audit (no live
+    #: channel) its caller gives a :class:`~epinoic_overseer.label_gate.JournalLabeller` over the audited journal (stage 2b, I16).
+    labeller: Any = None
+    #: The labeller of the audited channel, captured when the channel attached (its ``selfcert_labeller``; None when it was given none,
+    #: and the channel labelled with the translator's default): read after ``labeller``, so an audit after the channel was collected
+    #: re-validates with the labeller the channel labelled with.
+    captured_labeller: Any = None
     _universe: Optional[dict] = None
 
     # ------------------------------------------------------------------ findings

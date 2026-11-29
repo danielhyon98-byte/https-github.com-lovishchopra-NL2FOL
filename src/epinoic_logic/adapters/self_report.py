@@ -9,8 +9,10 @@ are kept so the parsers, the packs, the overseer and the integration kit keep im
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import re
-from typing import Callable, Optional
+from typing import Callable, Iterator, Optional
 
 from .. import selfcert as _sc
 from ..selfcert import Context
@@ -30,17 +32,41 @@ _LABEL_FORMS = frozenset({"label_before", "label_after", "label_inside", "whole"
 
 _DEFAULT_CTX = Context()
 
+#: Whether the ROUTER's request the enclosing parse answers asks a true-or-false item (:func:`request_reading`; none set: False).
+_REQUEST_TRUTH_ITEM: contextvars.ContextVar[bool] = contextvars.ContextVar("epinoic_request_truth_item", default=False)
+
+
+@contextlib.contextmanager
+def request_reading(request_text: Optional[str]) -> Iterator[None]:
+    """Read the enclosed parse in the context of the router's request ``request_text``: a true-or-false item when the request asks
+    one (``selfcert.context_for``, the context the hub's own reader call builds from the same request), so "Final answer: correct."
+    answers that item in the parser's roles as it does at the hub (stage 2b, ruling R-20 item 2c: read without the request, the
+    parser gave it the advisory self-reported status, and the delivery policy's gate withheld a correct answer). The channel sets
+    it around its parse of an answer (``TranslatorChannel._parse_text``); no request, or one that cannot be read: no item (the
+    strict default)."""
+    try:
+        truth = bool(request_text) and bool(_sc.context_for({"request_text": request_text}).truth_item)
+    except Exception:  # noqa: BLE001 - the strict default
+        truth = False
+    token = _REQUEST_TRUTH_ITEM.set(truth)
+    try:
+        yield
+    finally:
+        _REQUEST_TRUTH_ITEM.reset(token)
+
 
 def task_context(ctx: Optional[Context] = None) -> Context:
     """The context a parser reads its sentences in: ``ctx`` when the caller gives one, else the default context with ``marking``
-    set from the task the channel set from the router's plan (``markdown.feedback_task``; none set: False), the same context the
-    core pack names the self-certifications in (``CorePack._self_certification``), so a parser's roles and the gate read every
-    sentence alike (design 4.0 principle 1). The report's own task type field never sets it."""
+    set from the task the channel set from the router's plan (``markdown.feedback_task``; none set: False) and ``truth_item`` from
+    the router's request the enclosing parse answers (:func:`request_reading`; none set: False), the same context the core pack
+    names the self-certifications in (``CorePack._self_certification``), so a parser's roles and the gate read every sentence
+    alike (design 4.0 principle 1). The report's own task type field never sets it."""
     if ctx is not None and ctx != _DEFAULT_CTX:
         return ctx
     from .markdown import feedback_task
     try:
-        return Context(marking=True) if feedback_task() else _DEFAULT_CTX
+        marking, truth = bool(feedback_task()), _REQUEST_TRUTH_ITEM.get()
+        return Context(marking=marking, truth_item=truth) if (marking or truth) else _DEFAULT_CTX
     except Exception:  # noqa: BLE001 - the strict default context
         return _DEFAULT_CTX
 

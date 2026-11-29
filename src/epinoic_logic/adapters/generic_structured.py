@@ -81,6 +81,10 @@ _WS_RE = re.compile(r"\s+")
 #: RFC 3339 date-time with ``Z`` or an explicit offset (what ``created_at`` must look like).
 RFC3339_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$")
 _AGENT_TEXTS_NOTE = "supplied_texts were provided by the agent, not by the platform; quotations were checked against the agent's own texts"
+#: Every fixed note this adapter writes into a report's fields (stage 2b, ruling R-20 item 6): ``selfcert.pieces.parser_notes``
+#: builds its one list from this tuple and the other parsers', and neither the meaning label nor the rule reader reads an exact
+#: copy of one as the specialist's text; a note with words filled in is held by its shape (``selfcert.pieces``).
+NOTES = (_AGENT_TEXTS_NOTE,)
 
 
 def _normalized_text(text: str) -> str:

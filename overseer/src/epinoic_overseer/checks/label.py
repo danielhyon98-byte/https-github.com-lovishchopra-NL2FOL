@@ -3,8 +3,9 @@
 Every delivered transfer that carries an answer's text (a response, a relayed or forwarded report, a synthesis:
 :data:`~epinoic_overseer.label_gate.LABELLED_KINDS`) must carry the channel's label record for exactly the text it labelled
 (``ChannelEvent.label_json`` beside ``labelled_text`` and its SHA-256). The auditor reads it with the one gate every release path
-reads (:func:`~epinoic_overseer.label_gate.label_gate`, with the labeller of the live channel, else the translator's default looked up
-at the moment of the check) and names, at error severity:
+reads (:func:`~epinoic_overseer.label_gate.label_gate`, with the labeller given to the auditor, else the one captured when the
+channel attached, else the live channel's, else the translator's default looked up at the moment of the check) and names, at error
+severity:
 
 * a missing record, a record or text that is not the journaled one, and a record it cannot read;
 * a ``named`` or ``none_named`` record that does not re-validate with the labeller's own canary key and model digest;
@@ -28,8 +29,15 @@ __all__ = ["check_label_record"]
 
 
 def _labeller(ctx: CheckContext) -> Any:
-    """The live channel's labeller when it was given one (the hub's ``selfcert_labeller``), else None (the default, at use time)."""
+    """The labeller the record is re-validated with (stage 2b, G7): the one given to the auditor (``ctx.labeller``: for an offline
+    audit a :class:`~epinoic_overseer.label_gate.JournalLabeller` over the audited journal), else the one captured when the channel
+    attached, else the live channel's (the hub's ``selfcert_labeller``), else None: the translator's default at use time, which
+    re-validates nothing when it is the unconfigured production default (every labelled transfer is then OVS-FID-010: fail closed)."""
     try:
+        if ctx.labeller is not None:
+            return ctx.labeller
+        if ctx.captured_labeller is not None:
+            return ctx.captured_labeller
         return getattr(ctx.live, "selfcert_labeller", None) if ctx.live is not None else None
     except Exception:  # noqa: BLE001 - the default labeller decides
         return None

@@ -158,9 +158,8 @@ def _chunk_outcome(attempts: list[dict]) -> tuple[str, Optional[str], list[dict]
         if v["state"] == "unavailable":
             return "unavailable", FAULT_KIND.get(v.get("fault"), "malformed"), []
         states.append(v)
-    parts = [a.get("part") for a in final]
-    if parts != [None] and sorted(p for p in parts if p is not None) != [0, 1]:
-        return "unavailable", "label-failed", []  # a split chunk needs both halves
+    if len(final) != 1 or any(a.get("part") is not None for a in attempts):
+        return "unavailable", "label-failed", []  # decision L3: one request per attempt, never a half (part is always None)
     state = "named" if any(v["state"] == "named" for v in states) else "none_named"
     return state, None, states
 
@@ -229,10 +228,11 @@ def skipped_result(input_key: str, *, writer: str, label_digest: str, model_dige
 
 def attempt_entry(req, *, raw: Optional[str] = None, stop_reason: Optional[str] = None, call_fault: Optional[str] = None,
                   detail: Optional[str] = None, validation: Optional[Validation] = None, chunk: int, attempt: int,
-                  part: Optional[int] = None, diagnostic: tuple = ()) -> dict:
+                  diagnostic: tuple = ()) -> dict:
     """One attempt of the record: what was asked (its request key), what came back (the raw reply and its digest, or the
-    call's failure kind) and its validation (offsets and categories only)."""
-    return {"chunk": chunk, "part": part, "attempt": attempt, "diagnostic": list(diagnostic),
+    call's failure kind) and its validation (offsets and categories only). ``part`` stays in the record format and is always
+    None (decision L3: a chunk is never split into halves)."""
+    return {"chunk": chunk, "part": None, "attempt": attempt, "diagnostic": list(diagnostic),
             "request_key": req.request_key if req is not None else None,
             "raw_reply": raw, "raw_sha256": _sha(raw) if isinstance(raw, str) else None,
             "stop_reason": stop_reason if isinstance(stop_reason, str) else None,
@@ -255,9 +255,16 @@ def revalidate(record: Any, raw_text: str, request: Any = None, *, key: bytes, l
     ``model_digest`` is the configured model's digest the record must name (the accepted (label digest, model digest) pair of
     design 2.5.9); stage 2's auditor always passes it. The record's ``seal`` must match its content, so a change to any field
     (the model digest, the writer, a stop reason, a detail) is reported even where the recomputation would not see it, and a
-    writer outside ``specialist`` and ``combinator`` is reported (attack round 16)."""
+    writer outside ``specialist`` and ``combinator`` is reported (attack round 16).
+
+    The defaults are strict, for the release paths: the record's ``label_version`` must be the current :data:`LABEL_VERSION`
+    and its ``label_digest`` the current :func:`label_digest` (or ``label_digest`` as given). Under decision L3 a record with
+    more than ``MAX_LABEL_CALLS`` attempts that carry a request key, or with an attempt whose ``part`` is not None (2a's half
+    requests), is a mismatch ``attempts``; a record of an input over the cap (state ``unavailable``, kind ``oversized``, no
+    attempts) re-validates."""
     from . import label_digest as current_digest
     from .inputs import build_input
+    from .labellers import MAX_LABEL_CALLS
     mismatches: list[str] = []
     try:
         if not isinstance(record, dict) or record.get("record") != RECORD_SCHEMA:
@@ -287,19 +294,22 @@ def revalidate(record: Any, raw_text: str, request: Any = None, *, key: bytes, l
         attempts = record.get("attempts")
         if not isinstance(attempts, list):
             return Revalidation(False, tuple(mismatches + ["attempts"]), None)
-        if inp.oversized:
+        if inp.oversized or len(inp.chunks) > MAX_LABEL_CALLS:
+            # over the rendering's input cap, or over decision L3's call cap: withheld with no call
             ok = state == "unavailable" and record.get("kind") == "oversized" and not attempts
             mm = tuple(dict.fromkeys(mismatches + ([] if ok else ["state"])))
             return Revalidation(not mm, mm, None)
         recomputed: list[dict] = []
+        if sum(1 for a in attempts if isinstance(a, dict) and a.get("request_key") is not None) > MAX_LABEL_CALLS:
+            return Revalidation(False, tuple(dict.fromkeys(mismatches + ["attempts"])), None)  # decision L3: over the call cap
         for a in attempts:
             if not isinstance(a, dict) or not isinstance(a.get("chunk"), int) or not isinstance(a.get("attempt"), int):
                 return Revalidation(False, tuple(mismatches + ["attempts"]), None)
-            if not 0 <= a["chunk"] < len(inp.chunks) or a["attempt"] not in (0, 1) or a.get("part") not in (None, 0, 1):
+            if not 0 <= a["chunk"] < len(inp.chunks) or a["attempt"] not in (0, 1) or a.get("part") is not None:
                 return Revalidation(False, tuple(mismatches + ["attempts"]), None)
             raw = a.get("raw_reply")
             try:
-                req = inp.render(a["chunk"], attempt=a["attempt"], part=a.get("part"), diagnostic=tuple(a.get("diagnostic") or ()))
+                req = inp.render(a["chunk"], attempt=a["attempt"], diagnostic=tuple(a.get("diagnostic") or ()))
             except RenderError:
                 return Revalidation(False, tuple(mismatches + ["render"]), None)
             if a.get("request_key") is not None and a.get("request_key") != req.request_key:
@@ -324,6 +334,11 @@ def revalidate(record: Any, raw_text: str, request: Any = None, *, key: bytes, l
                 continue
             f = first[0]
             if len(ch) > 1 and not (f.get("call_fault") or (f.get("validation") or {}).get("state") == "unavailable"):
+                mismatches.append("attempts")
+            # decision L3: a retry is made only where the cap leaves a call for it and every later chunk (so only on a
+            # one-chunk input), and never after a truncated or oversized reply
+            if len(ch) > 1 and (len(inp.chunks) > 1
+                                or (f.get("validation") or {}).get("fault") in ("truncated", "oversized_reply")):
                 mismatches.append("attempts")
         result = result_from_attempts(inp, recomputed, label_digest=record.get("label_digest", ""),
                                       model_digest=record.get("model_digest", ""))

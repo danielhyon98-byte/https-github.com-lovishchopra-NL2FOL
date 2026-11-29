@@ -84,6 +84,11 @@ _MAX_ASSUMPTIONS = 32
 _MAX_REPORT_ASSUMPTIONS = 64
 _MIN_QUOTE_CHARS = 4
 _SELF_REPORT = "self-certified in the response text"
+_UNBALANCED_NOTE = "the statement has an unbalanced quotation mark; the span it opens or closes was not treated as a quotation and was not checked"
+#: Every fixed note this parser writes into a report's fields (stage 2b, ruling R-20 item 6): ``selfcert.pieces.parser_notes``
+#: builds its one list from this tuple and the other parsers', and neither the meaning label nor the rule reader reads an exact
+#: copy of one as the specialist's text; a note with words filled in is held by its shape (``selfcert.pieces``).
+NOTES = (_UNBALANCED_NOTE,)
 
 
 def _certifies_where_written(claim_text: str, response: str) -> bool:
@@ -447,7 +452,7 @@ class StemTextParser:
                         refs.append(SourceRef(document_id=doc_id, excerpt=(strip_trailing_punctuation(excerpt) or excerpt)[:2000]))
                     assumptions.extend(notes_for_excerpt)
             if kind not in ("code", "table") and dangling_quote_offset(view[a:b]) is not None:
-                assumptions.append("the statement has an unbalanced quotation mark; the span it opens or closes was not treated as a quotation and was not checked")
+                assumptions.append(_UNBALANCED_NOTE)
             if core:
                 assumptions.extend(f"inline label recorded, not part of the claim: {n[:200]}" for n in notes)
             if checks:

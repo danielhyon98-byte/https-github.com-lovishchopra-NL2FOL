@@ -103,6 +103,7 @@ from typing import Any, Callable, Iterable, Optional
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ovs_harness as H  # noqa: E402
+import ovs_labels  # noqa: E402
 
 from epinoic_logic.api.branches import RouterHub  # noqa: E402
 from epinoic_logic.api.channel import TranslatorChannel, TransmissionStatus  # noqa: E402
@@ -436,7 +437,7 @@ def run_synthetic(auditor: TransferAuditor, *, en_report: Optional[SpecialistRep
     ``hook`` may replace any outcome inside the channel call."""
     problems = dict({"en-point": P_POINT, "h1.1": P_HI} if problems is None else problems)
     translator = Translator(FixtureTranslationProvider(dict(translator_responses))) if translator_responses else None
-    hub = hub or RouterHub(signing_key=KEY, key_id="hub", config=CFG, auditor=auditor)
+    hub = hub or RouterHub(signing_key=KEY, key_id="hub", config=CFG, auditor=auditor, selfcert_labeller=H.labeller())
 
     def genuine_of(claim: ClaimRecord, report: SpecialistReport):
         if translator is not None and claim.claim_id in translator_responses:
@@ -4489,10 +4490,17 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--targets", default=",".join(TARGETS), help="comma-separated targets: " + ", ".join(TARGETS))
     ap.add_argument("--pack", type=Path, default=None, help="an exported knowledge pack to build agents from (default: export the installed pack into --out/pack)")
     ap.add_argument("--no-records", action="store_true", help="do not write transfer records")
+    ovs_labels.add_arguments(ap)
     args = ap.parse_args(argv)
     try:
-        m = run_suite(args.out, rounds_root=args.rounds, cases=[c for c in args.cases.split(",") if c], targets=[t for t in args.targets.split(",") if t],
-                      pack_dir=args.pack, write_records=not args.no_records)
+        resolved = ovs_labels.from_args(args)
+    except ovs_labels.LabelOptionError as exc:
+        print(json.dumps({"refused": str(exc)}))
+        return 2
+    try:
+        with H.run_labeller(resolved):  # prints "labeller <kind> (<source>)" (I13); every hub of the suite gets it
+            m = run_suite(args.out, rounds_root=args.rounds, cases=[c for c in args.cases.split(",") if c], targets=[t for t in args.targets.split(",") if t],
+                          pack_dir=args.pack, write_records=not args.no_records)
     except (H.HarnessError, PackError) as exc:
         print(json.dumps({"refused": str(exc)}))
         return 2

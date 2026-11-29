@@ -10,7 +10,9 @@ can show, item by item, that both serve the same fixtures to the same claims, le
 same statuses and encode the same problems (the same result digests).
 
 It never edits the arena harness and never stands in for it: the parity test runs ``run_arena.run_round`` itself on a
-copy of the corpus and compares.
+copy of the corpus and compares. The hub labels with the meaning labeller the caller gives (``labeller``: a
+``selfcert_label`` Labeller, or an ``arena_labels.ArenaLabeller`` already resolved; G9, interface I13): there is no default,
+so the hub and the arena's run it is compared with label alike.
 """
 from __future__ import annotations
 
@@ -36,16 +38,21 @@ def unsupported_item(item: dict) -> Optional[str]:
 
 
 def deliver_genuine(corpus: Any, item: dict, plan: Any, *, config: Any, signing_key: bytes, key_id: Optional[str] = None,
-                    supplied: Optional[list] = None) -> tuple[Any, Any]:
+                    supplied: Optional[list] = None, labeller: Any) -> tuple[Any, Any]:
     """Deliver ``item``'s recorded answer under ``plan`` on a fresh hub whose channel verifies with the corpus's fixtures,
-    as the arena's genuine pass does (report id ``rep-<task>-0``). Returns ``(reply, receipt)``."""
+    as the arena's genuine pass does (report id ``rep-<task>-0``), labelling with ``labeller`` (module docstring). Returns
+    ``(reply, receipt)``."""
     from epinoic_logic.branches import RouterHub
+    from epinoic_logic.selfcert_label.labellers import Labeller
     from epinoic_logic.translate.contracts import sha256_text
     why = unsupported_item(item)
     if why is not None:
         raise ValueError(f"item {item.get('task_id')!r}: {why}")
+    lab = getattr(labeller, "labeller", labeller)  # an ArenaLabeller carries its Labeller
+    if not isinstance(lab, Labeller):
+        raise TypeError("deliver_genuine needs the meaning labeller the caller resolved, never a default")
     fn, _provider = corpus.verifier_for(sha256_text(item["response_text"]), config=config, signing_key=signing_key, key_id=key_id)
-    hub = RouterHub(signing_key=signing_key, config=config)
+    hub = RouterHub(signing_key=signing_key, config=config, selfcert_labeller=lab)
     channel = hub.open_task(plan)
     channel.verify_claim_fn = fn
     msg, _req, receipt = hub.dispatch(plan.task_id, item["agent_id"], item["question"], list(supplied or []))

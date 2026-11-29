@@ -106,6 +106,7 @@ from typing import Any, Callable, Iterable, Iterator, Optional
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ovs_harness as H  # noqa: E402
+import ovs_labels  # noqa: E402
 
 from epinoic_overseer import KIND_CHECKS, OVS_CODES, PackError, PackIdentity, verify_audit  # noqa: E402
 from epinoic_logic.api.translate import ProviderError  # noqa: E402
@@ -1294,7 +1295,7 @@ def run_round_contained(name: str, src: Path, out: Path, pack: Any, *, probe_sco
     if delivery_pass is not None:  # the arena's delivery pass measures delivery, not the auditor: off in contained runs
         ra.DELIVERY_PASS = False
     try:
-        plain = ra.run_round(plain_copy)
+        plain = ra.run_round(plain_copy, **H.arena_labeller_kwargs())
     finally:
         if delivery_pass is not None:
             ra.DELIVERY_PASS = delivery_pass
@@ -1803,11 +1804,18 @@ def main(argv: Optional[list[str]] = None) -> int:
                     help="let the run pass when a requested round is not found under --rounds (it is still named); without it a missing round fails the gate requested_rounds_present")
     ap.add_argument("--adjudications", type=Path, default=None,
                     help="the adjudicated genuine faults record (default scripts/adjudicated_genuine_faults.json; its evidence is re-run first)")
+    ovs_labels.add_arguments(ap)
     args = ap.parse_args(argv)
     try:
-        r = run_contained(args.out, rounds_root=args.rounds, rounds=args.round or H.DEFAULT_ROUNDS, pack_path=args.pack, tamper=not args.no_tamper,
-                          probe_scope=args.probe_scope, replies_dir=args.replies, transfers=args.transfers, replay_mode=args.replay_mode,
-                          adjudications_path=args.adjudications, allow_missing_rounds=args.allow_missing_rounds)
+        resolved = ovs_labels.from_args(args)
+    except ovs_labels.LabelOptionError as exc:
+        print(json.dumps({"refused": str(exc)}))
+        return 2
+    try:
+        with H.run_labeller(resolved):  # prints "labeller <kind> (<source>)" (I13); every hub and arena call of the run gets it
+            r = run_contained(args.out, rounds_root=args.rounds, rounds=args.round or H.DEFAULT_ROUNDS, pack_path=args.pack, tamper=not args.no_tamper,
+                              probe_scope=args.probe_scope, replies_dir=args.replies, transfers=args.transfers, replay_mode=args.replay_mode,
+                              adjudications_path=args.adjudications, allow_missing_rounds=args.allow_missing_rounds)
     except H.HarnessError as exc:
         print(json.dumps({"refused": str(exc)}))
         return 2

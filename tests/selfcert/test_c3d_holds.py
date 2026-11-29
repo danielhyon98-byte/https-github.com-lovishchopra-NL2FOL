@@ -22,6 +22,7 @@ RouterHub with an auditor and a DeliveryPolicy session and through the not-check
 from __future__ import annotations
 
 import re
+import statistics
 from pathlib import Path
 
 import pytest
@@ -29,7 +30,7 @@ import pytest
 from epinoic_logic import selfcert as sc
 from epinoic_logic.selfcert import context_for
 
-from ..timing import measure
+from .test_linear import paired
 from .test_c3c_holds import IDS, NOT_CHECKED, SUBJECTS, _BY_NAME, _deliver, _ovs, _withheld_on_both_paths
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -286,8 +287,11 @@ FAMILIES = {
 def test_a_hostile_input_of_the_new_readings_is_read_in_linear_time(family):
     make = FAMILIES[family]
     sc.read("warm up the lexicon")
-    small = measure(lambda: sc.read(make(8 * 1024) + " "), 1.5, label=f"{family} at 8 KiB")
-    large = measure(lambda: sc.read(make(32 * 1024) + " "), 1.5, label=f"{family} at 32 KiB")
-    assert large.holds, large
-    ratio = (sorted(large.wall)[len(large.wall) // 2]) / max(sorted(small.wall)[len(small.wall) // 2], 0.05)
+    # the same two calls as before, measured in five alternating pairs (ruling R-2.e, interface I21: the rulings fixer of fix-c3l
+    # found "misspelt words with no stop" at 6.23 once, from two separate measure() series, while a second test process ran);
+    # the bounds are unchanged, and a floor of 50 ms (times under it are noise) as before
+    ratio, small, large = paired(lambda: sc.read(make(8 * 1024) + " "), lambda: sc.read(make(32 * 1024) + " "), pairs=5, floor=0.05)
+    print(f"{family}: growth ratio {ratio:.3f} (median of the per-pair ratios); 8 KiB walls {small} s; 32 KiB walls {large} s")
+    # the 32 KiB reading: the median of five runs under 1.5 s (as ``measure`` decides: a majority of the runs under the bound)
+    assert statistics.median(large) < 1.5, (family, large)
     assert ratio <= 6, (family, ratio, small, large)

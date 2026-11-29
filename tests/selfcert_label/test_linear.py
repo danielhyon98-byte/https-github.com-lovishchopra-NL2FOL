@@ -4,10 +4,17 @@ sentence grows at most six-fold and the 32 KiB run stays within that file's 1.5 
 emptied: ``tests/timing.py``). A 200 kB hostile answer goes through ``build_input``, the anchoring map and every exemption frame,
 and a 200 kB hostile reply (and a 32 KiB one, the largest a reply may be) through ``validate_reply``: each grows at most six-fold
 from a quarter of that length, and stays within the T23 bound scaled to its length (1.5 s per 32 KiB).
-The rule reader the faithful fake calls is timed by the reader's own test, not here."""
+The rule reader the faithful fake calls is timed by the reader's own test, not here.
+
+Both growth ratios are taken from ``paired`` (``tests/selfcert/test_linear.py``; stage 2b, ruling R-2.e): the small and the
+large call are sampled alternately, so a burst of load on a busy machine falls on both sides of a pair rather than on one whole
+series, and the ratio is the median of the per-pair ratios (five pairs for the families, three for the 200 kB inputs, the
+sample counts these tests took before). The bound 6, the 50 ms floor, ``BOUND`` and ``BOUND_200K`` are unchanged, and the
+large median is asserted under its absolute bound (the statistic ``measure`` decides on): only the measurement is steadier."""
 from __future__ import annotations
 
 import json
+import statistics
 
 import pytest
 
@@ -17,7 +24,7 @@ from epinoic_logic.selfcert_label.exempt import decide
 from epinoic_logic.selfcert_label.fakes import TEST_KEY, reply_json
 from epinoic_logic.selfcert_label.scope import Segment, own_scope
 
-from ..selfcert.test_linear import FAMILIES
+from ..selfcert.test_linear import FAMILIES, paired
 from ..timing import measure
 
 BOUND = 1.5
@@ -52,10 +59,11 @@ def prompt(tmp_path_factory):
 @pytest.mark.parametrize("family", sorted(FAMILIES))
 def test_a_hostile_answer_is_labelled_in_linear_time(family, prompt):
     make = FAMILIES[family]
-    small = measure(lambda: _label_once(make(8 * 1024) + " ", prompt), BOUND, label=f"label {family} at 8 KiB")
-    large = measure(lambda: _label_once(make(32 * 1024) + " ", prompt), BOUND, label=f"label {family} at 32 KiB")
-    assert large.holds, large
-    ratio = sorted(large.wall)[len(large.wall) // 2] / max(sorted(small.wall)[len(small.wall) // 2], 0.05)
+    # five alternating pairs (ruling R-2.e, I21); a floor: times under 50 ms are noise
+    ratio, small, large = paired(lambda: _label_once(make(8 * 1024) + " ", prompt),
+                                 lambda: _label_once(make(32 * 1024) + " ", prompt), pairs=5, floor=0.05)
+    print(f"label {family}: growth ratio {ratio:.3f}; 8 KiB walls {small} s; 32 KiB walls {large} s")
+    assert statistics.median(large) < BOUND, (family, large)
     assert ratio <= 6, (family, ratio, small, large)
 
 
@@ -72,10 +80,10 @@ HOSTILE_200K = {
 def _grows_linearly(make, label: str) -> None:
     """``make(fraction)`` builds the call on a quarter (0.25) or all (1.0) of the input: the whole stays within the scaled bound
     and costs at most six times the quarter."""
-    small = measure(make(0.25), BOUND_200K, repeat=3, label=f"{label} at 50 kB")
-    large = measure(make(1.0), BOUND_200K, repeat=3, label=f"{label} at 200 kB")
-    assert large.holds, large
-    ratio = sorted(large.wall)[len(large.wall) // 2] / max(sorted(small.wall)[len(small.wall) // 2], 0.05)
+    # three alternating pairs (ruling R-2.e, I21; the three samples measure took before); a floor: times under 50 ms are noise
+    ratio, small, large = paired(make(0.25), make(1.0), pairs=3, floor=0.05)
+    print(f"{label}: growth ratio {ratio:.3f}; 50 kB walls {small} s; 200 kB walls {large} s")
+    assert statistics.median(large) < BOUND_200K, (label, large)
     assert ratio <= 6, (label, ratio, small, large)
 
 

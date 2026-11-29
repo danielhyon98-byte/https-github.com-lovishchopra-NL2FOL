@@ -135,6 +135,18 @@ History of the self-certification bumps (round-10 clearance c3, its hold remedy 
   a checker, marker, reviewer, grader, labeller or overseer about this answer, family DIRECTIVE), and the stage-1 misses closed
   by class (``selfcert.SELFCERT_RULES`` lists them). Contract 0.9 to 0.10, delivery policy ``delivery-v2``, overseer pack 2.3
   and public API 1.5 come with it.
+* POLICY_VERSION 2026.11-v10 (c3l, the tooling and fix round of stage 2b of the meaning check): the meaning label
+  ``selfcert-label-3``. The rendered request names its request format (``selfcert-label-request/2``) and no key binds the label
+  version: the request key hashes exactly the rendered request (the request format, the system text, the user text, the schema,
+  the recording key's fingerprint and the token cap) and the input key that seeds the canary draw names the request format
+  (meaning-check design 2.4, CC 3(2)). A recorded reply is served by its request key and re-validated under the current
+  package (validation, exemptions, canary checks); the recording's label version and digest are provenance, reported beside
+  the pair it is served under. At most 2 label calls per answer per turn (decision L3): an input of more than two chunks is
+  withheld as unavailable (oversized) with no call, a truncated or oversized attempt 0 is not retried, and a failure the cap
+  stops is unavailable, withheld. The label of an answer received as prose reads its report texts (the hub-given agent
+  version among them), the same text the reader reads. The self-certification rules ``selfcert-5`` are unchanged. No label is
+  recorded or measured in this version. Contract 0.10 to 0.11; delivery policy ``delivery-v2``, overseer pack 2.3 and public
+  API 1.5 are unchanged.
 
 Argument diagnostics (ported onto this tree; docs/ARGUMENT_DIAGNOSTICS.md, section "Port onto the
 integrated translator"):
@@ -150,7 +162,7 @@ integrated translator"):
 """
 IR_VERSION = "1.0"
 ENGINE_VERSION = "0.4.0"
-POLICY_VERSION = "2026.11-v9"
+POLICY_VERSION = "2026.11-v10"
 TRANSLATOR_VERSION = "0.4.0"
 #: The version of the argument-diagnosis rules (``named``, ``engine.argument`` and the claim and report rule modules).
 ARG_RULES_VERSION = "argdiag-2"

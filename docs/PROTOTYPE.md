@@ -37,14 +37,20 @@ that no miscommunication passes from one agent to the next unnamed. It has five 
    data: it is parsed strictly, validated against a closed schema and never executed. The engine checks consistency
    before entailment, signs every result (HMAC) and lists every premise the proof relied on that no check established.
    The release assessment is a separate record from the formal status. Versions on this tree (`epinoic-logic version`):
-   engine 0.4.0, policy 2026.11-v9, translator 0.4.0, IR 1.0, z3 5.1.0 (contract 0.10; public API 1.5; self-certification
-   rules `selfcert-5`; meaning label `selfcert-label-2`; delivery policy `delivery-v2`; overseer pack 2.3).
+   engine 0.4.0, policy 2026.11-v10, translator 0.4.0, IR 1.0, z3 5.1.0 (contract 0.11; public API 1.5; self-certification
+   rules `selfcert-5`; meaning label `selfcert-label-3`; delivery policy `delivery-v2`; overseer pack 2.3).
    **The meaning label of the self-certification class** (`src/epinoic_logic/selfcert_label/`, the owner's decision 1 of
    25 November) is wired into every release path with the unconfigured default, so every answer the reader passes is
    withheld until labels are configured. The gate is `reader OR validated label`; the label can only withhold, and no label
    output reaches the IR, the compiler or Z3. Labels are recorded, never live: no provider is called, and the test suites
    and the arena's wiring-parity runs use the faithful fake, which names exactly what the rule reader names. Nothing is
    measured yet: no label has been recorded with deployed agents, and no miss or over-block rate is known.
+   Stage 2b's tooling and fix round (`selfcert-label-3`) keys every recorded label on the rendered request (the label version
+   is no longer part of any key), serves a recording by its request key and re-validates its stored reply under the current
+   package, caps the label at two calls per answer per turn (decision L3: an input of more than two chunks is withheld as
+   unavailable with no call), and reads the report texts of an answer received as prose. It adds the tools that list, bind,
+   serve and measure recorded labels and write an acceptance record; the acceptance file holds no record. Nothing was
+   recorded or measured in this step.
 2. **STEM support** (`src/epinoic_logic/stem/`, the `sciences`, `mathematics` and `computer_science` branches). A
    front end reads answers that mix equations and prose in LaTeX, Unicode, ASCII and words, and evaluates no text. It
    turns each relation it recognises into an IR problem the engine decides: written arithmetic, substitutions, unit

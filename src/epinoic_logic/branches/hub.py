@@ -64,7 +64,10 @@ Observation and the Overseer (optional; ``docs/OVERSEER_DESIGN.md`` sections 4, 
   (``TranslatorChannel(selfcert_labeller=...)``); without one, each channel asks ``selfcert_label.labellers.default_labeller()``
   at each use, whose production default (``UnconfiguredLabeller``) withholds every answer the reader passes (INT-SELF-002,
   ``not-configured``). The label reads exactly the text that is delivered as the answer (``channel.bus.answer_label_text``):
-  raw text as it arrived, or a structured report's response followed by its own texts.
+  the response followed by the report's own texts, for raw text and a structured report alike (stage 2b, interface I19: the
+  hub-given ``agent_version`` of a prose answer travels in the delivered payload and is read). ``answer_label_text(task_id,
+  request_message_id, payload, agent_id=..., report_id=..., agent_version=...)`` returns that text before ``receive`` (None
+  where the receipt would refuse first), so the service's step 4 labels the same text and shares the call.
 * ``open_task`` never loses a channel: a channel it would replace (a task id opened again) is kept in
   ``closed_channels`` (keyed by ``channel_uid``, at most :data:`MAX_CLOSED_CHANNELS`, oldest dropped first), its
   journal continues and it can still be audited (``audit(channel)``, ``audit(channel_uid)``). It is not sealed, so a
@@ -292,6 +295,27 @@ class RouterHub:
                                         report_id=str(report_id or ""), branch_key=ch.branch.key,
                                         message=f"raw response text arrived with no stated {missing}; the hub cannot bind it to a sender or a report, so it was not parsed or delivered")
         return ch.respond_text(request_message_id, payload, agent_id=agent_id, report_id=report_id, agent_version=agent_version)
+
+    def answer_label_text(self, task_id: str, request_message_id: str, payload: Union[str, SpecialistReport, Mapping[str, Any], Any], *,
+                          agent_id: Optional[str], report_id: Optional[str], agent_version: Optional[str] = None) -> Optional[str]:
+        """The text the task's channel would give the meaning label if :meth:`receive` were called with the same arguments, or
+        None where the receipt would refuse the reply before labelling it (stage 2b, ruling R-2.b(i), interface I19): a task no
+        plan opened, raw text with no stated sender or report id, and every refusal ``respond_text`` makes before it parses or,
+        for a report sent as JSON, the payload path's validation (``TranslatorChannel.answer_label_text_for``). The service's
+        step 4 submits exactly this text against the router's request, so its label request equals the hub's and the in-flight
+        call is shared. It journals nothing and changes no state; it raises :class:`HubClosed` on a hub the router closed."""
+        self._check_open()
+        ch = self.channels.get(task_id) if isinstance(task_id, str) else None
+        if ch is None:
+            return None
+        if isinstance(payload, Mapping):
+            agent_id = agent_id if agent_id is not None else _field(payload, "agent_id")
+            report_id = report_id if report_id is not None else _field(payload, "report_id")
+        elif isinstance(payload, str) and (agent_id is None or report_id is None):
+            return None
+        if isinstance(payload, SpecialistReport):
+            agent_id, report_id = payload.agent_id, payload.report_id
+        return ch.answer_label_text_for(request_message_id, payload, agent_id=str(agent_id or ""), report_id=str(report_id or ""), agent_version=agent_version)
 
     def receipts(self, task_id: str) -> list[TransmissionReceipt]:
         ch = self.channels.get(task_id) or self._unopened.get(task_id)

@@ -87,11 +87,15 @@ Each check refuses with a named code (section 12). None of them ever falls back 
 - *The meaning label* (contract 0.10; `integration/label.py`, decision D36). `EPINOIC_SELFCERT_LABEL` is `unconfigured`
   (the default: no labeller is given, so every release path asks the label package's default at use time, whose production
   default withholds every answer the rule reader passes as `not-configured`), `recorded:<directory>` (recorded labels served
-  by request key; an unrecorded key withholds as `not-recorded`), `faithful` (the reader-backed fake) or
+  by the key of the request rendered now, each stored reply re-validated under the current package; the label version and
+  digest a recording names are its provenance, never compared; an unrecorded key withholds as `not-recorded`, a stored reply
+  that fails today's validation as `unavailable`; D37), `faithful` (the reader-backed fake) or
   `provider:<model>` (through a transport the deployment injects; the identifier is hashed at once and kept only as its
   SHA-256; `EPINOIC_SELFCERT_LABEL_KEY` holds the canary key). A hosted environment (staging, production) refuses no
   labeller (`KIT-HS-017`), a fake or recorded labeller (`KIT-HS-018`), and a provider labeller whose pair (label digest,
-  model digest) has no acceptance record (`KIT-HS-019`); none has one yet, so no hosted service starts. Development and
+  model digest) has no acceptance record (`KIT-HS-019`). The records are `integration/label-acceptance.json` (an accepted
+  record of the current label version and digest and the configured model's digest; a record whose label digest has since
+  moved is stale; D37); it holds none yet, so no hosted service starts. Development and
   `sim` run with the unconfigured default, recorded labels or the faithful fake and stay ready; a provider label in `sim`
   is `KIT-HS-018`. The readiness check reports the label from the capabilities and blocks a fake or recorded labeller
   outside development and `sim`.
@@ -189,7 +193,10 @@ One call uses one fresh hub from the overseer port (`new_hub`: a `RouterHub` wit
    before acting (a REJECTED dispatch is an integrity failure);
 4. prefetch translations (live providers only; section 5.3), and submit the meaning label of each answer the rule reader
    passes (`selfcert.read` with the context of the router's request; contract 0.10): the label runs beside the prefetch,
-   and the hub's own submission of the same answer, against the same request, joins the same call;
+   and the hub's own submission of the same answer, against the same request, joins the same call. The text labelled is
+   the text the hub will label when the answer arrives (`RouterHub.answer_label_text`: the response and the report's own
+   texts that travel in the delivered payload; stage 2b, D37); where the hub would refuse the answer before labelling it,
+   step 4 submits nothing. At most two label calls are made for one answer in one turn (decision L3);
 5. receive each answer as raw text with its agent id and report id (the branch parser extracts the claims); the STEM
    front end runs with `min(STEM_CHECK_BUDGET_S, budget left)`; check the clearance of each response receipt before
    acting (at most 250 ms of waiting);
@@ -787,7 +794,7 @@ rate_limited, capacity, rejected, error, malformed, binding_mismatch); decisions
 ## 13. Compatibility and change rules
 
 `integration/COMPATIBILITY.json` pins the protocol, the accepted component versions (IR 1.0, engine 0.4.0, policy
-2026.11-v9, translator 0.4.0, contract 0.10) and the `z3-solver` range, the specialist pairs, the routing contract, the
+2026.11-v10, translator 0.4.0, contract 0.11) and the `z3-solver` range, the specialist pairs, the routing contract, the
 subject-map digest, the named and verdict policies, the STEM branches, the overseer's replay mode, the router's
 non-required status and floor, the limits, the timing figures per website base, the website bases with tested patch
 sets, and the repositories by role (`repositories`): `translator` the organization's translator repository, which

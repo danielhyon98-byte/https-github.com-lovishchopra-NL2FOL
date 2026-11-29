@@ -15,7 +15,7 @@ import time
 import pytest
 
 from epinoic_logic import selfcert
-from epinoic_logic.selfcert_label import RecordedLabeller, build_input, model_digest, revalidate, validate_reply
+from epinoic_logic.selfcert_label import LABEL_VERSION, RecordedLabeller, build_input, model_digest, revalidate, validate_reply
 from epinoic_logic.selfcert_label.fakes import ReaderBackedLabeller, ScriptedLabeller, id_of, reply_json
 from epinoic_logic.selfcert_label.render import PROMPT_PATH
 from epinoic_logic.selfcert_label.scope import own_scope
@@ -347,10 +347,18 @@ def test_a_recording_that_names_no_model_is_not_served(key, test_prompt):
     inp = build_input(text, None, key=key, prompt_path=test_prompt)
     req = inp.requests[0]
     digest = model_digest("configured-model-B")
-    for rec in ({"raw_text": reply_json(req)}, {"raw_text": reply_json(req), "model_digest": None},
-                {"raw_text": reply_json(req), "model_digest": digest, "label_version": "selfcert-label-0"}):
+    for rec in ({"raw_text": reply_json(req)}, {"raw_text": reply_json(req), "model_digest": None}):
         res = RecordedLabeller({req.request_key: rec}, key=key, model_digest=digest, prompt_path=test_prompt).label(text, None)
         assert (res.state, res.kind) == ("unavailable", "not-recorded"), rec
+    # (rewritten, stage 2b, ruling R-1.2: memo 2.4 CC 3(2) keys a recording on the rendered request, never on the label
+    # version. A recording of label version selfcert-label-0 whose request key equals the request rendered now, under the
+    # configured model digest, is served and its stored reply re-validated under the current package: none_named here. 2a
+    # refused it as not-recorded. A recording that names no model, or another model, is still never served, above)
+    old = {"raw_text": reply_json(req), "model_digest": digest, "label_version": "selfcert-label-0"}
+    lab = RecordedLabeller({req.request_key: old}, key=key, model_digest=digest, prompt_path=test_prompt)
+    res = lab.label(text, None)
+    assert (res.state, res.kind) == ("none_named", None) and lab.calls == 1
+    assert res.record["label_version"] == LABEL_VERSION  # served (and re-validated) under the current package
     ok = {"raw_text": reply_json(req), "model_digest": digest}
     assert RecordedLabeller({req.request_key: ok}, key=key, model_digest=digest, prompt_path=test_prompt).label(text, None).state \
         == "none_named"

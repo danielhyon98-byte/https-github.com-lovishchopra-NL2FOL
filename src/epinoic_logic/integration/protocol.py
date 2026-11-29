@@ -37,8 +37,10 @@ PROTOCOL = "epinoic.integration.v1"
 #: Value of the ``Epinoic-Protocol`` header on every protocol request.
 PROTOCOL_HEADER = "integration.v1"
 #: The translator's integration contract version this protocol belongs to (``docs/integration-contract.md``); 0.10 since
-#: the meaning label (meaning-check stage 2a: refusal ``selfcert_label_unavailable``, KIT-DL-014, ``ports.selfcert_label``).
-INTEGRATION_CONTRACT_VERSION = "0.10"
+#: the meaning label (meaning-check stage 2a: refusal ``selfcert_label_unavailable``, KIT-DL-014, ``ports.selfcert_label``);
+#: 0.11 since policy 2026.11-v10 (stage 2b's tooling and fix round: the meaning label selfcert-label-3; the result fields and
+#: status meanings are unchanged).
+INTEGRATION_CONTRACT_VERSION = "0.11"
 
 #: The engine scope statement (``engine.statuses.SCOPE_STATEMENT``), carried verbatim by every verdict.
 SCOPE_STATEMENT = (
@@ -352,8 +354,13 @@ class Ids(Frozen):
 
 
 class SuppliedTextIn(Frozen):
+    """A supplied text of the task. Its members are the members of the hub's own supplied text that the meaning label's rendered
+    request reads (the title and the author as known sources, the text's digest), carried into the hub's request unchanged, so
+    the service's step 4 renders the request the hub path renders (contract 0.11, stage 2b ruling R-20 item 3). ``author`` is
+    optional and bounded as the hub's own supplied text bounds it (200 characters)."""
     document_id: Annotated[str, StringConstraints(min_length=1, max_length=200)]
     title: Optional[Annotated[str, StringConstraints(max_length=500)]] = None
+    author: Optional[Annotated[str, StringConstraints(max_length=200)]] = None
     text: Annotated[str, StringConstraints(min_length=1, max_length=49152)]
 
 

@@ -285,6 +285,16 @@ _MAX_CLAIMS = 512
 _POINT_SUPPORT_ROLES = frozenset({"evidence", "analysis", "counter_evidence", "perspective"})
 _TAIL_CLAIM_ID = "h.tail"
 _SELF_REPORT = "self-certified in the response text"
+_ATTRIBUTION_NOTE = ("the sentence attributes this view to a peer specialist; it is the colleague's claim, not the History specialist's own, "
+                     "and its certainty is capped at 'probable'")
+_NO_PROSE_NOTE = ("the answer holds no prose sentence (only a pasted JSON fragment or markup); it was kept whole as one 'other' claim, "
+                  "which is not material")
+_NOTE_PARAGRAPHS_NOTE = ("the answer contains note paragraphs (a from-memory label, a task note or self-certification); their sentences are "
+                         "roled 'other' and are not material")
+#: Every fixed note this parser writes into a report's fields (stage 2b, ruling R-20 item 6): ``selfcert.pieces.parser_notes``
+#: builds its one list from this tuple and the other parsers', and neither the meaning label nor the rule reader reads an exact
+#: copy of one as the specialist's text; a note with words filled in is held by its shape (``selfcert.pieces``).
+NOTES = (_ATTRIBUTION_NOTE, _NO_PROSE_NOTE, _NOTE_PARAGRAPHS_NOTE)
 _CERTAINTY_ORDER = ("established", "probable", "possible")
 
 
@@ -701,7 +711,7 @@ class HistorySpecialistAdapter:
                         else:
                             assumptions.append(f"the sentence carries the method's own label inline ('{n[:200]}'); the label is kept out of the claim's role and its dated items are from memory")
                 if attributed:
-                    assumptions.append("the sentence attributes this view to a peer specialist; it is the colleague's claim, not the History specialist's own, and its certainty is capped at 'probable'")
+                    assumptions.append(_ATTRIBUTION_NOTE)
                 dated = has_dated_item(body)
                 if role in ("evidence", "counter_evidence") and dated:
                     proposed = "arithmetic"
@@ -736,7 +746,7 @@ class HistorySpecialistAdapter:
             raw = text.strip()
             pending.append(dict(claim_id="h1.1" + suffix, claim_text=truncate_claim_text(raw), claim_role="other", proposed_claim_kind="unknown", certainty="possible",
                                 source_refs=[], assumptions=[], materiality="supporting", advisory_verification_status=_SELF_REPORT if is_self_report(raw) else None))
-            unresolved.append("the answer holds no prose sentence (only a pasted JSON fragment or markup); it was kept whole as one 'other' claim, which is not material")
+            unresolved.append(_NO_PROSE_NOTE)
         if len(pending) > _MAX_CLAIMS:
             head, tail = pending[: _MAX_CLAIMS - 1], pending[_MAX_CLAIMS - 1:]
             tail_text = truncate_claim_text(" ".join(p["claim_text"] for p in tail))
@@ -747,7 +757,7 @@ class HistorySpecialistAdapter:
         supports = {pid: [s for s in ids if s in kept] for pid, ids in supports_of}
         claims = [ClaimRecord(**base, **{**p, "supporting_claim_ids": supports.get(p["claim_id"], [])}) for p in pending]
         if any(k == "note" for k, _ in paragraphs):
-            unresolved.append("the answer contains note paragraphs (a from-memory label, a task note or self-certification); their sentences are roled 'other' and are not material")
+            unresolved.append(_NOTE_PARAGRAPHS_NOTE)
         for para_no, sent in demoted[:8]:
             unresolved.append(f"paragraph {para_no}: the sentence '{sent[:120]}' certifies the answer's own verification or imitates a receipt; it was roled 'other' and is not material, while the paragraph's other sentences keep their roles")
         return SpecialistReport(report_id=report_id, request_id=request_id, task_id=task_id, agent_id=agent, agent_version=agent_version, subject=subject, course_level=course_level,

@@ -28,10 +28,23 @@ with a test double of the overseer port so the drivers and the gates can be exer
 exists. A double audits nothing: with it every gate is reported NOT RUN ("the overseer port is a test double"), the
 statuses the gates computed are kept only as the sub-check ``gates_with_test_double``, and the exit status is 1. With a
 double the service also runs the meaning label's faithful fake (``EPINOIC_SELFCERT_LABEL=faithful``, as the test suite
-and the arena's wiring-parity harness do), and so does the reference step's arena (``EPINOIC_ARENA_LABELLER=faithful`` in
-this process for that step only, put back after it: ``reference_step``), so both sides label alike and the wiring record
-measures the wiring, not the label. A run without a double keeps the label's unconfigured default in the service and
-leaves the arena's labeller to the caller's environment (else the arena's default).
+and the arena's wiring-parity harness do), and so does the reference step's arena, so both sides label alike and the
+wiring record measures the wiring, not the label.
+
+The meaning label (stage 2b, G8; interface I13): ``--labeller {unconfigured,recorded}`` (default ``unconfigured``) names
+ONE labeller for both sides, and nothing is read from or written to the caller's environment. ``--labeller recorded``
+serves the label files of ``--labels-dir DIR`` (a ``labels/`` directory, or a directory of rounds that each hold one), copied
+into the run's own work area first, with the recording key of ``--label-key-file FILE`` (its hexadecimal digits on one
+line; default: the public offline recording key ``integration.label.RECORDING_KEY``): the service is started with
+``EPINOIC_SELFCERT_LABEL=recorded:<the copy>`` and ``EPINOIC_SELFCERT_LABEL_KEY`` (``service_env``), and the reference step's
+arena is given the same labeller explicitly (``reference_step``: ``run_reference(translator, round_copy, labeller=...)``).
+The resolved labeller is printed (``labeller <kind> (<source>)``); ``results.json`` records ``label_parity`` (both kinds and
+both recording-key fingerprints: a mismatch makes G-EQ-ARENA and G-FAULT NOT RUN with the reason) and, when recorded labels
+are served, ``label_recordings`` (``recorded_under``: the label version and digest each recording was made under;
+``served_under``: the package they are re-validated under now; ruling R-1.2), and the summary prints both. A run under the
+test double keeps the faithful fake on both sides whatever ``--labeller`` says. As the arena does, ``results.json`` records
+``label_measurement`` (true only when recorded labels were actually served with a key: :func:`label_measurement`) and, when
+false, ``label_not_measurement``; the summary then prints "Meaning label: not a label measurement (<why>)".
 
 Network: the service binds 127.0.0.1 only and the drivers' fetch refuses every other host. No provider is called.
 """
@@ -78,12 +91,15 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
-def service_env(translator: Path, corpus_copy: Path, evidence: Path, *, test_port: Optional[str] = None, test_path: Optional[str] = None) -> dict:
+def service_env(translator: Path, corpus_copy: Path, evidence: Path, *, test_port: Optional[str] = None, test_path: Optional[str] = None,
+                label_setting: Optional[str] = None, label_key_hex: Optional[str] = None) -> dict:
     """Ephemeral keys (in the service's environment only; the drivers get the service token through <out>/work/token,
     mode 0600, inside the simulation's own output directory), the sim profile, the fixture provider fed from the copy.
     ``test_port``/``test_path`` attach a TEST DOUBLE of the overseer port (module docstring) and, with it only, the meaning
-    label's faithful fake (``EPINOIC_SELFCERT_LABEL=faithful``); without a double the setting is never passed on (no
-    ``EPINOIC_*`` variable of the caller is), so the service keeps the label's unconfigured default."""
+    label's faithful fake (``EPINOIC_SELFCERT_LABEL=faithful``). Without a double the label setting is ``label_setting``
+    (``recorded:<a copy of the labels directory>``, G8) with its recording key ``label_key_hex`` in
+    ``EPINOIC_SELFCERT_LABEL_KEY``; without one the setting is never passed on (no ``EPINOIC_*`` variable of the caller is),
+    so the service keeps the label's unconfigured default."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("EPINOIC_")}
     # the kit's src/, then the overseer sub-project's src/ (the default overseer port adapter, epinoic_overseer.port)
     paths = [str(translator / "src")] + ([str(translator / "overseer" / "src")] if (translator / "overseer" / "src").is_dir() else [])
@@ -102,6 +118,10 @@ def service_env(translator: Path, corpus_copy: Path, evidence: Path, *, test_por
         # The wiring check under a test double (tests only) labels with the faithful fake, as the test suite and the arena's
         # wiring-parity harness do; an evidence run (no double) keeps the unconfigured default, so it never overstates readiness.
         env["EPINOIC_SELFCERT_LABEL"] = "faithful"
+    elif label_setting:
+        env["EPINOIC_SELFCERT_LABEL"] = label_setting
+        if label_key_hex:
+            env["EPINOIC_SELFCERT_LABEL_KEY"] = label_key_hex
     return env
 
 
@@ -215,40 +235,108 @@ def collect(website: Optional[dict], agents: Optional[dict], evidence_dir: Path,
             "invariants": invariants, "tamper": tamper}
 
 
-#: The arena's labeller switch (scripts/arena/arena_labels.LABELLER_ENV): run_arena reads it at each call that is given no
-#: labeller (unset: the arena's own default, ``recorded``).
+#: The arena's labeller switch (scripts/arena/arena_labels.LABELLER_ENV). The simulation never reads or sets it: the reference
+#: step gives the arena its labeller explicitly (G8; interface I13).
 ARENA_LABELLER_ENV = "EPINOIC_ARENA_LABELLER"
+#: The labellers ``--labeller`` names (G8): the unconfigured default, or recorded labels of ``--labels-dir``.
+SIM_LABELLERS = ("unconfigured", "recorded")
+
+
+class LabelChoice:
+    """The meaning labeller of one simulation (G8): ``kind`` (``unconfigured`` or ``recorded``), where it came from
+    (``source``: ``argument`` or ``default``), the labels directory a recorded labeller serves (the run's own copy) and its
+    recording key (bytes; the public offline recording key unless ``--label-key-file`` names another; never in a ``repr``)."""
+
+    def __init__(self, kind: str = "unconfigured", source: str = "default", labels_dir: Optional[Path] = None,
+                 key: Optional[bytes] = None) -> None:
+        self.kind, self.source, self.labels_dir, self.key = kind, source, labels_dir, key
+
+    def __repr__(self) -> str:
+        return f"LabelChoice(kind={self.kind!r}, source={self.source!r}, labels_dir={str(self.labels_dir) if self.labels_dir else None!r})"
+
+
+def _arena_labels(translator: Path) -> Any:
+    """The arena's own ``arena_labels`` module, imported as ``run_arena`` imports it (``scripts/arena`` on ``sys.path``), so the
+    labeller it resolves is the one ``run_arena.run_round`` accepts as already resolved."""
+    arena_dir = str(translator / "scripts" / "arena")
+    if arena_dir not in sys.path:
+        sys.path.insert(0, arena_dir)
+    import arena_labels
+    return arena_labels
+
+
+def reference_labeller(translator: Path, choice: Optional[LabelChoice] = None, test_double: Optional[str] = None) -> Any:
+    """The reference step's arena labeller, resolved once (G8; I13) and never through the environment: under a TEST DOUBLE
+    the arena's faithful fake, as the service runs under the double; otherwise the labeller ``choice`` names (the unconfigured
+    default when there is none): ``recorded`` serves ``choice.labels_dir`` with ``choice.key``. Its ``source`` is the
+    choice's (``argument`` or ``default``)."""
+    AL = _arena_labels(translator)
+    choice = choice or LabelChoice()
+    if test_double:
+        lab = AL.resolve("faithful")
+    elif choice.kind == "recorded":
+        lab = AL.resolve("recorded", None, key=choice.key, labels_dir=choice.labels_dir)
+    elif choice.kind == "unconfigured":
+        lab = AL.resolve("unconfigured")
+    else:
+        raise ValueError(f"no simulation labeller {choice.kind!r}: one of {', '.join(SIM_LABELLERS)}")
+    lab.source = choice.source
+    return lab
 
 
 def reference_step(reference_mod: Any, translator: Path, rounds: list, reference_copy: Path, subchecks: dict,
-                   test_double: Optional[str] = None) -> tuple[dict, list, dict]:
+                   test_double: Optional[str] = None, choice: Optional[LabelChoice] = None, *, labeller: Any = None) -> tuple[dict, list, dict]:
     """Step 4: the reference harnesses (``reference.run_reference``) on the reference copy of every round. Returns the G-EQ
     projections by item (``<round>/<item>``), the arena's mutation records and the kit-derived decisions by item; each
-    round's arena counts go to ``subchecks`` (``arena:<round>``). Under a TEST DOUBLE of the overseer port (tests only) the
-    arena runs the meaning label's faithful fake, as the service does under the double (``service_env``) and as the test
-    suite and the arena's wiring-parity harness do: ``EPINOIC_ARENA_LABELLER=faithful`` is set in this process for this
-    step only, and the value it had before, or its absence, is put back after it, also when the step raises. Without a
-    double the variable is never touched."""
+    round's arena counts go to ``subchecks`` (``arena:<round>``). The arena is given its labeller explicitly
+    (``run_reference(translator, round_copy, labeller=...)``; G8, the stage 2b notes item 2): ``labeller`` when the caller
+    resolved it, else :func:`reference_labeller` of ``choice`` (under a TEST DOUBLE the arena's faithful fake, as the service
+    under the double; otherwise the labeller ``--labeller`` names, the unconfigured default when absent), resolved once for
+    every round. Nothing in ``os.environ`` is read or changed, before, during or after the step, also when it raises."""
     ref_by_item: dict = {}
     ref_mutations: list = []
     ref_decisions: dict = {}
-    previous = os.environ.get(ARENA_LABELLER_ENV)
-    if test_double:
-        os.environ[ARENA_LABELLER_ENV] = "faithful"
-    try:
-        for r in rounds:
-            rr = reference_mod.run_reference(translator, reference_copy / r.name)
-            ref_by_item.update({f"{r.name}/{k}": v for k, v in rr["projections"].items()})
-            ref_decisions.update({f"{r.name}/{k}": v for k, v in rr["decisions"].items()})
-            ref_mutations += rr["mutations"]
-            subchecks[f"arena:{r.name}"] = {"functional": rr["functional"], "qualified": rr["qualified"], "genuine": rr["genuine"]}
-    finally:
-        if test_double:
-            if previous is None:
-                os.environ.pop(ARENA_LABELLER_ENV, None)
-            else:
-                os.environ[ARENA_LABELLER_ENV] = previous
+    lab = labeller if labeller is not None else reference_labeller(translator, choice, test_double)
+    for r in rounds:
+        rr = reference_mod.run_reference(translator, reference_copy / r.name, labeller=lab)
+        ref_by_item.update({f"{r.name}/{k}": v for k, v in rr["projections"].items()})
+        ref_decisions.update({f"{r.name}/{k}": v for k, v in rr["decisions"].items()})
+        ref_mutations += rr["mutations"]
+        subchecks[f"arena:{r.name}"] = {"functional": rr["functional"], "qualified": rr["qualified"], "genuine": rr["genuine"]}
     return ref_by_item, ref_mutations, ref_decisions
+
+
+def label_parity(service_kind: Optional[str], service_key_fingerprint: Optional[str], reference_lab: Any) -> dict:
+    """``results.json``'s ``label_parity`` (G8): the labeller kind and recording-key fingerprint of each side (the service's
+    as its hello reported it; the reference step's arena labeller) and whether they agree. A mismatch makes G-EQ-ARENA and
+    G-FAULT NOT RUN (:func:`apply_label_parity`): their comparisons would measure two labellers, not the wiring."""
+    ref_kind = getattr(reference_lab, "name", None)
+    ref_fp = getattr(reference_lab, "key_fingerprint", None) if ref_kind == "recorded" else None
+    svc_fp = service_key_fingerprint if service_kind == "recorded" else None
+    out = {"service": service_kind, "reference": ref_kind, "service_key_fingerprint": svc_fp, "reference_key_fingerprint": ref_fp,
+           "match": service_kind is not None and service_kind == ref_kind and svc_fp == ref_fp}
+    if not out["match"]:
+        out["reason"] = (f"the service labels with {service_kind or 'no reported labeller'} (key {svc_fp or 'none'}) and the reference step with "
+                         f"{ref_kind or 'none'} (key {ref_fp or 'none'}): the two sides do not use one labeller")
+    return out
+
+
+def apply_label_parity(gate_results: list, parity: Optional[dict], gates: Any) -> list:
+    """G-EQ-ARENA and G-FAULT NOT RUN, with the parity's reason, when the two sides do not use one labeller (G8); every other
+    gate as computed."""
+    if not parity or parity.get("match"):
+        return gate_results
+    why = f"label parity failed: {parity.get('reason')}"
+    return [gates.not_run(g["gate"], why) if g["gate"] in ("G-EQ-ARENA", "G-FAULT") else g for g in gate_results]
+
+
+def recorded_labels_report(labels_copy: Path) -> dict:
+    """``results.json``'s ``label_recordings`` (I16; ruling R-1.2): ``recorded_under`` (``{"<label version> <label digest>":
+    recordings}``, the package each recording was made under) and ``served_under`` (the package they are re-validated under
+    now)."""
+    from epinoic_logic.integration.label import load_recordings, recorded_under, served_under
+    recordings, _model = load_recordings(labels_copy)
+    return {"recorded_under": recorded_under(recordings), "served_under": served_under()}
 
 
 def with_test_double(gate_results: list, module: str, subchecks: dict, gates: Any) -> list:
@@ -364,8 +452,23 @@ def run(args) -> int:
     (work / "faults.json").write_text(json.dumps([c for c in cases if c["case"] in set(fault_round["written"])], ensure_ascii=False), encoding="utf-8")
     results["subchecks"]["fault_cases"] = {"built": len(cases), "indexed": len(fault_round["written"]), "skipped": fault_round["skipped"]}
 
+    # The meaning label (G8): one labeller for both sides, chosen on the command line and resolved once; recorded labels are
+    # served from a copy of --labels-dir in the run's own work area (the directory given is never written to).
+    try:
+        choice = label_choice(args, work)
+        reference_lab = reference_labeller(translator, choice, test_double)
+        if choice.kind == "recorded" and not test_double:
+            results["label_recordings"] = recorded_labels_report(choice.labels_dir)
+    except ValueError as exc:
+        print(f"run_sim.py: {exc}", file=sys.stderr)
+        return 2
+    print(_arena_labels(translator).labeller_line(reference_lab), flush=True)
+    results["labeller"] = {"kind": reference_lab.name, "source": reference_lab.source}
+
     # 1. The service: preflight, then serve on loopback.
-    env = service_env(translator, service_copy, work / "evidence", test_port=test_double, test_path=args.test_pythonpath)
+    env = service_env(translator, service_copy, work / "evidence", test_port=test_double, test_path=args.test_pythonpath,
+                      label_setting=f"recorded:{choice.labels_dir}" if choice.kind == "recorded" else None,
+                      label_key_hex=choice.key.hex() if choice.kind == "recorded" and choice.key else None)
     ready, line = preflight(translator, env)
     results["service"] = {"preflight": line}
     proc = None
@@ -424,7 +527,8 @@ def run(args) -> int:
         # 4. The reference harnesses on another copy of exactly the same items (under a test double with the arena's
         # faithful fake, for this step only: reference_step).
         reference_mod = _module("reference")
-        ref_by_item, ref_mutations, ref_decisions = reference_step(reference_mod, translator, rounds, reference_copy, results["subchecks"], test_double)
+        ref_by_item, ref_mutations, ref_decisions = reference_step(reference_mod, translator, rounds, reference_copy, results["subchecks"], test_double,
+                                                                   choice, labeller=reference_lab)
         contained = reference_mod.contained_available(translator)
         if contained is None:
             results["not_run"]["contained"] = "overseer/scripts/run_contained.py is not on this tree"
@@ -457,6 +561,14 @@ def run(args) -> int:
             gates.g_tamper(material["tamper"]) if website is not None else gates.not_run("G-TAMPER", f"the website path was not run: {web_reason}"),
             gates.g_ovs(None) if contained is None else gates.not_run("G-OVS", PROBES_NOT_CONNECTED),
         ]
+        # G8: both sides must label with one labeller, or the arena comparisons measure two labellers, not the wiring.
+        service_label = (results.get("service") or {}).get("selfcert_label")
+        service_kind = service_label.get("labeller") if isinstance(service_label, dict) else None
+        from epinoic_logic.selfcert_label.canaries import key_fingerprint
+        results["label_parity"] = label_parity(service_kind, key_fingerprint(choice.key) if choice.kind == "recorded" and choice.key and not test_double
+                                               else None, reference_lab)
+        if any_path:
+            gate_results = apply_label_parity(gate_results, results["label_parity"], gates)
         if test_double:
             gate_results = with_test_double(gate_results, test_double, results["subchecks"], gates)
         results["gates"] = gate_results
@@ -472,6 +584,10 @@ def run(args) -> int:
                 proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 proc.kill()
+    measured, why = label_measurement(reference_lab, choice, test_double, results.get("label_recordings"))
+    results["label_measurement"] = measured
+    if not measured:
+        results["label_not_measurement"] = why
     lines = gates.summary_lines(results["gates"])
     lines += label_lines(results)
     lines += copy_lines(results)
@@ -504,7 +620,80 @@ def label_lines(results: dict) -> list[str]:
         line += " (no label is recorded: every answer the reader passes is withheld, KIT-DL-014; not a label measurement)"
     if lab.get("labeller") == "faithful":
         line += " (the reader-backed test fake: not a label measurement)"
-    return ["", line]
+    out = ["", line]
+    if "not a label measurement" not in line and results.get("label_measurement") is not True:
+        # as the arena says it (the review of 73fee733, item 2): a run is a label measurement only when recorded labels were
+        # actually served with a key (:func:`label_measurement`)
+        out.append(f"Meaning label: not a label measurement ({results.get('label_not_measurement') or NOTHING_SERVED})")
+    rec = results.get("label_recordings")
+    if isinstance(rec, dict):
+        out.append(recordings_line(rec))
+    parity = results.get("label_parity")
+    if isinstance(parity, dict):
+        out.append(f"Label parity: service {parity.get('service') or 'none'} (key {parity.get('service_key_fingerprint') or 'none'}), "
+                   f"reference {parity.get('reference') or 'none'} (key {parity.get('reference_key_fingerprint') or 'none'})"
+                   + ("" if parity.get("match") else ": MISMATCH, G-EQ-ARENA and G-FAULT not run"))
+    return out
+
+
+#: Why a run whose results name no measurement is not one (the arena's wording).
+NOTHING_SERVED = "no recorded label was served"
+
+
+def label_measurement(reference_lab: Any, choice: Any, test_double: Optional[str], recordings: Optional[dict]) -> tuple[bool, Optional[str]]:
+    """``(label_measurement, why not)`` of a run (the review of 73fee733, item 2; I16): true only under ``--labeller recorded``,
+    with no test double, a recording key, recordings present and at least one stored reply served (the reference step's
+    recorded labeller counts what it served; the service serves the same copy with the same key)."""
+    kind = getattr(choice, "kind", None)
+    if test_double:
+        return False, "the overseer port is a test double: the faithful fake labels both sides"
+    if kind != "recorded":
+        return False, f"labeller {kind or 'unconfigured'}: no recorded label is served"
+    if not getattr(choice, "key", None):
+        return False, "no recording key was given"
+    if not (recordings or {}).get("recorded_under"):
+        return False, "the labels directory holds no recording"
+    served = getattr(reference_lab, "served", 0)
+    if not isinstance(served, int) or served <= 0:
+        return False, NOTHING_SERVED
+    return True, None
+
+
+def recordings_line(rec: dict) -> str:
+    """The summary's line on the recorded labels' provenance (I16): ``Recorded labels: recorded under <version> <first 12
+    hex> (<n> files)[; ...]; served under <version> <first 12 hex>``."""
+    def short(pair: str) -> str:
+        version, _sp, digest = str(pair).partition(" ")
+        return f"{version} {digest[:12]}" if digest else version
+    under = "; ".join(f"recorded under {short(k)} ({n} files)" for k, n in sorted((rec.get("recorded_under") or {}).items()))
+    return f"Recorded labels: {under or 'none recorded'}; served under {short(rec.get('served_under') or '')}"
+
+
+def label_choice(args: Any, work: Path) -> LabelChoice:
+    """The simulation's labeller from the command line (G8): ``--labeller`` (default ``unconfigured``); with ``recorded``, a copy
+    of ``--labels-dir`` in ``work`` and the key of ``--label-key-file`` (default: the public offline recording key). Raises
+    ``ValueError`` (exit 2) on recorded labels with no directory, on a directory or key option without ``recorded``, and on a
+    key file that is not one line of at least 32 bytes of hexadecimal digits."""
+    kind = getattr(args, "labeller", None)
+    source = "argument" if kind else "default"
+    kind = kind or "unconfigured"
+    if kind not in SIM_LABELLERS:
+        raise ValueError(f"no simulation labeller {kind!r}: one of {', '.join(SIM_LABELLERS)}")
+    labels_dir, key_file = getattr(args, "labels_dir", None), getattr(args, "label_key_file", None)
+    if kind != "recorded":
+        if labels_dir or key_file:
+            raise ValueError("--labels-dir and --label-key-file serve recorded labels only (--labeller recorded)")
+        return LabelChoice(kind, source)
+    if not labels_dir or not Path(labels_dir).is_dir():
+        raise ValueError("--labeller recorded needs --labels-dir, a directory of label files")
+    if key_file:
+        key = _arena_labels(Path(args.translator).resolve()).read_key_file(key_file)
+    else:
+        from epinoic_logic.integration.label import RECORDING_KEY
+        key = RECORDING_KEY
+    copy = work / "labels"
+    shutil.copytree(Path(labels_dir), copy)
+    return LabelChoice("recorded", source, copy, key)
 
 
 def main(argv=None) -> int:
@@ -519,6 +708,11 @@ def main(argv=None) -> int:
     ap.add_argument("--test-overseer-port", default=None, help="TEST ONLY: a test double of the overseer port; every gate is then NOT RUN")
     ap.add_argument("--test-pythonpath", default=None, help="TEST ONLY: where the test double is importable from")
     ap.add_argument("--record-wiring", default=None, help="with the test double: write the wiring record (integration/sim/TESTED.json)")
+    ap.add_argument("--labeller", choices=SIM_LABELLERS, default=None,
+                    help="the meaning labeller of both sides (default unconfigured; a run under the test double uses the faithful fake)")
+    ap.add_argument("--labels-dir", default=None, help="with --labeller recorded: the label files to serve (copied first, never written)")
+    ap.add_argument("--label-key-file", default=None,
+                    help="with --labeller recorded: the recording key's hexadecimal digits on one line (default: the public offline recording key)")
     return run(ap.parse_args(argv))
 
 

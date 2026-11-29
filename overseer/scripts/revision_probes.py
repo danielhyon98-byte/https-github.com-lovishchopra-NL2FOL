@@ -36,6 +36,7 @@ from typing import Any, Optional
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ovs_harness as H  # noqa: E402
+import ovs_labels  # noqa: E402
 
 SHADOW_CODES = ("OVS-RCPT-004", "OVS-RCPT-005", "OVS-RCPT-008")
 #: The per-answer checks of the gate ``revision_requests_bind`` (the shadow's has a gate of its own).
@@ -85,7 +86,7 @@ def run_recorded_round(name: str, src: Path, out: Path) -> dict:
     hub = None
     try:
         items = RA.load_items(copy / "specialists")
-        hub, entries = RA._feedback_replay(items, RA.load_recorded_relays(copy, items), auditor=aud)
+        hub, entries = RA._feedback_replay(items, RA.load_recorded_relays(copy, items), auditor=aud, **H.arena_labeller_kwargs())
         groups: dict[str, list[dict]] = {}
         for task_id, entry in entries.items():
             issue = entry.get("issue")
@@ -126,7 +127,7 @@ def _physics_hub():
     from epinoic_logic.api.integrity import WorkPlan
     RA = H.arena()
     aud = H.new_auditor(H.keyring_for("arena"))
-    hub = RouterHub(signing_key=RA.KEY, key_id="hub", config=RA.CFG, auditor=aud)
+    hub = RouterHub(signing_key=RA.KEY, key_id="hub", config=RA.CFG, auditor=aud, selfcert_labeller=H.labeller())
     plan = WorkPlan(plan_id="plan-ph-ctl", request_id="req-ph-ctl", task_id="ph-ctl", subject="Physics", task_type="short_answer",
                     selected_agent_ids=["physics-specialist"])
     hub.open_task(plan)
@@ -223,15 +224,32 @@ def summary_md(doc: dict) -> str:
     return "\n".join(L) + "\n"
 
 
-if __name__ == "__main__":
+def main(argv: Optional[list] = None) -> int:
     import argparse
     ap = argparse.ArgumentParser(description="Specialist feedback and revision probes (contained run stage)")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--rounds", type=Path, help="the directory holding the recorded rounds (copied, never written)")
     ap.add_argument("--round", action="append", default=[])
-    args = ap.parse_args()
-    found = H.round_dirs(args.rounds, args.round) if args.rounds else []
-    doc = run(H.check_output_dir(args.out, inputs=[args.rounds] if args.rounds else []), found)
+    ovs_labels.add_arguments(ap)
+    args = ap.parse_args(argv)
+    try:
+        resolved = ovs_labels.from_args(args)
+    except ovs_labels.LabelOptionError as exc:
+        print(json.dumps({"refused": str(exc)}))
+        return 2
+    with H.run_labeller(resolved):  # prints "labeller <kind> (<source>)" (I13); every hub of the probes gets it
+        try:
+            found = H.round_dirs(args.rounds, args.round) if args.rounds else []
+            out = H.check_output_dir(args.out, inputs=[args.rounds] if args.rounds else [])
+        except H.HarnessError as exc:
+            print(json.dumps({"refused": str(exc)}))
+            return 2
+        doc = run(out, found)
     H.write_json(args.out / "revisions.json", doc)
     (args.out / "revisions.md").write_text(summary_md(doc), encoding="utf-8")
     print(json.dumps(doc["gates"], indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

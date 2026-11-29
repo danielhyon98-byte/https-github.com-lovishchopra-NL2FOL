@@ -8,11 +8,16 @@ One call uses one fresh hub from the overseer port (``new_hub``: a ``RouterHub``
 3. open the task and dispatch the student's message to each agent; the clearance of each dispatch receipt is checked
    before acting (a REJECTED dispatch is an integrity failure);
 4. prefetch translations (live providers only; :class:`~epinoic_logic.integration.verifier.PrefetchingProvider`); and, for
-   each answer, the meaning label (meaning-check design 2.5.1 item 1): ``selfcert.read`` runs on the raw answer with the
-   context of the router's request; if the reader does not refuse, the label is submitted (``labeller.submit``) against the
-   same request the hub's channel labels it with, so the hub's later submission of the same answer joins this call (one
-   call, shared through the label package's in-flight table) and the label runs beside the translation prefetch. A failure
-   here costs only the head start: the hub labels the answer itself, and its receipt carries the label's findings;
+   each answer, the meaning label (meaning-check design 2.5.1 item 1): the text labelled is the text the hub's channel will
+   label when the answer arrives (:func:`step4_label_text`: ``RouterHub.answer_label_text`` with the arguments of step 5's
+   ``receive``; stage 2b, ruling R-2.b(i), interface I19: the answer's response and each of its report's own texts that
+   travel in the delivered payload, read as the hub reads them), or nothing when the hub would refuse the answer before
+   labelling it; ``selfcert.read`` runs on that text with the context of the router's request; if the reader does not refuse,
+   the label is submitted (``labeller.submit``) against the same request the hub's channel labels it with, so the hub's later
+   submission of the same answer renders a byte-identical request and joins this call (one call, shared through the label
+   package's in-flight table; decision L3: at most two label calls per answer per turn) and the label runs beside the
+   translation prefetch. A failure here costs only the head start: the hub labels the answer itself, and its receipt carries
+   the label's findings;
 5. receive each answer as raw text (the branch parser extracts the claims; the STEM front end runs with
    ``min(STEM_CHECK_BUDGET_S, budget left)``); the clearance of each response receipt is checked before acting;
 6. (combined mode only) the combinator port's synthesis, relayed through the hub: not offered until a combinator is
@@ -76,7 +81,7 @@ from .router_port import PLAN_TIMEOUT_S, RouterAttachment, route
 from .routing_features import OutputRecord, build_routing_request
 from .verifier import BudgetedVerifier, FixtureCorpus, VerifierLog
 
-__all__ = ["CheckerConfig", "TurnChecker", "receipt_sha256", "report_id_for", "hub_agent_id"]
+__all__ = ["CheckerConfig", "TurnChecker", "receipt_sha256", "report_id_for", "hub_agent_id", "turn_plan", "step4_label_text"]
 
 _NOT_REVIEWED: Mapping[str, Any] = {"queued": False, "plan_origin": None, "plan_refusal": None, "router": None}
 
@@ -97,6 +102,31 @@ def hub_agent_id(agent_id: str) -> str:
     ``history@a`` -> ``history-specialist@a``."""
     slug, sep, suffix = agent_id.partition("@")
     return f"{slug}-specialist{sep}{suffix}"
+
+
+def turn_plan(req: Any, deadline_wall: str) -> Any:
+    """Step 2's sealed ``WorkPlan`` of a validated request (subject from the request, the answers' hub agent ids, the agent
+    subjects of a combined call from the subject map, ``deadline_at``). The meaning label reads the plan's task type and
+    subject through the request the hub's dispatch returns, so a tool that renders the service's label requests
+    (``integration/sim/list_service_labels.py``) builds its plan here too."""
+    from ..integrity.contracts import WorkPlan, seal_plan
+    from .compat import SUBJECT_MAP
+    subjects = {e["slug"]: e["subject"] for e in SUBJECT_MAP["entries"]}
+    agent_subjects = {hub_agent_id(a.agent_id): subjects[a.agent_id] for a in req.answers} if req.mode == "combined" else {}
+    plan = WorkPlan(plan_id=f"plan-{req.ids.request_id}"[:128], request_id=req.ids.request_id, task_id=req.ids.task_id,
+                    subject=req.task.subject, course_level=req.task.course_level, task_type=req.task.task_type,
+                    selected_agent_ids=[hub_agent_id(a.agent_id) for a in req.answers], agent_subjects=agent_subjects,
+                    deadline_at=deadline_wall)
+    return seal_plan(plan)
+
+
+def step4_label_text(hub: Any, task_id: str, request_message_id: str, answer: str, agent_id: str) -> Optional[str]:
+    """The text step 4 labels for one answer (stage 2b, ruling R-2.b(i), interface I19): the text the task's channel labels when
+    step 5 receives ``answer`` with the same arguments (``RouterHub.answer_label_text(task_id, request_message_id, answer,
+    agent_id=hub_agent_id(agent_id), report_id=report_id_for(task_id, agent_id))``; the service gives the hub no agent
+    version), or ``None`` where the hub would refuse the answer before labelling it (then step 4 submits nothing). It journals
+    nothing and changes no state."""
+    return hub.answer_label_text(task_id, request_message_id, answer, agent_id=hub_agent_id(agent_id), report_id=report_id_for(task_id, agent_id))
 
 
 @dataclass(frozen=True)
@@ -193,15 +223,7 @@ class TurnChecker:
                                 task_aware=True, log=log).with_task()
 
     def _plan(self, req: TurnCheckRequest, deadline_wall: str) -> Any:
-        from ..integrity.contracts import WorkPlan, seal_plan
-        from .compat import SUBJECT_MAP
-        subjects = {e["slug"]: e["subject"] for e in SUBJECT_MAP["entries"]}
-        agent_subjects = {hub_agent_id(a.agent_id): subjects[a.agent_id] for a in req.answers} if req.mode == "combined" else {}
-        plan = WorkPlan(plan_id=f"plan-{req.ids.request_id}"[:128], request_id=req.ids.request_id, task_id=req.ids.task_id,
-                        subject=req.task.subject, course_level=req.task.course_level, task_type=req.task.task_type,
-                        selected_agent_ids=[hub_agent_id(a.agent_id) for a in req.answers], agent_subjects=agent_subjects,
-                        deadline_at=deadline_wall)
-        return seal_plan(plan)
+        return turn_plan(req, deadline_wall)
 
     def _clear(self, hub: Any, task_id: str, receipt: Any, evidence: dict) -> Any:
         raw = self.port.clearance(hub, task_id, receipt.message_id, receipt, wait_ms=MAX_PENDING_WAIT_MS)
@@ -235,7 +257,9 @@ class TurnChecker:
             # without one, the hub and step 4 each ask the default at use time
             hub.selfcert_labeller = self.labeller
         channel = hub.open_task(plan)
-        supplied = [SuppliedText(document_id=t.document_id, title=t.title, text=t.text) for t in req.task.supplied_texts]
+        # every member of the contract's supplied text, the author included (contract 0.11): the hub's request, and with it the
+        # meaning label's rendered request, is the one the hub path builds for the same task (ruling R-20 item 3)
+        supplied = [SuppliedText(document_id=t.document_id, title=t.title, author=t.author, text=t.text) for t in req.task.supplied_texts]
 
         # 3. Dispatch, with a clearance before acting on each dispatch receipt.
         dispatched: list[tuple[Any, Any, Any]] = []
@@ -252,8 +276,9 @@ class TurnChecker:
             dispatched.append((a, msg, task_request))
 
         # 4. The meaning label of each answer the reader passes, submitted now so it runs beside the translation prefetch;
-        # the hub's own submission of the same answer joins it. The handles are kept until the call ends.
-        label_handles = [self._label_submit(a.answer, task_request, deadline) for a, _msg, task_request in dispatched]
+        # the text is the one the hub will label when step 5 receives the answer (I19), so the hub's own submission of the same
+        # answer joins it. The handles are kept until the call ends.
+        label_handles = [self._label_submit(hub, task_id, msg, a, task_request, deadline) for a, msg, task_request in dispatched]
         evidence["label"] = {"submitted": sum(1 for h in label_handles if h is not None), "answers": len(dispatched)}
 
         # 5. Receive each answer as raw text; the STEM checks get what is left of the budget (at most the module budget).
@@ -320,14 +345,18 @@ class TurnChecker:
 
     # ------------------------------------------------------------------------------------------------- the meaning label
 
-    def _label_submit(self, text: str, request: Any, deadline: float) -> Any:
-        """Step 4 for one answer (module docstring): the label's handle, or ``None`` when the reader refuses the answer
-        (the hub then journals the ``skipped`` record) or anything here fails (the hub then labels the answer itself; a
-        failure here never withholds or releases anything by itself). A labeller that waits on a provider is given what is
-        left of the call's budget, on its own clock; one that computes locally has no wait to bound."""
+    def _label_submit(self, hub: Any, task_id: str, msg: Any, a: Any, request: Any, deadline: float) -> Any:
+        """Step 4 for one answer (module docstring): the label's handle, or ``None`` when the hub would refuse the answer before
+        labelling it (:func:`step4_label_text` gives ``None``), when the reader refuses the text (the hub then journals the
+        ``skipped`` record) or when anything here fails (the hub then labels the answer itself; a failure here never withholds
+        or releases anything by itself). A labeller that waits on a provider is given what is left of the call's budget, on its
+        own clock; one that computes locally has no wait to bound."""
         try:
             from .. import selfcert
             from ..selfcert_label import labellers
+            text = step4_label_text(hub, task_id, msg.message_id, a.answer, a.agent_id)
+            if not isinstance(text, str):
+                return None
             lab = self.labeller if self.labeller is not None else labellers.default_labeller()  # at use time (interface (a))
             try:
                 ctx = selfcert.context_for(request, writer="specialist")

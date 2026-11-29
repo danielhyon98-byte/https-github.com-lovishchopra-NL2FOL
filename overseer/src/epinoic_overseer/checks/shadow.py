@@ -17,8 +17,11 @@ journaled transfers are re-issued in sequence order:
 * the journaled reports, forwards and syntheses, with message ids mapped to the shadow's.
 
 Per sequence number the status, the MULTISET of ``(code, severity, claim_ids, report_ids)`` finding tuples (two
-INT-REQ-004 naming nothing count twice), the coverage records, the constraint results and the outcomes' display statuses
-are compared (review round 3).
+INT-REQ-004 naming nothing count twice), the coverage records, the constraint results, the outcomes' display statuses
+(review round 3) and the meaning label's reading of the receipt (its state and unavailable kinds; stage 2b) are compared.
+The meaning label is served from the journal (stage 2b, ruling R-2.c, decision L3): the shadow channel's labeller is a
+``label_gate.JournalLabeller`` over the audited channel's journaled records, re-validating them with the labeller the label check
+uses, so the replay asks no label of anyone (an explicit non-journal labeller given to the auditor replays as given).
 Excluded: time-dependent codes (INT-HANDOFF-005, 016, 017) and the codes a journal cannot reproduce because their
 cause never reaches a receipt (INT-STALE-011, a stale translation the channel dropped; INT-REQ-006 and INT-SYNTH-013,
 hooks that raised). When the channel had a synthesis-formalization hook, synthesis transfers are not comparable (the
@@ -75,6 +78,7 @@ from epinoic_logic.api.translate import SpecialistReport, SuppliedText, Translat
 from epinoic_logic.api.translate import compose_outcome
 from ..keys import RUN_KEY_ID
 from ..faithful import faithful
+from ..label_gate import JournalLabeller, receipt_label
 from ..view import Transfer
 from . import CheckContext
 
@@ -356,13 +360,43 @@ def _budget_cuts(ctx: CheckContext, t: Transfer, prev: Optional[Transfer], rc, o
 
 
 def _structured(rc) -> dict[str, list]:
-    """The receipt's structured results the shadow compares besides its findings: coverage records, constraint results
-    and the outcomes' display statuses."""
+    """The receipt's structured results the shadow compares besides its findings: coverage records, constraint results,
+    the outcomes' display statuses and the meaning label's reading of the receipt (its state and, for an unavailable label,
+    its kinds: stage 2b, a label served otherwise than journaled, ``timeout`` replayed as ``not-recorded``, is a difference
+    although both are INT-SELF-002)."""
+    state, kinds = receipt_label(rc)
     return {
         "coverage": sorted((c.item_id, c.addressed, tuple(sorted(c.addressed_by_claim_ids))) for c in rc.coverage),
         "constraint_results": sorted((c.constraint_id, c.satisfied, c.method, c.formal_status) for c in rc.constraint_results),
         "outcome display statuses": sorted((o.report_id, o.claim_id, getattr(o.display_status, "value", o.display_status)) for o in rc.outcomes),
+        "meaning label": [state or "", *sorted(kinds)],
     }
+
+
+def _shadow_labeller(ctx: CheckContext, view: Any) -> Any:
+    """The shadow channel's labeller (stage 2b, ruling R-2.c; interface I16): a :class:`JournalLabeller` over the audited channel's
+    journaled label records. A JournalLabeller given to the auditor (an offline audit) is rebuilt over this channel's journal with
+    its own configuration (its labeller, or its key and model digest); any other labeller given to the auditor explicitly is the
+    operator's choice for the replay and labels as given (a ``RecordedLabeller`` re-serves recordings: what a journal holds that no
+    recording does, an unavailable record, is then a difference); otherwise the journal labeller re-validates with the labeller
+    captured when the channel attached, else the live channel's, else the translator's default at use time. The live labeller is
+    never asked a label by the shadow."""
+    events = [t.event for t in view.transfers]
+    given = ctx.labeller
+    if isinstance(given, JournalLabeller):
+        jl = given.over(events)
+    elif given is not None:
+        return given
+    else:
+        lab = ctx.captured_labeller
+        if lab is None:
+            try:
+                lab = getattr(ctx.live, "selfcert_labeller", None) if ctx.live is not None else None
+            except Exception:  # noqa: BLE001 - the default decides
+                lab = None
+        jl = JournalLabeller(events, labeller=lab)
+    ctx.shadow_labeller = jl  # type: ignore[attr-defined]
+    return jl
 
 
 def _undecided(items, allowed=None) -> bool:
@@ -453,17 +487,13 @@ def run_shadow(ctx: CheckContext) -> str:
                 return produced
         return bare
 
-    # The meaning label is replayed with the live channel's labeller (the hub's configured ``selfcert_labeller``), as the label
-    # check OVS-FID-010 re-validates with it; only a channel that was given none labels with the translator's default, looked up
-    # by the channel at use time. Replaying with the process default instead made a configured hub's clean answers differ from
-    # their receipts (INT-SELF-002 not-configured) and fail the task audit (check round of stage 2a).
-    live_labeller = None
-    try:
-        live_labeller = getattr(ctx.live, "selfcert_labeller", None) if ctx.live is not None else None
-    except Exception:  # noqa: BLE001 - the channel's default decides
-        live_labeller = None
+    # The meaning label is replayed from the journal (stage 2b, ruling R-2.c, decision L3: the shadow makes no label call): the shadow
+    # channel's labeller is a JournalLabeller over the audited channel's journaled records, re-validating each with the labeller the
+    # label check OVS-FID-010 uses (the live channel's or the one captured when it attached; offline, the key and model digest of the
+    # JournalLabeller its caller gave the auditor), so it finds what a live replay found without asking the label again.
+    shadow_labeller = _shadow_labeller(ctx, view)
     shadow = TranslatorChannel(plan, signing_key=runs_key, key_id=RUN_KEY_ID, verify_claim_fn=serve, config=cfg, registry=registry,
-                               selfcert_labeller=live_labeller)
+                               selfcert_labeller=shadow_labeller)
     hook = bool(info.get("formalize_synthesis_hook"))
     if hook:
         ctx.note("shadow replay: synthesis transfers not comparable (the channel had a synthesis-formalization hook)")
@@ -499,7 +529,10 @@ def run_shadow(ctx: CheckContext) -> str:
                 elif t.kind in ("response", "response_text"):
                     report = faithful(SpecialistReport, t.payload)
                     sender = call.get("sender_agent_id") if t.kind == "response" else call.get("agent_id")
-                    msg, rc = shadow.respond(m(call.get("request_message_id") or t.in_reply_to), report, sender_agent_id=sender)
+                    # a parsed raw text is replayed as the hub's parse of that prose: its label reads the prose form, as the
+                    # audited channel's did (a report's claims are read beside its response only when the specialist wrote them)
+                    prose = {"prose": report.original_response} if t.kind == "response_text" else {}
+                    msg, rc = shadow.respond(m(call.get("request_message_id") or t.in_reply_to), report, sender_agent_id=sender, **prose)
                 elif t.kind in ("relay_forward", "relay_report", "relay_synthesis"):
                     obj: Any = faithful(Synthesis, t.payload) if t.kind == "relay_synthesis" else faithful(SpecialistReport, t.payload)
                     msg, rc = shadow.relay(call.get("from_agent_id"), AgentRole(call.get("from_role")), call.get("to_agent_id"), AgentRole(call.get("to_role")), obj,

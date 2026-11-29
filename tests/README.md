@@ -45,6 +45,22 @@ model.
 Testing has three layers. A change is committed only when the first layer is green and the
 harness rates of the second layer have not dropped.
 
+### The suite's session set-up for the meaning label (`tests/conftest.py`)
+
+- **The faithful fake is the suite's labeller.** `pytest_configure` installs the faithful fake (`ReaderBackedLabeller`,
+  which names exactly what the rule reader names) as the default labeller before any fixture runs, and sets
+  `EPINOIC_ARENA_LABELLER=faithful` for the arena; `pytest_unconfigure` puts both back. Every delivery decision of the suite is
+  therefore the reader's, and no test result is a label measurement. The label package's shared calls (its in-flight table and
+  cache of successes) are emptied before each test.
+- **`real_labeller`.** A test with this marker runs with the production default (the unconfigured labeller, which withholds
+  every answer the reader passes as `not-configured`) and without `EPINOIC_ARENA_LABELLER`.
+- **`t24_expected_violation`.** A test that builds a record violating T24 on purpose carries this marker and asserts itself
+  that `selfcert_label.check_t24` detects the violation.
+- **The T24 session hook.** Every transmission receipt, delivery receipt, delivered answer and channel event made while a test
+  is set up, run or torn down is checked with `selfcert_label.check_t24` when that phase ends; a violation fails the test that
+  produced it. The run's summary ends with one line, `T24 (selfcert_label.check_t24): checked ...`, giving the count of each
+  kind of record checked.
+
 1. **Automated suite.** 1,079 tests: 1,067 run by default, plus 12 stress-marked tests.
    Run them from the repository root:
 

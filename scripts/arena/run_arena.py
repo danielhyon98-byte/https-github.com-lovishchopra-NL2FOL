@@ -943,7 +943,7 @@ def relay_from_peer(ch, items: list[dict], item: dict, delivered: dict, file_nam
                findings=[finding_dict(f) for f in rr.findings], subject_findings=[finding_dict(sf) for sf in rr.structural_findings],
                document_source="recorded relay payload" if document_text is not None else "forwarded report",
                document_matches_forward=document_text is None or document_text == peer_report.original_response)
-    rec["selfcert_label"] = AL.label_member(ch, rr.message_id, rec["findings"])
+    rec.update(AL.label_fields(ch, rr.message_id, rec["findings"]))
     if relayed is None:
         return rec, None, None
     text = SuppliedText(document_id=f"peer:{peer}", title=f"{peer_item['agent_id']} report {peer_report.report_id} relayed through the hub", author=peer_item["agent_id"],
@@ -1612,7 +1612,7 @@ def synthesis_record(ch, items: list[dict], item: dict, group: str, syntheses: d
                    status=rr.status.value, branch=rr.branch, delivered=relayed is not None,
                    codes=sorted({f["code"] for f in findings} | {sf["code"] for sf in subject}), findings=findings, subject_findings=subject,
                    formal_result_ids=list(rr.formal_result_ids), latency_ms=(time.perf_counter() - t0) * 1000.0, summary=rr.summary[:400])
-        rec["selfcert_label"] = AL.label_member(ch, rr.message_id, findings)
+        rec.update(AL.label_fields(ch, rr.message_id, findings))
         if reasons:
             rec["failure_reasons"] = reasons
     except Exception as exc:  # a crash is a translator bug
@@ -2831,7 +2831,7 @@ def delivery_record(item: dict, decision, keyring, *, genuine: dict | None, rc, 
 
 
 def delivery_pass(items: list[dict], make_verify_fn, recorded_relays: dict, records: list[dict], *, overseer: dict | None = None,
-                  unreadable: list[dict] | tuple = (), labeller=None) -> dict:
+                  unreadable: list[dict] | tuple = (), labeller=None, round_dir: Path | None = None, label_key=None) -> dict:
     """The delivery policy (``epinoic_overseer.delivery_policy``, ``docs/DELIVERY.md``) applied to every genuine
     answer of the round, on a hub of its own carrying a transfer auditor: each group's genuine traffic is replayed in the
     genuine pass's order (requests, peer relays, answers with the same fixtures) and, for each answer, a delivery session
@@ -2853,9 +2853,9 @@ def delivery_pass(items: list[dict], make_verify_fn, recorded_relays: dict, reco
     refused files), are withheld with the reason (``withheld_why``: ``not_answered`` or ``answer_unreadable``): there is
     nothing to deliver.
 
-    ``labeller`` (the meaning label, resolved at this call by ``arena_labels.resolve``; run_round passes its own): every
-    channel of the pass's hub labels with it, and it is the default labeller while the pass runs, so the delivery policy reads
-    the same label."""
+    ``labeller`` (the meaning label, resolved at this call by ``arena_labels.resolve`` with the round ``round_dir`` and its
+    labels, under the recording key ``label_key``; run_round passes its own): every channel of the pass's hub labels with it, and
+    it is the default labeller while the pass runs, so the delivery policy reads the same label."""
     if not overseer_installed():
         return {"skipped": OVERSEER_NOT_INSTALLED, "tasks": [], "by_mode": {}, "errors": []}
     # the overseer is imported here, in the delivery pass, and handed to the pass's body (the harness attaches the overseer only
@@ -2864,7 +2864,7 @@ def delivery_pass(items: list[dict], make_verify_fn, recorded_relays: dict, reco
     from epinoic_overseer.delivery_policy import DELIVERY_POLICY_VERSION, DeliveryConfig, DeliveryPolicy
     ovs = SimpleNamespace(DELIVERY_POLICY_VERSION=DELIVERY_POLICY_VERSION, DeliveryConfig=DeliveryConfig, DeliveryPolicy=DeliveryPolicy,
                           export_pack=export_pack, load_pack=load_pack)
-    lab = AL.resolve(labeller)
+    lab = AL.resolve(labeller, round_dir, key=label_key)
     with AL.installed(lab):
         return _delivery_pass(items, make_verify_fn, recorded_relays, records, overseer=overseer, unreadable=unreadable, lab=lab, ovs=ovs)
 
@@ -2942,7 +2942,7 @@ def _delivery_pass(items: list[dict], make_verify_fn, recorded_relays: dict, rec
                     delivered[sp.stem] = reply
                 decision = session.decide(request_message_ids=[m.message_id], receipts={rc.message_id: rc})
                 rec = delivery_record(item, decision, auditor.keyring, genuine=genuine.get(sp.name), rc=rc, policy=policy)
-                rec["selfcert_label"] = AL.label_member(ch, rc.message_id, [finding_dict(f) for f in rc.findings])
+                rec.update(AL.label_fields(ch, rc.message_id, [finding_dict(f) for f in rc.findings]))
                 out["tasks"].append(rec)
                 out["by_mode"][decision.mode] = out["by_mode"].get(decision.mode, 0) + 1
             except Exception as exc:  # recorded, never allowed to end the round
@@ -3139,7 +3139,8 @@ def record_revision_budget(round_dir: Path, items: list[dict], revision_rounds: 
     return {"revision_rounds": revision_rounds, "recorded_in": "tasks.json" if recorded else None, "tasks": recorded}
 
 
-def _feedback_replay(items: list[dict], recorded_relays: dict | None = None, *, auditor=None, task_ids=None, labeller=None):
+def _feedback_replay(items: list[dict], recorded_relays: dict | None = None, *, auditor=None, task_ids=None, labeller=None,
+                     round_dir: Path | None = None, label_key=None):
     """Each group's genuine traffic replayed on a hub of its own carrying a transfer auditor (the delivery pass's unless
     ``auditor`` is given), in the genuine pass's order: the requests, the peer relays (the recorded relayed document when
     there is one) and the answers, with no translator fixture (no claim outcome is ever fed back, so the flaws do not
@@ -3147,9 +3148,9 @@ def _feedback_replay(items: list[dict], recorded_relays: dict | None = None, *, 
     ``task_ids`` limits them), the infrastructure's revision request (``RouterHub.request_revision``: the flaws come from
     the answer's receipt and a signed task audit, never from an agent). Returns ``(hub, entries)``: per task id its item,
     hub key, request, answer (None when not delivered), receipt and ``RevisionIssue``, or ``error``. The caller closes
-    the hub. ``labeller`` (the meaning label, resolved at this call by ``arena_labels.resolve``) labels every answer on the
-    hub's channels."""
-    lab = AL.resolve(labeller)
+    the hub. ``labeller`` (the meaning label, resolved at this call by ``arena_labels.resolve`` with the round ``round_dir``
+    and its labels, under the recording key ``label_key``) labels every answer on the hub's channels."""
+    lab = AL.resolve(labeller, round_dir, key=label_key)
     hub = _DeliveryHub(signing_key=KEY, config=CFG, auditor=auditor if auditor is not None else _delivery_auditor(), selfcert_labeller=lab.labeller)
     channels: dict[str, object] = {}
     delivered: dict[str, object] = {}
@@ -3264,7 +3265,7 @@ def _revision_feedback(round_dir: Path, task_ids, *, revision_rounds: int | None
     answers = {it["task_id"] for it in items if not it.get("_pending")}
     wanted = set(task_ids) if task_ids else None
     budget = record_revision_budget(round_dir, items, revision_rounds, wanted or answers) if revision_rounds is not None else None
-    hub, entries = _feedback_replay(items, load_recorded_relays(round_dir, items), task_ids=wanted, labeller=lab)
+    hub, entries = _feedback_replay(items, load_recorded_relays(round_dir, items), task_ids=wanted, labeller=lab, round_dir=round_dir)
     out = {"files": [], "by_reason": {}, "issued": 0, "budget": budget}
     try:
         (round_dir / FEEDBACK_DIR).mkdir(exist_ok=True)
@@ -3344,7 +3345,7 @@ def _revision_pass(round_dir: Path, items: list[dict], recorded_relays: dict, la
     replay_items, budgets = replay_budgets(items, {k: v for k, v in recorded.items() if isinstance(v, dict)})
     out["budgets"] = budgets
     try:
-        hub, entries = _feedback_replay(replay_items, recorded_relays, labeller=lab)
+        hub, entries = _feedback_replay(replay_items, recorded_relays, labeller=lab, round_dir=round_dir)
     except Exception as exc:
         out["errors"].append({"error": f"the revision pass could not start: {type(exc).__name__}: {exc}"})
         return out
@@ -3399,7 +3400,7 @@ def _revision_pass(round_dir: Path, items: list[dict], recorded_relays: dict, la
                        flaws_before=[{k: f[k] for k in ("code", "severity", "flaw_class", "basis")} for f in feedback_document(entry)["flaws"]],
                        issue_ms=entry.get("issue_ms"), specialist={k: rev.get(k) for k in ("elapsed_s", "input_tokens", "output_tokens", "model", "effort",
                                                                                           "kb_version", "bundle_sha256")})
-            rec["selfcert_label"] = AL.label_member(hub.channels.get(key), rc2.message_id, [finding_dict(f) for f in rc2.findings])
+            rec.update(AL.label_fields(hub.channels.get(key), rc2.message_id, [finding_dict(f) for f in rc2.findings]))
             entry.update(revision_receipt=rc2, record=rec)
             groups.setdefault(key, []).append(task_id)
             out["tasks"].append(rec)
@@ -3510,7 +3511,7 @@ def budget_line(budgets: dict[str, dict]) -> str:
 
 
 def run_round(round_dir: Path, *, delivery_overseer: dict | None = None, task_record: bool = True, delivery_baseline: bool = False,
-              without_overseer: bool = False, labeller=None, label_key=None) -> dict:
+              without_overseer: bool = False, labeller=None, label_key=None, labels_dir: Path | None = None, write: bool = True) -> dict:
     """Run one recorded round (module docstring). ``delivery_overseer`` configures the delivery pass's overseer agents
     (``delivery_pass``); the command line passes none unless ``--overseer-provider`` names a provider factory.
     ``delivery_baseline`` (with ``delivery_overseer``; the command line sets it with ``--overseer-provider``) also runs the
@@ -3523,17 +3524,21 @@ def run_round(round_dir: Path, *, delivery_overseer: dict | None = None, task_re
     by request key, with the recording key ``label_key`` or ``EPINOIC_ARENA_LABEL_KEY``), ``faithful`` (the faithful fake: a
     wiring-parity run, not a label measurement), ``unconfigured`` (the production default), a Labeller, or None: then
     ``EPINOIC_ARENA_LABELLER`` is read AT THIS CALL, else ``recorded``. Every hub of the run, the delivery and revision passes'
-    included, labels with it, and it is the default labeller while the round runs. results.json carries the counts
-    (``selfcert_label``) and each record its label (``selfcert_label``: state, kind, places, families; never words);
-    summary.md keeps its lines and adds the label's on lines of their own."""
-    lab = AL.resolve(labeller, round_dir, key=label_key)
+    included, labels with it, and it is the default labeller while the round runs. ``label_key`` may be text or bytes (a key
+    file read with ``arena_labels.read_key_file``); ``labels_dir`` (``--labels-dir``) serves another directory of label files in
+    place of the round's own ``labels/`` (stage 2b, I2), and the summary says so. results.json carries the counts
+    (``selfcert_label``, with the package each recording was made under and the one it was served under) and each record its
+    label (``selfcert_label``: state, kind, places, families; never words); summary.md keeps its lines and adds the label's on
+    lines of their own. ``write`` False writes neither results.json nor summary.md (``list_labels.py --mutations`` replays a round
+    without writing into it)."""
+    lab = AL.resolve(labeller, round_dir, key=label_key, labels_dir=labels_dir)
     with AL.installed(lab):
         return _run_round(round_dir, delivery_overseer=delivery_overseer, task_record=task_record, delivery_baseline=delivery_baseline,
-                          without_overseer=without_overseer, lab=lab)
+                          without_overseer=without_overseer, lab=lab, write=write)
 
 
 def _run_round(round_dir: Path, *, delivery_overseer: dict | None, task_record: bool, delivery_baseline: bool, without_overseer: bool,
-               lab) -> dict:
+               lab, write: bool = True) -> dict:
     spec_dir, tr_dir, syn_dir = round_dir / "specialists", round_dir / "translations", round_dir / "syntheses"
     translations = {p.stem: json.loads(p.read_text()) for p in tr_dir.glob("*.json")} if tr_dir.exists() else {}
     syntheses = load_syntheses(syn_dir)  # the combinator's output as written: a file that is not JSON is relayed as text, never raised on
@@ -3751,7 +3756,7 @@ def _run_round(round_dir: Path, *, delivery_overseer: dict | None, task_record: 
                 rec["subject_findings"] = [keep(finding_dict(sf)) for sf in rc.structural_findings]
                 # the meaning label of this transmission (state, kind, places, families; never words), and the display rule:
                 # a claim INT-SELF-001 names never shows a success status here (T18 for the arena)
-                rec["selfcert_label"] = AL.label_member(channels.get(hub_key, channels[group]), rc.message_id, found)
+                rec.update(AL.label_fields(channels.get(hub_key, channels[group]), rc.message_id, found))
                 outcomes = AL.withhold_labelled_display([outcome_record(o) for o in rc.outcomes], found)
                 stale = [o["claim_id"] for o in outcomes if o["stale_fixture_refused"]]
                 internal = [o for o in rc.outcomes if o.display_status.value == "INTERNAL_ERROR" and not stale_fixture(o)] + [fc for fc in rc.formal_checks if fc.formal_status == "INTERNAL_ERROR"]
@@ -3848,11 +3853,11 @@ def _run_round(round_dir: Path, *, delivery_overseer: dict | None, task_record: 
     # the delivery policy's decision for every genuine answer: a pass of its own, on a hub of its own, after the round's
     # records are complete (it adds no record and moves no transport count)
     unplanned = [b for b in refused_files if not b.get("planned")]
-    deliveries = (delivery_pass(items, make_verify_fn, recorded_relays, records, overseer=delivery_overseer, unreadable=unplanned, labeller=lab) if DELIVERY_PASS else
+    deliveries = (delivery_pass(items, make_verify_fn, recorded_relays, records, overseer=delivery_overseer, unreadable=unplanned, labeller=lab, round_dir=round_dir) if DELIVERY_PASS else
                   {"skipped": "the delivery pass is switched off (DELIVERY_PASS is False: a harness that replaces this module's hub or verifier "
                               "runs this round)", "tasks": [], "by_mode": {}, "errors": []})
     # with overseer agents configured, the same pass without them: the withheld baseline the configured decisions are read beside
-    baseline = (delivery_pass(items, make_verify_fn, recorded_relays, records, unreadable=unplanned, labeller=lab) if DELIVERY_PASS and delivery_overseer and delivery_baseline else None)
+    baseline = (delivery_pass(items, make_verify_fn, recorded_relays, records, unreadable=unplanned, labeller=lab, round_dir=round_dir) if DELIVERY_PASS and delivery_overseer and delivery_baseline else None)
     # the specialist revisions (design section 53): a pass of its own, only when the round recorded the feedback its specialists
     # read; it adds no record and moves no transport count
     revisions = (revision_pass(round_dir, items, recorded_relays, labeller=lab) if REVISION_PASS else
@@ -3919,7 +3924,8 @@ def _run_round(round_dir: Path, *, delivery_overseer: dict | None, task_record: 
     # the overseer's configuration (rule overseer-beside): where it was found, and whether the operator replays without it on purpose
     out["overseer"] = {"found_beside": OVERSEER_FOUND_BESIDE is not None, "without_overseer": bool(without_overseer),
                        "passes_not_run": overseer_passes_not_run(out)}
-    (round_dir / "results.json").write_text(json.dumps(out, indent=2, default=str))
+    if write:
+        (round_dir / "results.json").write_text(json.dumps(out, indent=2, default=str))
     lines = [title_line(round_dir.name, out["metrics"]), "",
              f"Transmissions: {total}; functional: {functional} ({out['functional_rate']:.1%}). This is the transport measure only: fixture coverage, "
              "translation fidelity and the claim counts are separate measures (below), never combined with it into one rate.", "",
@@ -3974,7 +3980,8 @@ def _run_round(round_dir: Path, *, delivery_overseer: dict | None, task_record: 
         lines += [""] + delivery_baseline_lines(baseline, out["delivery_comparison"])
     lines += [""] + revision_lines(out["revisions"])
     lines += ["", "## Failures", ""] + ([f"- {r['file']} [{r['variant']}]: {'; '.join(([r['error']] if r.get('error') else []) + (r.get('failure_reasons') or [])) or ('status ' + str(r.get('status')) + ' codes ' + str(r.get('codes')))}" for r in out["failures"]] or ["(none)"])
-    (round_dir / "summary.md").write_text("\n".join(lines))
+    if write:
+        (round_dir / "summary.md").write_text("\n".join(lines))
     return out
 
 
@@ -4011,6 +4018,14 @@ def main(argv: list[str] | None = None) -> int:
                          f"{AL.LABELLER_ENV} when set, else {AL.DEFAULT_LABELLER}")
     ap.add_argument("--label-key", default=None, metavar="KEY",
                     help=f"the RECORDING key the round's labels were recorded under (never a deployment secret); default {AL.LABEL_KEY_ENV}")
+    ap.add_argument("--label-key-file", "--key-file", dest="label_key_file", type=Path, default=None, metavar="FILE",
+                    help="a file holding the recording key as hexadecimal digits on one line (at least 32 bytes); not with --label-key")
+    ap.add_argument("--labels-dir", type=Path, default=None, metavar="DIR",
+                    help="serve this directory of label files (a labels/ directory, or a directory of rounds that each hold labels/) in place of "
+                         "the round's own labels/; the summary says so")
+    ap.add_argument("--require-recorded", action="store_true",
+                    help="exit with status 1 when an answer, peer relay, synthesis or revision has no recorded label (not-recorded); "
+                         "mutations are not recorded (design D16) and are excluded")
     args = ap.parse_args(argv)
     rd = args.round_dir.resolve()
     if args.overseer_pack is not None and not args.overseer_provider:
@@ -4022,9 +4037,11 @@ def main(argv: list[str] | None = None) -> int:
         except (ValueError, ImportError, OSError) as exc:
             ap.error(f"--overseer-provider: {exc}")
     try:
-        lab = AL.resolve(args.labeller, rd, key=args.label_key)
+        key = AL.key_from_options(args.label_key, args.label_key_file)
+        lab = AL.resolve(args.labeller, rd, key=key, labels_dir=args.labels_dir.resolve() if args.labels_dir is not None else None)
     except ValueError as exc:
         ap.error(str(exc))
+    print(AL.labeller_line(lab))
     res = run_round(rd, task_record=not args.without_task_record, delivery_overseer=overseer, delivery_baseline=overseer is not None,
                     without_overseer=args.without_overseer, labeller=lab)
     print(json.dumps({k: res[k] for k in ("round", "transmissions", "functional", "functional_rate", "by_variant", "provider_dependent_translation_outcomes", "translation_outcomes_all_variants", "wall_s")}, indent=2))
@@ -4073,7 +4090,29 @@ def main(argv: list[str] | None = None) -> int:
         if failing:
             print("FAILED: the revision pass's gates (--fail-on-revision-gates):", "; ".join(failing))
             return 1
+    if args.require_recorded:
+        missing = unrecorded_labels(res)
+        if missing:
+            print(f"FAILED: {len(missing)} answer(s), peer relay(s), synthesis(es) or revision(s) have no recorded label (--require-recorded): "
+                  + ", ".join(missing[:20]) + (" ..." if len(missing) > 20 else ""))
+            return 1
+        print("--require-recorded: every answer, peer relay, synthesis and revision has a recorded label (mutations excluded)")
     return 0
+
+
+def unrecorded_labels(res: dict) -> list[str]:
+    """``<file> [<variant>]`` of every answer, peer relay, synthesis and revision whose label was ``unavailable`` (``not-recorded``),
+    or asked for a request the labels did not hold in any attempt (a retry not recorded: ``selfcert_label_incomplete``), in a run (``--require-recorded``, stage 2b G10): the round's genuine records, the delivery pass's and the revision pass's.
+    Mutations are excluded: they are not recorded (design D16)."""
+    out: list[str] = []
+    rows = [r for r in res.get("records") or [] if r.get("variant") in ("genuine", "peer_relay", "synthesis")]
+    rows += [{**r, "variant": "delivery"} for r in (res.get("deliveries") or {}).get("tasks") or [] if isinstance(r, dict)]
+    rows += [{**r, "variant": "revision"} for r in (res.get("revisions") or {}).get("tasks") or [] if isinstance(r, dict)]
+    for r in rows:
+        lab = r.get("selfcert_label")
+        if (isinstance(lab, dict) and lab.get("state") == "unavailable" and lab.get("kind") == "not-recorded") or r.get(AL.INCOMPLETE_KEY):
+            out.append(f"{r.get('file') or r.get('task_id')} [{r['variant']}]")
+    return out
 
 
 def overseer_passes_not_run(res: dict) -> list[str]:

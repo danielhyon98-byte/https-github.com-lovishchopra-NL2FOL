@@ -72,7 +72,7 @@ REQUIRED_API: dict[str, tuple[str, ...]] = {
         'DEFAULT_LIMITS', 'Expr', 'Problem', 'canonical_json', 'problem_digest', 'sha256_hex', 'strict_object_pairs',
     ),
     'label': (
-        'default_labeller', 'labelled_text',
+        'Labeller', 'default_labeller', 'labelled_text', 'revalidate',
     ),
     'named': (
         'MAX_PER_RECEIPT', 'NAMED_CODES', 'defect_of', 'effective_severity', 'from_finding', 'ordered',

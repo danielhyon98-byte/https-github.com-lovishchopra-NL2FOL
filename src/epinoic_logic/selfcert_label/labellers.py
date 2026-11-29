@@ -4,20 +4,26 @@
   so an answer with no labeller is withheld, never delivered on the reader alone.
 * :class:`ProviderLabeller` takes an INJECTED transport (a callable the deployment supplies). This package never imports a
   provider SDK and never opens a socket; the configured model is kept only as the SHA-256 of its identifier.
-* :class:`RecordedLabeller` serves recorded replies by request key; an unrecorded key is ``unavailable`` (``not-recorded``).
+* :class:`RecordedLabeller` serves recorded replies by request key and validates each as a provider's reply; an unrecorded key
+  is ``unavailable`` (``not-recorded``).
 * :class:`CachingLabeller` keeps an LRU of :data:`CACHE_SIZE` successes keyed on the rendered request; failures are never cached.
 * :class:`BudgetedLabeller` makes no call once its call budget is spent (``budget``, with zero provider calls).
 * :class:`CircuitBreakerLabeller`: :data:`BREAKER_FAILURES` consecutive provider failures pause calls for :data:`BREAKER_PAUSE_S`
   seconds; each call in a pause is a fast ``unavailable`` and :meth:`Labeller.health` reports ``degraded``. There is no
   reader-only degraded mode.
 
-Every calling labeller makes at most one retry per chunk, with fresh canaries, each call inside
-``min(15 s, deadline - now - 2 s)``. The labeller bounds each call itself (the call runs on a worker thread and is abandoned when
-its timeout passes), and a reply that comes back after the timeout by the labeller's clock is ``timeout`` too: a transport that
-ignores the timeout it is given cannot hold the label past it. A malformed, incomplete or control-failed reply is retried with a diagnostic block naming
-the failure by its enum; a truncated or oversized reply is retried as the chunk's two halves; a timeout is retried only when the
-deadline leaves the full timeout. Any exception in label code is ``unavailable`` (``label-failed``). Nothing here returns
-``none_named`` except a fully validated reply that named nothing.
+**The call cap** (owner decision L3; stage 2b, ruling R-2.a): at most :data:`MAX_LABEL_CALLS` (2) label calls per label (one
+answer's or one synthesis's input). Attempt 0 of each chunk is made in order, each call inside ``min(15 s, deadline - now - 2 s)``;
+an input of more chunks than :data:`MAX_LABEL_CALLS` is ``unavailable`` (``oversized``) with no call (``scope.MAX_CHUNKS`` stays
+the rendering's input cap, so the label's effective input cap is two chunks). A malformed, incomplete or control-failed reply, a
+provider error or a timeout (a timeout only when the deadline leaves the full timeout) is retried once, with fresh canaries and a
+diagnostic block naming the failure by its enum, and only when the calls made, plus one, plus one for each later chunk, stay
+within the cap. A truncated or oversized reply is not retried (splitting the chunk into halves would need two more calls): the
+label is ``unavailable`` with that kind. A failure the cap stops is ``unavailable``, withheld (meaning-check design 2.5.8). The
+labeller bounds each call itself (the call runs on a worker thread and is abandoned when its timeout passes), and a reply that
+comes back after the timeout by the labeller's clock is ``timeout`` too: a transport that ignores the timeout it is given cannot
+hold the label past it. Any exception in label code is ``unavailable`` (``label-failed``). Nothing here returns ``none_named``
+except a fully validated reply that named nothing.
 
 **The default labeller** (interface (a) of stage 2a). Every release path that is given no labeller calls
 :func:`default_labeller` AT USE TIME. :func:`set_default_labeller` is the one switch (``None``, or
@@ -29,8 +35,10 @@ faithful fake through this switch; production code never calls it.
 A calling labeller renders the request at submission and joins a module-level in-flight table keyed on the rendered request
 (its key binds the input key), the labeller's model digest, its canary key's fingerprint and its share scope, so two submissions
 of the same answer (the service's step 4 and the hub, even through two :func:`default_labeller` instances) make ONE call.
-Successes are kept in a module-level LRU of :data:`CACHE_SIZE` entries under the same key; failures are never kept, so the next
-submission calls again. A labeller whose answers are not a function of the request alone (a scripted fake, a recorded labeller
+Successes are kept in a module-level LRU of :data:`CACHE_SIZE` entries under the same key. A flight that failed stays in the
+in-flight table while a handle on it is open (decision L3, per turn: the hub's submission joins the failed flight of the
+service's step 4, whose handle is still open, instead of calling again) and leaves it with its last handle; failures never enter
+the cache, so a submission after every handle on a failed flight is released calls again. A labeller whose answers are not a function of the request alone (a scripted fake, a recorded labeller
 over its own recordings unless it is given a share scope) shares with itself only. A labeller that waits on a provider starts
 the call at submission on a worker thread, so the wait overlaps the translation; every other labeller computes when the result
 is first collected. A handle whose result is never collected costs nothing more: no call (a computing labeller) or only the call
@@ -47,11 +55,11 @@ from typing import Any, Callable, Mapping, Optional
 
 from .inputs import LabelInput, build_input, input_key
 from .record import LabelResult, Revalidation, attempt_entry, result_from_attempts, revalidate, skipped_result, unavailable_result
-from .render import LABEL_VERSION, RenderError, RenderedRequest
+from .render import RenderError, RenderedRequest
 from .scope import own_scope
 from .validate import validate_reply
 
-__all__ = ["Reply", "CallFailure", "Labeller", "UnconfiguredLabeller", "CallingLabeller", "ProviderLabeller", "RecordedLabeller",
+__all__ = ["MAX_LABEL_CALLS", "Reply", "CallFailure", "Labeller", "UnconfiguredLabeller", "CallingLabeller", "ProviderLabeller", "RecordedLabeller",
            "CachingLabeller", "BudgetedLabeller", "CircuitBreakerLabeller", "CallBudget", "LabelHandle", "default_labeller",
            "set_default_labeller", "restore_default_labeller", "production_default_labeller", "using_default_labeller",
            "clear_shared_calls", "shared_calls_state", "model_digest", "LABEL_TIMEOUT_S", "DEADLINE_MARGIN_S", "CACHE_SIZE",
@@ -63,6 +71,8 @@ DEFAULT_WAIT_S = 30.0
 CACHE_SIZE = 4096
 BREAKER_FAILURES = 5
 BREAKER_PAUSE_S = 60.0
+#: Decision L3: at most this many label calls per label (one answer's or one synthesis's input) per turn.
+MAX_LABEL_CALLS = 2
 #: Failures after which no retry is made (nothing a retry could change).
 _NO_RETRY = frozenset({"not-configured", "budget", "not-recorded"})
 
@@ -128,6 +138,8 @@ class _Flight:
         self.result: Optional[LabelResult] = None
         self.handles = 0
         self.started = False
+        #: the computation has ended (with a result, or raised)
+        self.settled = False
 
     def run(self) -> LabelResult:
         with self._lock:
@@ -137,6 +149,7 @@ class _Flight:
                     self.result = self._compute()
                 finally:
                     self._compute = None  # nothing it held is kept once the result exists (or the computation failed)
+                    self.settled = True
                     if self.key is not None:
                         _settle(self)
             return self.result
@@ -174,7 +187,9 @@ class LabelHandle:
         return res
 
     def __del__(self) -> None:
-        # the last handle that could collect a flight that was never computed takes its in-flight entry with it
+        # the last handle on a flight takes its in-flight entry with it: a flight that was never computed, or one that settled
+        # as a failure and was kept for the handles still open on it (decision L3); a flight still computing on a worker
+        # thread leaves the table when it settles
         try:
             if not getattr(self, "_open", False):
                 return
@@ -182,8 +197,7 @@ class LabelHandle:
             f = self._flight
             with _SHARED_LOCK:
                 f.handles -= 1
-                if f.handles <= 0 and f.result is None and not f.started and f.key is not None \
-                        and _INFLIGHT.get(f.key) is f:
+                if f.handles <= 0 and f.key is not None and (f.settled or not f.started) and _INFLIGHT.get(f.key) is f:
                     del _INFLIGHT[f.key]
         except Exception:  # noqa: BLE001 - never raise from a finaliser
             pass
@@ -195,17 +209,21 @@ class LabelHandle:
 _SHARED_LOCK = threading.RLock()
 _INFLIGHT: "dict[tuple, _Flight]" = {}
 _SUCCESSES: "collections.OrderedDict[tuple, LabelResult]" = collections.OrderedDict()
-#: How many flights were computed (each is at most one label: one call per chunk and its one retry), for tests and counts.
+#: How many flights were computed (each is at most one label: at most MAX_LABEL_CALLS calls), for tests and counts.
 _COUNTS = {"flights": 0, "joined": 0, "cache_hits": 0}
 
 
 def _settle(flight: _Flight) -> None:
-    """A finished flight leaves the in-flight table; a success enters the cache of successes (an LRU of CACHE_SIZE)."""
+    """A finished flight: a success leaves the in-flight table and enters the cache of successes (an LRU of CACHE_SIZE); a
+    failure stays in the in-flight table while a handle on it is open, so a later submission of the same key in the same turn
+    joins it and makes no call (decision L3), and leaves it with its last handle (:meth:`LabelHandle.__del__`). A failure never
+    enters the cache (meaning-check design 2.5.8)."""
     with _SHARED_LOCK:
-        if _INFLIGHT.get(flight.key) is flight:
-            del _INFLIGHT[flight.key]
         res = flight.result
-        if isinstance(res, LabelResult) and res.state in ("named", "none_named"):
+        success = isinstance(res, LabelResult) and res.state in ("named", "none_named")
+        if _INFLIGHT.get(flight.key) is flight and (success or flight.handles <= 0):
+            del _INFLIGHT[flight.key]
+        if success:
             _SUCCESSES[flight.key] = res
             _SUCCESSES.move_to_end(flight.key)
             while len(_SUCCESSES) > CACHE_SIZE:
@@ -466,6 +484,11 @@ class CallingLabeller(Labeller):
         if inp.error is not None:
             return unavailable_result(inp.input_key, "label-failed", writer=inp.scope.writer, label_digest=digest,
                                       model_digest=self.model_digest)
+        if len(inp.chunks) > MAX_LABEL_CALLS:
+            # decision L3: attempt 0 of every chunk would already exceed the cap, so the label cannot be had: withheld with no
+            # call (fail closed; the closed list of kinds names it oversized)
+            return unavailable_result(inp.input_key, "oversized", writer=inp.scope.writer, label_digest=digest,
+                                      model_digest=self.model_digest)
         if deadline is None:
             deadline = self.clock() + DEFAULT_WAIT_S
         attempts: list[dict] = []
@@ -476,7 +499,7 @@ class CallingLabeller(Labeller):
         return result_from_attempts(inp, attempts, label_digest=digest, model_digest=self.model_digest)
 
     def _call(self, inp: LabelInput, req: RenderedRequest, timeout: float, attempts: list, *, chunk: int, attempt: int,
-              part: Optional[int], diagnostic: tuple) -> tuple[Optional[str], Optional[str]]:
+              diagnostic: tuple) -> tuple[Optional[str], Optional[str]]:
         """Make one call and record it: (failure kind, validation fault) — both None on a valid reply."""
         try:
             self.calls += 1
@@ -485,26 +508,26 @@ class CallingLabeller(Labeller):
             if self.clock() - started > timeout:
                 # a reply after the call's timeout (so after min(15 s, deadline - now - 2 s)) is never used: the transport
                 # ignored the bound it was given (attack round 16)
-                attempts.append(attempt_entry(req, call_fault="timeout", detail="late", chunk=chunk, attempt=attempt, part=part,
+                attempts.append(attempt_entry(req, call_fault="timeout", detail="late", chunk=chunk, attempt=attempt,
                                               diagnostic=diagnostic))
                 return "timeout", None
             if not isinstance(reply, Reply):
                 reply = Reply(str(reply)) if isinstance(reply, str) else Reply("", None)
         except CallFailure as f:
             kind = f.kind if f.kind in ("provider-error", "timeout", "budget", "not-recorded", "not-configured") else "provider-error"
-            attempts.append(attempt_entry(req, call_fault=kind, detail=f.detail, chunk=chunk, attempt=attempt, part=part,
+            attempts.append(attempt_entry(req, call_fault=kind, detail=f.detail, chunk=chunk, attempt=attempt,
                                           diagnostic=diagnostic))
             return kind, None
         except TimeoutError:
-            attempts.append(attempt_entry(req, call_fault="timeout", chunk=chunk, attempt=attempt, part=part, diagnostic=diagnostic))
+            attempts.append(attempt_entry(req, call_fault="timeout", chunk=chunk, attempt=attempt, diagnostic=diagnostic))
             return "timeout", None
         except Exception:  # noqa: BLE001 - a transport that fails is a provider error
-            attempts.append(attempt_entry(req, call_fault="provider-error", chunk=chunk, attempt=attempt, part=part,
+            attempts.append(attempt_entry(req, call_fault="provider-error", chunk=chunk, attempt=attempt,
                                           diagnostic=diagnostic))
             return "provider-error", None
         v = validate_reply(reply.text, reply.stop_reason, req, inp.scope)
         attempts.append(attempt_entry(req, raw=reply.text, stop_reason=reply.stop_reason, validation=v, chunk=chunk, attempt=attempt,
-                                      part=part, diagnostic=diagnostic))
+                                      diagnostic=diagnostic))
         if v.state == "unavailable":
             return None, v.fault or "malformed"
         return None, None
@@ -513,41 +536,32 @@ class CallingLabeller(Labeller):
         return min(self.timeout_s, deadline - self.clock() - DEADLINE_MARGIN_S)
 
     def _chunk(self, inp: LabelInput, c: int, deadline: float, attempts: list) -> bool:
-        """Label chunk ``c`` (at most one retry); True when the chunk has a valid label."""
+        """Label chunk ``c`` (attempt 0, and at most one retry within the call cap); True when the chunk has a valid label."""
         timeout = self._timeout(deadline)
         if timeout <= 0:
             attempts.append(attempt_entry(None, call_fault="timeout", detail="deadline", chunk=c, attempt=0))
             return False
         req = inp.requests[c] if c < len(inp.requests) else inp.render(c, attempt=0)
-        kind, fault = self._call(inp, req, timeout, attempts, chunk=c, attempt=0, part=None, diagnostic=())
+        kind, fault = self._call(inp, req, timeout, attempts, chunk=c, attempt=0, diagnostic=())
         if kind is None and fault is None:
             return True
         if kind in _NO_RETRY or (kind == "provider-error" and attempts[-1].get("detail") == "circuit-open"):
             return False
+        if fault in ("truncated", "oversized_reply"):
+            return False  # decision L3: no split into halves (two more calls); the label is unavailable with this kind
+        # decision L3: the retry, plus attempt 0 of every later chunk, must stay within the cap
+        made = sum(1 for a in attempts if a.get("request_key") is not None)
+        if made + 1 + (len(inp.chunks) - 1 - c) > MAX_LABEL_CALLS:
+            return False
         timeout = self._timeout(deadline)
         if timeout <= 0 or (kind == "timeout" and timeout < self.timeout_s):
             return False
-        if fault in ("truncated", "oversized_reply") and sum(len(idx) for _pn, idx in inp.chunks[c].paragraphs) >= 2:
-            for part in (0, 1):
-                timeout = self._timeout(deadline)
-                if timeout <= 0:
-                    attempts.append(attempt_entry(None, call_fault="timeout", detail="deadline", chunk=c, attempt=1, part=part))
-                    return False
-                try:
-                    preq = inp.render(c, attempt=1, part=part)
-                except RenderError:
-                    attempts.append(attempt_entry(None, call_fault="provider-error", detail="render", chunk=c, attempt=1, part=part))
-                    return False
-                k2, f2 = self._call(inp, preq, timeout, attempts, chunk=c, attempt=1, part=part, diagnostic=())
-                if k2 is not None or f2 is not None:
-                    return False
-            return True
         diagnostic = (fault,) if fault else ((kind,) if kind else ())
         try:
             rreq = inp.render(c, attempt=1, diagnostic=diagnostic)
         except RenderError:
             return False
-        k2, f2 = self._call(inp, rreq, timeout, attempts, chunk=c, attempt=1, part=None, diagnostic=diagnostic)
+        k2, f2 = self._call(inp, rreq, timeout, attempts, chunk=c, attempt=1, diagnostic=diagnostic)
         return k2 is None and f2 is None
 
 
@@ -583,9 +597,16 @@ class ProviderLabeller(CallingLabeller):
 
 
 class RecordedLabeller(CallingLabeller):
-    """Serves recorded replies by request key: ``recordings[request_key] = {"raw_text", "stop_reason", "model_digest"}`` (the
-    round format of design 3.4). An unrecorded key, a recording that names no model, a recording of another model, or one of
-    another label version is ``unavailable`` (``not-recorded``): withheld and counted, never treated as clean."""
+    """Serves recorded replies by request key: ``recordings[request_key] = {"raw_text", "stop_reason", "model_digest", ...}``
+    (the round format of design 3.4).
+
+    The rule (meaning-check design 2.4 CC 3(2); stage 2b, ruling R-1.2): a recording is found by the request key of the request
+    rendered NOW, under the configured model digest, and its stored raw reply and stop reason pass through the current
+    validation (anchoring, exemptions, canary checks) exactly as a provider's reply does. Its ``label_version`` and
+    ``label_digest`` are provenance (the package it was rendered and recorded under) and are not compared: the request key
+    decides, because it binds the whole rendered request. An unrecorded key, a recording that names no model or another model,
+    or one with no raw text is ``unavailable`` (``not-recorded``); a stored reply that fails the current validation is
+    ``unavailable`` with its fault. Either is withheld and counted, never treated as clean."""
 
     def __init__(self, recordings: Mapping[str, Mapping[str, Any]], *, key: bytes, model_digest: str, clock=None, prompt_path=None,
                  share_scope: Optional[str] = None):
@@ -604,8 +625,6 @@ class RecordedLabeller(CallingLabeller):
             # served as a label of the configured model (attack round 16)
             if rec.get("model_digest") != model_digest:
                 raise CallFailure("not-recorded", "model")
-            if rec.get("label_version", LABEL_VERSION) != LABEL_VERSION:
-                raise CallFailure("not-recorded", "version")
             text = rec.get("raw_text")
             if not isinstance(text, str):
                 raise CallFailure("not-recorded")

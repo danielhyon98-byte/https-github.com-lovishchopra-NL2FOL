@@ -2,8 +2,10 @@
 
 The service's step 4 and the hub both call :func:`build_input` with the same raw text and the same router request, so both
 render byte-identical requests and the second call hits the first's cache entry. The input key binds everything the rendering
-depends on except the canary key: the label version, the writer, the context block, the raw text, and digests of the task text,
-the supplied texts and the request's command terms (the placeholders and the exemptions read them).
+depends on except the canary key: the request format (:data:`~.render.REQUEST_FORMAT`), the writer, the context block, the raw
+text, and digests of the task text, the supplied texts and the request's command terms (the placeholders and the exemptions read
+them). It does not bind the label version (stage 2b, ruling R-1.1): the input key seeds the canary draw, so a version bump that
+leaves the rendering alone keeps every canary and every request key.
 """
 from __future__ import annotations
 
@@ -14,7 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from .canaries import key_fingerprint
-from .render import LABEL_VERSION, RenderError, RenderedRequest, render_request
+from .render import REQUEST_FORMAT, RenderError, RenderedRequest, render_request
 from .scope import Chunk, OwnScope, _supplied_bodies, _task_text, own_scope
 
 __all__ = ["LabelInput", "build_input", "input_key"]
@@ -27,7 +29,7 @@ def _sha(s: str) -> str:
 def input_key(scope: OwnScope, request: Any) -> str:
     """The content key of one answer's label input (module docstring)."""
     facts = {
-        "label_version": LABEL_VERSION,
+        "request_format": REQUEST_FORMAT,
         "writer": scope.writer,
         "context": scope.context_block,
         "text_sha256": _sha(scope.raw_text),
@@ -55,9 +57,9 @@ class LabelInput:
     def chunks(self) -> tuple[Chunk, ...]:
         return self.scope.chunks or (Chunk(0, (), None),)
 
-    def render(self, chunk: int, *, attempt: int, part: Optional[int] = None, diagnostic: tuple[str, ...] = ()) -> RenderedRequest:
-        """The request for ``chunk`` at ``attempt`` (a retry draws fresh canaries), or its half ``part`` after a truncation."""
-        return render_request(self.scope, self.chunks[chunk], key=self._key, input_key=self.input_key, attempt=attempt, part=part,
+    def render(self, chunk: int, *, attempt: int, diagnostic: tuple[str, ...] = ()) -> RenderedRequest:
+        """The request for ``chunk`` at ``attempt`` (a retry draws fresh canaries and carries ``diagnostic``)."""
+        return render_request(self.scope, self.chunks[chunk], key=self._key, input_key=self.input_key, attempt=attempt,
                               diagnostic=diagnostic, prompt_path=self._prompt_path)
 
     @property

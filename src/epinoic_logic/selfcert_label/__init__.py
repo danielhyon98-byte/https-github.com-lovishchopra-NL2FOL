@@ -30,9 +30,9 @@ import hashlib
 import pathlib
 from typing import Optional
 
-from .render import LABEL_VERSION
+from .render import LABEL_VERSION, REQUEST_FORMAT
 
-__all__ = ["LABEL_VERSION", "label_digest", "covered_files", "build_input", "LabelInput", "validate_reply", "Validation",
+__all__ = ["LABEL_VERSION", "REQUEST_FORMAT", "label_digest", "covered_files", "build_input", "LabelInput", "validate_reply", "Validation",
            "LabelResult", "LabelSpan", "revalidate", "Revalidation", "FINDING_STATES", "STATES", "KINDS",
            "Labeller", "UnconfiguredLabeller", "CallingLabeller", "ProviderLabeller", "RecordedLabeller", "CachingLabeller",
            "BudgetedLabeller", "CircuitBreakerLabeller", "CallBudget", "CallFailure", "Reply", "default_labeller", "model_digest",
