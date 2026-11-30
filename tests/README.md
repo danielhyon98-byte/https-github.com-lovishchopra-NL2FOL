@@ -3152,3 +3152,9 @@ Measured results only.
   was written again at that commit and checked, and the regression set was rebuilt with the fixed tool (3,112 rows: 2,446
   that must be gated and 666 that must stay free; every polarity-marked item of the probe sets is now read). Nothing new is
   uploaded.
+
+### Progress, 14:00 UTC (30 November)
+- No code change since 13:00. The scratch tools that will record and measure the meaning labels were adapted to the stage 2b
+  commit (317 scratch tests pass, up from 297); one major problem found by their review (a combined answer's label request
+  built from its text alone, which the hub never sends) is closed for now by refusing such rows before anything is measured,
+  and its full remedy is being designed. Nothing new is uploaded.
