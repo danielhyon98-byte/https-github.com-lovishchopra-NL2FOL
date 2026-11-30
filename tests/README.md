@@ -3158,3 +3158,9 @@ Measured results only.
   commit (317 scratch tests pass, up from 297); one major problem found by their review (a combined answer's label request
   built from its text alone, which the hub never sends) is closed for now by refusing such rows before anything is measured,
   and its full remedy is being designed. Nothing new is uploaded.
+
+### Progress, 15:00 UTC (30 November)
+- No code change since 14:00. Of the checks after the stage 2b commit, the freeze record, the regression set (3,112 rows) and
+  the scan for the measurement key in every working transcript (not found) hold; the scratch measurement tools are in their
+  third fix round (a guard against measuring a combined answer on a request the hub never sends), and the dry run of the
+  recording chain follows. Nothing new is uploaded.
