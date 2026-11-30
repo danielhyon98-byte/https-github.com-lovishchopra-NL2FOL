@@ -3139,3 +3139,10 @@ Measured results only.
   the plan's control flow and file ownership (4 of them would have let unfinished items or earlier repairs drop out of the
   record); all 27 are corrected. The tools for recording and measuring the labels are in their second fix round. Nothing new
   is uploaded.
+
+### Progress, 12:00 UTC (30 November)
+- The second tooling round of the meaning check's stage 2b is committed (f0e005ff): the readers read every part of a report
+  the specialist can write, also inside the shape of a platform note; measurement refuses outcomes given in rows; the
+  acceptance records ship in the package; meaning label selfcert-label-4, policy 2026.11-v11, contract 0.12. Verified on the
+  full suite (54,145 passed, 1 skipped, 1 expected failure) and on the faithful harness of all 11 rounds (equal to the tooling
+  commit's line). No label is recorded or measured yet; nothing new is uploaded.
