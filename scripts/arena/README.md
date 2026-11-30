@@ -19,6 +19,7 @@ and reports what the hub did. The per-round record is `docs/ARENA_RESULTS.md`.
 | `bind_labels.py` | Binds recorded label replies to their requests by request key (stage 2b, I17) and writes a `labels/` directory; a listing of another package only with `--current-listing` showing its keys unchanged |
 | `measure_labels.py` | Rates of the label alone and of the union with numerators, denominators and 95% Wilson intervals, by subject, category and language, attributed and production readings (D8), and the acceptance table of meaning-check design 3.6 read as D9 and the frozen readings fix it, as a report |
 | `label_freeze.py` | Freezes the label digest's closure and the request-shaping files (`--write`, `--check`: exit 0, 3, 5 or 1) and compares two listings' request keys (`--compare`: exit 4 above 5% changed) |
+| `regression_rows.py` | Builds the regression set (stage 2b, plan D13) from a manifest of structured, polarity-marked sources kept outside the repository, in the written-row format `convert_rows.py --alone` reads; it reads every source as data, never executing it: attack-round records (`records`), the probe sets' `[label, text]` pairs under their `pos`/`neg` keys (`pos-neg`), the probe file keyed by phrasing (`keyed`), and the lens scripts' and pinned test files' named lists, dicts of lists, `(id, text)` tuples and five-tuples by their syntax tree, one literal at a time (`python-lists`, `pytest-pairs`); a tuple or array is read only at the positions its source declares (`text_index`, `label_index`, `arity`), anything else is counted `unreadable`, and a label that names a control is read as its key or list states it and listed (`control_labels`). Held-out-suspect names are refused (exit 2, nothing written); it prints counts and labels, never a row's text |
 | `conftest.py` | The faithful fake as the default labeller for `test_arena_rules.py` run by path (as `tests/conftest.py` sets it for the suite) |
 
 A round directory holds `specialists/*.json` (the answers, each one JSON object of the round format: `task_id`, `subject`,
@@ -688,7 +689,12 @@ and removed request keys and exits 4 when more than 5% of a set's old keys chang
 file: exit 2, "readings not frozen"). Rows (`id`, `set`, `expected` gated or free, `subject`, `category`, `language`, `text`, and
 optionally `request`, `writer`, `run`, `adjudicated`, and for a composite `row_span` and `embedding`) carry their outcome or have
 it computed: `--labeller recorded --labels N=DIR` (repeatable, one directory per run, each its own recorded labeller) with
-`--key-file`, or `faithful` (which measures the READER and says so). It refuses, writing nothing, a row outside I5 (a member
+`--key-file`, or `faithful` (which measures the READER and says so). The two modes never mix (ruling R-23 item 2): with
+`--labeller` or `--labels`, a row carrying any outcome member (`label_state`, `reader_refuses`, `label_kind`, `label_spans`,
+`reader_spans`, `attempts`, `unrecordable`, `run`) is refused before anything is measured (the count and at most ten ids, never
+row text), every run computes every row (runs that computed different rows are refused), and a run of the labeller that served
+no label is refused ("recording incomplete: no label was served in run N"); without a labeller every outcome is given, as in
+stage 2a. It refuses, writing nothing, a row outside I5 (a member
 missing, `expected` outside gated|free, no text, a composite whose `row_span` is missing, reversed or outside its text) or whose
 id is not its I6 id (`list_row_labels.py` and the two gate scripts refuse the same rows), rows that give no outcome when no
 labeller is named, a refused labels file, runs of
@@ -702,8 +708,17 @@ on its worst run, with the form without the alone rows and the form with the unr
 compares the sets recorded in every run like for like and holds each set of fewer runs to 99.5% too; criterion 8 is read from
 `--priming`, 9 from `--wiring`, and R (regression) is reported apart. The report's `identity` names the package the labels were
 served under, `recorded_under`, the model digest, the key fingerprint, `rows_sha256` per set, the runs, the unrecordable count,
-the adapter and the freeze's SHA-256 (`--freeze`). `--counts-only` drops every per-row member. It decides no bound. A row whose
-outcome can be neither read nor computed is `unavailable`, never `none_named`.
+the adapter, the freeze's SHA-256 (`--freeze`) and how the outcomes came about: `outcomes_computed`, `outcomes_given` (0 whenever
+a labeller is named), `labels_served` (computed outcomes for which the labeller returned a reply, valid or not) and
+`labels_served_by_run`. `--counts-only` drops every per-row member. It decides no bound. A row whose
+outcome can be neither read nor computed is `unavailable`, never `none_named`. `acceptance_record.py --report R --wiring W
+--owner O --labels DIR ... --out F [--draft]` writes the acceptance record (I11, I12) or refuses, writing nothing and naming every
+reason; besides the criteria, the composition, the model digest and the label files' conditions, it refuses (fail closed) a report
+whose identity lacks the three counts or `labels_served_by_run` (its runs exactly the identity's runs, each above 0, adding up
+to `labels_served`), gives any outcome or served no label (ruling R-23 item 2), and reads criterion 9 as "yes" only when both the
+report's own criterion 9 (which holds M-HO's held-out gate) and the wiring record read "yes", refusing a report without its own
+criterion 9, one whose criterion 9 does not name every held-out gate check (`heldout_gate_paths_agree`, `heldout_gate_wiring`,
+`heldout_gate_no_row_raised`, `heldout_gate_unrecordable`) as passing, and one that states any criterion twice (ruling R-24 item 1).
 
 ## Recording pass (stage 2b)
 

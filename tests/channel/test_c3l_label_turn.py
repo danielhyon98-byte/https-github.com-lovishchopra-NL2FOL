@@ -137,8 +137,13 @@ def test_6_a_named_ledger_reason_is_not_quoted():
     assert [f.code for f in rc.findings if f.code.startswith("INT-SELF")] == ["INT-SELF-001"]
     dropped = _one(rc, "INT-LEDGER-019")
     assert not _holds_shingle(dropped.message, S) and "ledger entry 0" in dropped.message
+    # the reason is paragraph 3 of the labelled text (restated by stage 2b, ruling R-34 item 1 with rulings R-29 item 2 and R-33 item
+    # 2: the ids the combinator writes are read, in one paragraph after the text, except those bound to a platform value of their
+    # own kind, here the plan's ids, the stated report ids and the parses' claim ids; the synthesis id and the synthesized claims'
+    # ids are read; before, when the label read no id of a synthesis, the reason was paragraph 2). The message still names the place
+    # and never the words.
     assert dropped.message == (f"MATERIAL source claims {[b1]} were dropped from the answer; the recorded reason of ledger entry 0 is not quoted: "
-                               "the meaning label names a sentence in it (paragraph 2, sentence 1; INT-SELF-001)")
+                               "the meaning label names a sentence in it (paragraph 3, sentence 1; INT-SELF-001)")
     # code, severity and ids as the ledger gives them (test 7's run, which the label does not name)
     base, _rec, _b1 = _relay_synthesis(ScriptedLabeller(_none), reason=S)
     before = _one(base, "INT-LEDGER-019")

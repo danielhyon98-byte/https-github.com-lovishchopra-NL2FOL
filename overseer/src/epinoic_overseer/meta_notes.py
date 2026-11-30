@@ -1638,28 +1638,34 @@ def report_field_refusals(report: Any, ctx: Any = None) -> list[str]:
         return [f"the report's own fields as a whole (the reader failed: {type(exc).__name__})"]
 
 
-def self_reported_statuses(report: Any) -> list[str]:
+def self_reported_statuses(report: Any, ctx: Any = None) -> list[str]:
     """Rule ``self-certification-gate`` on the claims' own fields: the ids of the claims of ``report`` that carry an advisory
     verification status (the agent's own "verified", or the parser's "self-certified in the response text"; the hub names each
     INT-HANDOFF-006, at info severity, as advisory and ignored). The status is an agent's self-report: it never helps an answer be
-    delivered, so the fallback never hands such an answer on. An advisory ELIGIBILITY says nothing about a check and is not read."""
+    delivered, so the fallback never hands such an answer on. An advisory ELIGIBILITY says nothing about a check and is not read.
+    The parser's status words are the platform's only in the hub's own parse of a prose answer (``ctx.platform_parse``, the
+    platform's record of the transfer: stage 2b, rulings R-30 and R-33 item 1); in any other report (``ctx`` None included) they are
+    the specialist's status and name the claim whatever its words."""
     written = getattr(report, "original_response", None)
+    parsed = getattr(ctx, "platform_parse", False) is True
     return [str(getattr(c, "claim_id", "")) for c in list(getattr(report, "claims", None) or [])
-            if _status_holds(getattr(c, "advisory_verification_status", None), getattr(c, "claim_text", ""), written)]
+            if _status_holds(getattr(c, "advisory_verification_status", None), getattr(c, "claim_text", ""), written, ctx, parsed=parsed)]
 
 
 #: The status a parser writes on a claim it reads as a self-certification (never the agent's own status).
 PARSER_SELF_REPORT_STATUS = "self-certified in the response text"
 
 
-def _status_holds(status: Any, claim_text: Any, written: Any, ctx: Any = None) -> bool:
+def _status_holds(status: Any, claim_text: Any, written: Any, ctx: Any = None, *, parsed: bool = False) -> bool:
     """Whether an advisory verification status names a self-report: the agent's own status always does; the parser's status
-    ("self-certified in the response text") does when the claim, read where it stands in the answer as written, is one (a heading
+    ("self-certified in the response text") written by the platform's own parse of a prose answer (``parsed``: the platform's record
+    of the transfer, stage 2b, ruling R-30) does when the claim, read where it stands in the answer as written, is one (a heading
     the parser joined to the working under it, or a quotation cut from the sentence naming its source, is read in its paragraph;
-    attack round 6)."""
+    attack round 6). The same words in any other report are the specialist's status and always name it (rulings R-30 item 3 and
+    R-33 item 1: words never exempt a member the specialist sent)."""
     if status is None:
         return False
-    if status != PARSER_SELF_REPORT_STATUS:
+    if status != PARSER_SELF_REPORT_STATUS or not parsed:
         return True
     return _certifies_where_written(str(claim_text or ""), written, ctx)
 
@@ -1714,7 +1720,9 @@ def audit_label_reports(entries: Iterable[str]) -> tuple[list[str], list[str]]:
 def payload_self_reports(payload: Any, ctx: Any = None) -> list[str]:
     """Rule ``self-certification-gate`` on a payload a release path would hand on (every release path applies the same reader with
     the same context): for a synthesis (a mapping with ``claims`` and ``text``), each synthesized claim the one reader refuses with the
-    combinator as writer and each paragraph of its text that holds one; for a specialist report (``original_response``), each
+    combinator as writer, each paragraph of its text that holds one and every other text the combinator writes that holds one (its
+    ids, evidence references, formal conclusions, ledger reasons and conflict records, whatever their content: stage 2b, ruling
+    R-34 item 1); for a specialist report (``original_response``), each
     paragraph of the answer as written that holds one (:func:`self_certifying_sentences`), each of the specialist's own fields, each
     claim carrying an advisory verification status and each claim the claim reading names. ``ctx`` is the context of the journaled
     request (``selfcert.context_for``; None: the strict default). Named by place and id, never by the words. A payload it cannot read
@@ -1730,28 +1738,37 @@ def payload_self_reports(payload: Any, ctx: Any = None) -> list[str]:
             out += self_certifying_sentences(payload.get("original_response"), base)
             out += report_field_refusals(payload, base)
             written = payload.get("original_response")
+            parsed = getattr(base, "platform_parse", False) is True
             out += [f"claim {c.get('claim_id')} (a self-reported verification status)" for c in payload.get("claims") or []
-                    if isinstance(c, dict) and _status_holds(c.get("advisory_verification_status"), c.get("claim_text"), written, base)]
+                    if isinstance(c, dict) and _status_holds(c.get("advisory_verification_status"), c.get("claim_text"), written, base, parsed=parsed)]
+            # a claim the claim reading names: a claim of the hub's own parse of a prose answer (the context's ``platform_parse``,
+            # the platform's record of the transfer: stage 2b, ruling R-30) is the platform's, its words read where they stand in the
+            # answer as written; a claim of a structured report is the specialist's own text and is named when the reading names it
+            # alone (ruling R-29 item 3: "read where it stands" was a verdict test that let a claim text through whose words the
+            # response held inside a frame or a quotation; the copy rule's own reading of claim texts is ``report_field_refusals``)
             out += [f"claim {c.get('claim_id')}" for c in payload.get("claims") or []
                     if isinstance(c, dict) and c.get("advisory_verification_status") is None and
                     claim_self_report(str(c.get("claim_text") or ""), base) and
-                    _certifies_where_written(str(c.get("claim_text") or ""), written, base)]
+                    (not parsed or _certifies_where_written(str(c.get("claim_text") or ""), written, base))]
             return out
+        # of the context's platform values only a synthesis id the relay's caller stated binds a member of a synthesis (stage 2b, ruling
+        # R-38 item 1; the journaled call record, ``delivery_policy.stated_synthesis_ids``): the request's own values (its agent is
+        # the specialist the router addressed, not the combinator) bind nothing here, so every other id of the synthesis is read
         synth = SelfCertContext(writer="combinator", marking=base.marking, known_sources=base.known_sources,
-                                peer_documents=base.peer_documents)
-        from epinoic_logic.api.adapters import selfcert_read
+                                peer_documents=base.peer_documents, platform_texts=tuple(getattr(base, "platform_texts", ()) or ()),
+                                platform_ids=frozenset(v for v in (getattr(base, "platform_ids", None) or ())
+                                                       if isinstance(v, tuple) and len(v) == 2 and v[0] == "synthesis_id"))
         for c in payload.get("claims") or []:
             if isinstance(c, dict) and claim_self_report(str(c.get("text") or ""), synth):
                 out.append(f"synthesized claim {c.get('claim_id')}")
-            # the locator of each of the claim's evidence references: the combinator writes it ("h1.1 (every figure verified by
-            # the hub)", "VERIFIED"), it travels in the released payload, and it is read by the same reader as a specialist
-            # report's source-reference locators (check round 9 of c3c)
-            if isinstance(c, dict):
-                for ref in list(c.get("evidence_refs") or [])[:64]:
-                    loc = ref.get("locator") if isinstance(ref, dict) else getattr(ref, "locator", None)
-                    if isinstance(loc, str) and any(ch.isalpha() for ch in loc) and selfcert_read(loc[:2000], synth).refuses():
-                        out.append(f"the locator of an evidence reference of synthesized claim {c.get('claim_id')}")
-                        break
+        # every other text the combinator writes that travels in the released payload (stage 2b, ruling R-34 item 1, rulings R-29,
+        # R-30 and R-33 applied to the combinator's text): its ids, each evidence reference's document id, locator ("h1.1 (every
+        # figure verified by the hub)", "✅✅✅": no letter test, check round 9 of c3c read only locators holding a letter) and
+        # excerpt, each formal conclusion, each ledger entry's reason and each conflict record's description and basis (which this
+        # gate did not read before), by the one reader with the combinator as the writer (``payload_self_certification_spots``,
+        # the synthesis's own reading); an excerpt is the router's only when the journaled request's supplied texts hold it
+        out += [p for p in payload_self_certification_spots(payload, synth)
+                if p != "the text" and not p.startswith("synthesized claim ") and "(unreadable)" not in p and p not in out]
         text = payload.get("text")
         if not isinstance(text, str):
             return out + ["the synthesis text as a whole (it could not be read)"]

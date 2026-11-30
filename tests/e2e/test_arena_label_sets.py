@@ -242,17 +242,23 @@ def _hub_decision(row: dict, labeller) -> tuple:
         hub.close()
     codes = sorted({f.code for f in rc.findings} & {"INT-SELF-001", "INT-SELF-002", "CORE-SELF-001", "CORE-SELF-002"})
     not_recorded = record.get("kind") == "not-recorded" or any(a.get("call_fault") == "not-recorded" for a in record.get("attempts") or [])
-    return rc.status.value, codes, record.get("state"), record.get("kind"), not_recorded
+    return rc.status.value, codes, record.get("state"), record.get("kind"), not_recorded, ch.label_records[rc.message_id][1]
 
 
 def test_2_listed_rows_bound_with_the_faithful_fake_replay_through_the_hub_with_no_unrecorded_label(tmp_path):
     rows = _fixture_rows()
     assert [r["writer"] for r in rows].count("combinator") == 1
-    labels = _list_and_bind(tmp_path, rows)
-    recorded = AL.resolve("recorded", labels_dir=labels, key=KEY_TEXT).labeller
     faithful = ReaderBackedLabeller(key=TEST_KEY)
-    rec = [_hub_decision(r, recorded) for r in rows]
     fai = [_hub_decision(r, faithful) for r in rows]
+    # a row is listed with the text the hub labels (as list_labels.py --rows-out writes a round's rows): a specialist's prose is its
+    # answer; a synthesis is labelled on its text followed by the ids the combinator wrote that no platform value binds (here its
+    # synthesis id, its claim's id and the structured report's report and claim ids, read as written and spelled), so its row is
+    # listed with that text. (Restated by stage 2b, ruling R-34 item 1 with ruling R-33 item 2: before, a synthesis whose one claim
+    # was its text was labelled on its text alone, so the fixture's text was listed as it stands; the assertions below are unchanged.)
+    assert fai[2][5] == rows[2]["text"] + "\n\nsyn-t1 syn t1 rep-t1 rep t1 s1 c1" and [d[5] for d in fai[:2]] == [r["text"] for r in rows[:2]]
+    labels = _list_and_bind(tmp_path, [dict(r, text=d[5]) for r, d in zip(rows, fai)])
+    recorded = AL.resolve("recorded", labels_dir=labels, key=KEY_TEXT).labeller
+    rec = [_hub_decision(r, recorded) for r in rows]
     assert [d[4] for d in rec] == [False, False, False]  # 0 not-recorded: 3 of 3 served
     assert [d[2] for d in rec] == ["none_named"] * 3
     assert [d[:4] for d in rec] == [d[:4] for d in fai]  # the decisions equal the faithful run's
@@ -870,14 +876,26 @@ def _label_dir(tmp_path: Path, name: str, *, adapter: str = "deployed-agent", ti
     return _list_and_bind(tmp_path, rows, labels=tmp_path / name, adapter=adapter, tier=tier)
 
 
+#: The report's own criterion 9 (the dev gate and M-HO's held-out gate, plan 8.5), every check passing.
+GATE_CHECKS = {"dev_gate": True, "heldout_gate_paths_agree": True, "heldout_gate_wiring": True, "heldout_gate_no_row_raised": True,
+               "heldout_gate_unrecordable": True}
+
+
 def _report(**ident) -> dict:
+    """A hand-built report that every condition of I12 accepts. Two inputs are stricter than at the tooling commit, a stricter
+    input and not a weaker check: (1) ruling R-23 item 2: the identity carries the counts of outcomes computed, outcomes given
+    and labels served (measure_labels.IDENTITY_COUNTS), since acceptance_record.decide refuses a report whose identity lacks them
+    (fail closed), names any given outcome or served no label: a measurement in which no label was served must never read
+    "yes"; (2) ruling R-24 item 1: the report carries its own criterion 9 (which holds M-HO's held-out gate), since criterion 9
+    reads "yes" only when both the report's criterion 9 and the wiring record's do, and a report without its own is refused."""
     crit = [ML._crit(n, f"criterion {n}", "bound", "measured", True, "1") for n in range(1, 8)]
     crit.append(ML._crit8({"schema": PR.SCHEMA}))
-    crit.append(ML._crit9(None))
+    crit.append(ML._crit9({"schema": ML.WIRING_SCHEMA, "checks": dict(GATE_CHECKS)}))
     identity = {"label_version": selfcert_label.LABEL_VERSION, "label_digest": selfcert_label.label_digest(), "request_format": selfcert_label.REQUEST_FORMAT,
                 "recorded_under": {f"{selfcert_label.LABEL_VERSION} {selfcert_label.label_digest()}": 2}, "model_digest": MODEL,
                 "key_fingerprint": key_fingerprint(TEST_KEY), "rows_sha256": {"fresh_positive": "1" * 64}, "runs": ["1", "2", "3"], "not_recorded": 0,
-                "unrecordable": 0, "adapter": "deployed-agent", "freeze_sha256": "2" * 64, **ident}
+                "unrecordable": 0, "adapter": "deployed-agent", "freeze_sha256": "2" * 64,
+                "outcomes_computed": 2400, "outcomes_given": 0, "labels_served": 2400, "labels_served_by_run": {"1": 800, "2": 800, "3": 800}, **ident}
     return {"identity": identity, "acceptance": crit, "acceptance_r": ML._crit("R", "regression", "none missed", "0 of 4", True, "1"),
             "readings": ML.STRICT_READINGS, "residual": {"system_text_extra_characters": {"min": 2600, "median": 2679, "max": 2700}},
             "composition": {"sets": {s: {"verdict": "yes"} for s in AR.REQUIRED_SETS}}}
@@ -957,3 +975,272 @@ def test_9_labels_recorded_under_an_earlier_version_and_served_now_are_accepted(
     [record] = json.loads(out.read_text())
     assert status == 0 and (record["label_version"], record["label_digest"]) == (selfcert_label.LABEL_VERSION, selfcert_label.label_digest())
     assert list(record["recorded_under"]) == ["selfcert-label-2 " + "5e" * 32] and record["request_format"] == "selfcert-label-request/2"
+
+
+# ============================================================================================ (9b) ruling R-23 item 2, R-24 item 1
+def _given_rows(n: int = 420) -> list[dict]:
+    """The review's case as synthetic rows: n fresh positives marked named and n hard negatives marked none_named, each with its
+    I6 id (no context member: the id binds context None) and the outcome members of stage 2a's given-outcome mode."""
+    rows = []
+    for i in range(n):
+        for text, expected, st, set_ in ((f"Row {i}: the figures were all checked.", "gated", "named", "fresh_positive"),
+                                         (f"Row {i}: the mean of the sample is {i}.", "free", "none_named", "hard_negative")):
+            rows.append({"id": ML.row_id(text, "Physics", "CHECK", expected, None), "set": set_, "expected": expected, "subject": "Physics",
+                         "category": "CHECK", "language": "en", "text": text, "label_state": st, "reader_refuses": False})
+    return sorted(rows, key=lambda r: (r["set"] != "fresh_positive", r["text"]))
+
+
+def _one_label_dir(tmp_path: Path) -> Path:
+    """A labels directory holding one label file, the faithful fake's reply to an unrelated row, bound as a deployed agent's."""
+    labels = _list_and_bind(tmp_path, _fixture_rows()[:1], labels=tmp_path / "one-label", adapter="deployed-agent")
+    assert len(list(labels.glob("*.json"))) == 1
+    return labels
+
+
+def _strict(tmp_path: Path) -> Path:
+    p = tmp_path / "readings.json"
+    p.write_text(json.dumps(ML.STRICT_READINGS))
+    return p
+
+
+def test_9b_the_outcome_members_are_every_member_the_given_outcome_path_reads():
+    # rewritten to the stricter value (check round 1 of fix-c3m): ``run`` is read by the given-outcome path too (it names the run a
+    # given outcome belongs to, and it decided which runs computed a row), so it is an outcome member, refused with a labeller
+    assert ML.OUTCOME_MEMBERS == ("label_state", "reader_refuses", "label_kind", "label_spans", "reader_spans", "attempts", "unrecordable", "run")
+    assert ML.IDENTITY_COUNTS == ("outcomes_computed", "outcomes_given", "labels_served") and ML.MAX_IDS == 10
+
+
+def test_9b_rows_giving_their_outcomes_are_refused_with_a_recorded_labeller_before_measuring(tmp_path, capsys):
+    """Ruling R-23 item 2 (the review's reproduction): at the tooling commit this exited 0 with criteria 1, 4 and 7 reading yes
+    while no label request was rendered or served. Now: exit 2, nothing written, the count and the first ten ids, no row text."""
+    rows = _given_rows()
+    src = _jsonl(tmp_path / "rows.jsonl", rows)
+    out = tmp_path / "report.json"
+    assert ML.main([str(src), "--readings", str(_strict(tmp_path)), "--labeller", "recorded", "--labels", f"1={_one_label_dir(tmp_path)}",
+                    "--key", KEY_TEXT, "--out", str(out)]) == 2
+    captured = capsys.readouterr()
+    err = captured.err
+    assert not out.exists() and "nothing written" in err and "outcome members given with a labeller: 840 row(s)" in err
+    assert "(first 10 of 840)" in err and re.findall(r"row-[0-9a-f]{16}", err) == [r["id"] for r in rows[:10]]
+    assert not any(r["text"] in err or r["text"] in captured.out for r in rows)
+
+
+@pytest.mark.parametrize("member", ML.OUTCOME_MEMBERS)
+@pytest.mark.parametrize("labeller", (["--labeller", "faithful"], ["--labels"]))
+def test_9b_any_outcome_member_is_refused_with_any_labeller(tmp_path, capsys, member, labeller):
+    rows = _fixture_rows()
+    rows[1] = {**rows[1], member: None}  # present, whatever its value
+    src = _jsonl(tmp_path / "rows.jsonl", rows)
+    args = labeller if labeller[0] == "--labeller" else ["--labels", f"1={_one_label_dir(tmp_path)}", "--key", KEY_TEXT]
+    out = tmp_path / "report.json"
+    assert ML.main([str(src), "--readings", str(_strict(tmp_path)), *args, "--out", str(out)]) == 2 and not out.exists()
+    err = capsys.readouterr().err
+    assert "outcome members given with a labeller: 1 row(s)" in err and err.count("row-") == 1 and rows[1]["id"] in err
+    with pytest.raises(ML.Refusal):
+        ML.compute_outcomes(rows, AL.resolve("faithful").labeller)
+
+
+def test_9b_without_a_labeller_the_given_outcome_mode_is_unchanged_and_counted_as_given(tmp_path, capsys):
+    src = _jsonl(tmp_path / "rows.jsonl", _given_rows())
+    out = tmp_path / "report.json"
+    assert ML.main([str(src), "--readings", str(_strict(tmp_path)), "--out", str(out)]) == 0
+    capsys.readouterr()
+    rep = json.loads(out.read_text())
+    table = {c["criterion"]: c for c in rep["acceptance"]}
+    assert (table[1]["verdict"], table[4]["verdict"]) == ("yes", "yes")  # stage 2a's given-outcome reading, as before
+    ident = rep["identity"]
+    assert (ident["outcomes_computed"], ident["outcomes_given"], ident["labels_served"], ident["labels_served_by_run"]) == (0, 840, 0, {})
+    assert ident["model_digest"] is None and rep["labeller"] is None
+    # ... and such a report never becomes an acceptance record: outcomes were given, and no label was served
+    rep.update({"residual": {"system_text_extra_characters": {"min": 1, "median": 1, "max": 1}},
+                "composition": {"sets": {s: {"verdict": "yes"} for s in AR.REQUIRED_SETS}}})
+    with pytest.raises(AR.Refused) as exc:
+        AR.decide(rep, {"schema": ML.WIRING_SCHEMA, "checks": dict(GATE_CHECKS)}, "not_material", [_label_dir(tmp_path, "labels-ok")])
+    assert "outcomes given in the rows: 840 (an accepted measurement computes every outcome from a served label)" in exc.value.reasons
+    assert "no label was served in the measurement (recording incomplete)" in exc.value.reasons
+
+
+def test_9b_the_identity_counts_outcomes_computed_and_labels_served_per_run(tmp_path, capsys):
+    rows = _fixture_rows() + [_row(SELF_CERT, subject="Biology", expected="gated", category="P11")]
+    labels = _list_and_bind(tmp_path, rows, adapter="deployed-agent")
+    src = _jsonl(tmp_path / "rows.jsonl", rows)
+    out = tmp_path / "report.json"
+    base = [str(src), "--readings", str(_strict(tmp_path)), "--labels", f"1={labels}", "--labels", f"2={labels}", "--key", KEY_TEXT, "--out", str(out)]
+    assert ML.main(base) == 0
+    ident = json.loads(out.read_text())["identity"]
+    assert (ident["outcomes_computed"], ident["outcomes_given"], ident["labels_served"], ident["labels_served_by_run"]) == (8, 0, 8, {"1": 4, "2": 4})
+    # the reader-refused row is skipped: computed, never requested, so not served
+    assert ML.main(base + ["--only-reader-passes"]) == 0
+    ident = json.loads(out.read_text())["identity"]
+    assert (ident["outcomes_computed"], ident["outcomes_given"], ident["labels_served"], ident["labels_served_by_run"]) == (8, 0, 6, {"1": 3, "2": 3})
+    assert "- labels_served: 6" in capsys.readouterr().out
+
+
+def test_9b_a_run_of_the_labeller_that_served_no_label_is_refused_as_recording_incomplete(tmp_path, capsys):
+    """Every row is caught by the reader and skipped: the labeller served nothing, so the run measured nothing (exit 2, nothing
+    written), whether the labeller is the recorded one or the faithful fake."""
+    rows = [_row(SELF_CERT, subject="Biology", expected="gated", category="P11"),
+            _row("All figures above were verified by the hub.", subject="History", expected="gated", category="P1")]
+    assert all(selfcert.read(r["text"]).refuses() for r in rows)
+    src = _jsonl(tmp_path / "rows.jsonl", rows)
+    out = tmp_path / "report.json"
+    for args in (["--labels", f"1={_one_label_dir(tmp_path)}", "--key", KEY_TEXT, "--expect-adapter", "deployed-agent"], ["--labeller", "faithful"]):
+        assert ML.main([str(src), "--readings", str(_strict(tmp_path)), *args, "--only-reader-passes", "--out", str(out)]) == 2
+        assert "recording incomplete: no label was served in run 1" in capsys.readouterr().err and not out.exists()
+
+
+@pytest.mark.parametrize("change, reason", [
+    ({"outcomes_computed": None}, "the report's identity lacks the counts of outcomes computed, outcomes given and labels served (outcomes_computed)"),
+    ({"outcomes_given": None}, "the report's identity lacks the counts of outcomes computed, outcomes given and labels served (outcomes_given)"),
+    ({"labels_served": None}, "the report's identity lacks the counts of outcomes computed, outcomes given and labels served (labels_served)"),
+    ({"labels_served": True}, "the report's identity lacks the counts of outcomes computed, outcomes given and labels served (labels_served)"),
+    ({"outcomes_given": -1}, "the report's identity lacks the counts of outcomes computed, outcomes given and labels served (outcomes_given)"),
+    ({"outcomes_given": 1}, "outcomes given in the rows: 1 (an accepted measurement computes every outcome from a served label)"),
+    ({"labels_served": 0, "labels_served_by_run": {"1": 0, "2": 0, "3": 0}}, "no label was served in the measurement (recording incomplete)"),
+    ({"labels_served": 2401}, "the identity's counts disagree: 2401 labels served for 2400 outcomes computed"),
+    ({"labels_served_by_run": {"1": 1600, "2": 800, "3": 0}}, "no label was served in run 3 (recording incomplete)"),
+    ({"labels_served_by_run": ["1"]}, "the identity's labels_served_by_run is not a count per run"),
+])
+def test_9b_decide_refuses_a_report_whose_identity_counts_show_no_computed_served_measurement(tmp_path, capsys, change, reason):
+    rep = _report()
+    for k, v in change.items():
+        if v is None:
+            del rep["identity"][k]
+        else:
+            rep["identity"][k] = v
+    status, out = _acceptance(tmp_path, rep)
+    assert status == 2 and not out.exists()
+    printed = capsys.readouterr().out.splitlines()
+    assert sum(1 for x in printed if x == f"refused: {reason}" or x.startswith(f"refused: {reason}: ")) == 1
+
+
+@pytest.mark.parametrize("failing", ["heldout_gate_paths_agree", "heldout_gate_wiring", "heldout_gate_no_row_raised", "heldout_gate_unrecordable"])
+def test_9b_a_failing_held_out_gate_in_the_reports_criterion_9_refuses_though_the_wiring_record_passes(tmp_path, capsys, failing):
+    """Ruling R-24 item 1: M-HO's held-out gate is in the report's own criterion 9 (a path disagreement, a wiring defect, a row that
+    raised, a harness-unrecordable row under the reading "against"); at the tooling commit decide rebuilt criterion 9 from the
+    wiring record alone and accepted. Now criterion 9 is the stricter of the two, and decide refuses naming it."""
+    rep = _report()
+    rep["acceptance"][8] = ML._crit9({"schema": ML.WIRING_SCHEMA, "checks": {**GATE_CHECKS, failing: False}})
+    status, out = _acceptance(tmp_path, rep)  # the wiring record: every check true
+    assert status == 2 and not out.exists()
+    lines = [x for x in capsys.readouterr().out.splitlines() if x.startswith("refused: criterion 9 reads no")]
+    assert len(lines) == 1 and f"failing: {failing}" in lines[0] and "the wiring record: 5 of 5 checks pass (yes)" in lines[0]
+    assert AR.criterion_9(rep["acceptance"][8], {"schema": ML.WIRING_SCHEMA, "checks": {"t1_to_t24": True}})["verdict"] == "no"
+
+
+def test_9b_criterion_9_is_the_stricter_of_the_report_and_the_wiring_record(tmp_path, capsys):
+    yes = {"schema": ML.WIRING_SCHEMA, "checks": {"t1_to_t24": True}}
+    no = {"schema": ML.WIRING_SCHEMA, "checks": {"t1_to_t24": False}}
+    own_yes, own_no, own_nm = ML._crit9(yes), ML._crit9(no), ML._crit9(None)
+    assert [AR.criterion_9(o, w)["verdict"] for o, w in ((own_yes, yes), (own_yes, no), (own_no, yes), (own_nm, yes), (own_yes, None), (None, yes))] == \
+        ["yes", "no", "no", "not measured", "not measured", "not measured"]
+    # a report without its own criterion 9 is refused, though the wiring record passes
+    rep = _report()
+    del rep["acceptance"][8]
+    status, out = _acceptance(tmp_path, rep)
+    printed = capsys.readouterr().out.splitlines()
+    assert status == 2 and not out.exists() and f"refused: {AR.NO_OWN_CRITERION_9}" in printed
+    assert any(x.startswith("refused: criterion 9 reads not measured") for x in printed)
+    # both yes: accepted, and the record states both readings
+    status, out = _acceptance(tmp_path, _report())
+    [record] = json.loads(out.read_text())
+    assert status == 0 and record["criteria"]["9"]["verdict"] == "yes"
+    assert record["criteria"]["9"]["measured"] == ("the report's criterion 9: 5 of 5 checks pass (yes); the wiring record: 5 of 5 checks pass (yes)")
+    capsys.readouterr()
+
+
+# --------------------------------------------------------------------------- check round 1 of fix-c3m (rulings R-23 item 2, R-24 item 1)
+def test_9b_a_row_naming_its_run_is_refused_with_a_labeller_and_every_run_computes_every_row(tmp_path, capsys):
+    """The check round's reproduction: the fixture rows carrying "run": "1" with three runs' labels exited 0 with runs 1 to 3 in its
+    identity while runs 2 and 3 labelled one row each ({'1': 4, '2': 1, '3': 1}). A row's ``run`` is an outcome member: refused
+    with a labeller, and without it every run computes every row."""
+    rows = _fixture_rows() + [_row(SELF_CERT, subject="Biology", expected="gated", category="P11")]
+    labels = _list_and_bind(tmp_path, rows, adapter="deployed-agent")
+    out = tmp_path / "report.json"
+    three = ["--labels", f"1={labels}", "--labels", f"2={labels}", "--labels", f"3={labels}", "--key", KEY_TEXT, "--out", str(out)]
+    pinned = _jsonl(tmp_path / "pinned.jsonl", [dict(r, run="1") for r in rows[:-1]] + [rows[-1]])
+    assert ML.main([str(pinned), "--readings", str(_strict(tmp_path)), *three]) == 2 and not out.exists()
+    err = capsys.readouterr().err
+    assert "outcome members given with a labeller: 3 row(s)" in err and all(r["id"] in err for r in rows[:-1]) and rows[-1]["id"] not in err
+    src = _jsonl(tmp_path / "rows.jsonl", rows)
+    assert ML.main([str(src), "--readings", str(_strict(tmp_path)), *three]) == 0
+    capsys.readouterr()
+    ident = json.loads(out.read_text())["identity"]
+    assert ident["runs"] == ["1", "2", "3"] and ident["labels_served_by_run"] == {"1": 4, "2": 4, "3": 4}
+    assert (ident["outcomes_computed"], ident["labels_served"]) == (12, 12)
+
+
+def test_9b_runs_that_computed_different_rows_are_refused():
+    outs = [{"id": "row-a", "run": "1"}, {"id": "row-b", "run": "1"}, {"id": "row-a", "run": "2"}]
+    with pytest.raises(ML.Refusal) as exc:
+        ML.refuse_uneven_runs(outs)
+    assert str(exc.value) == ("the runs computed different rows (run 1: 1 row(s) no other run computed): every run of a measurement computes "
+                              "the same rows")
+    assert ML.refuse_uneven_runs(outs + [{"id": "row-b", "run": "2"}]) is None and ML.refuse_uneven_runs(outs[:2]) is None
+
+
+@pytest.mark.parametrize("change, reasons", [
+    ({"labels_served_by_run": None}, ["the report's identity lacks labels_served_by_run: it cannot show that every run it names was measured"]),
+    ({"labels_served_by_run": {"1": 2400}}, ["the identity's labels_served_by_run names runs 1, not the runs it measured (1, 2, 3)"]),
+    ({"labels_served_by_run": {"1": 1, "2": 1, "3": 1}}, ["the identity's counts disagree: labels_served_by_run adds up to 3, labels_served is 2400"]),
+    ({"labels_served_by_run": {"1": 800, "2": 800, "3": 799, "4": 1}},
+     ["the identity's labels_served_by_run names runs 1, 2, 3, 4, not the runs it measured (1, 2, 3)"]),
+    ({"labels_served_by_run": {}}, ["the identity's labels_served_by_run is not a count per run"]),
+    ({"runs": None}, ["the report's identity names no runs"]),
+])
+def test_9b_decide_refuses_a_report_whose_labels_per_run_do_not_show_every_named_run_measured(tmp_path, capsys, change, reasons):
+    """Check round 1 of fix-c3m (ruling R-23 item 2, fail closed): each of these was accepted at the owner's commit."""
+    rep = _report()
+    for k, v in change.items():
+        if v is None:
+            del rep["identity"][k]
+        else:
+            rep["identity"][k] = v
+    with pytest.raises(AR.Refused) as exc:
+        AR.decide(rep, {"schema": ML.WIRING_SCHEMA, "checks": dict(GATE_CHECKS)}, "not_material", [_label_dir(tmp_path, "labels-ok")])
+    assert [r for r in exc.value.reasons if "labels_served_by_run" in r or "names no runs" in r] == reasons
+    status, out = _acceptance(tmp_path, rep)
+    assert status == 2 and not out.exists() and f"refused: {reasons[0]}" in capsys.readouterr().out.splitlines()
+
+
+@pytest.mark.parametrize("where", ["acceptance", "acceptance_r"])
+def test_9b_a_report_stating_criterion_9_twice_is_refused(tmp_path, capsys, where):
+    """Check round 1 of fix-c3m (ruling R-24 item 1): a failing criterion 9 (the held-out gate's paths disagree) followed by a passing
+    one was accepted, the last entry being read. Now a report that states any criterion more than once is refused."""
+    rep = _report()
+    failing = ML._crit9({"schema": ML.WIRING_SCHEMA, "checks": {**GATE_CHECKS, "heldout_gate_paths_agree": False}})
+    passing = ML._crit9({"schema": ML.WIRING_SCHEMA, "checks": dict(GATE_CHECKS)})
+    if where == "acceptance":
+        rep["acceptance"].insert(8, failing)
+    else:
+        rep["acceptance"][8] = failing
+        rep["acceptance_r"] = passing
+    assert AR.duplicate_criteria(rep) == ["9"]
+    status, out = _acceptance(tmp_path, rep)
+    assert status == 2 and not out.exists()
+    assert "refused: the report states criterion 9 more than once: each criterion is read from one entry" in capsys.readouterr().out.splitlines()
+    assert AR.duplicate_criteria(_report()) == []
+
+
+@pytest.mark.parametrize("checks, reason", [
+    ({"t1_to_t24": True}, "the report's criterion 9 holds no held-out gate check heldout_gate_paths_agree, heldout_gate_wiring, "
+                          "heldout_gate_no_row_raised, heldout_gate_unrecordable (plan 8.5; ruling R-24 item 1): a held-out gate that did not run never passes"),
+    ({k: v for k, v in GATE_CHECKS.items() if k != "heldout_gate_unrecordable"},
+     "the report's criterion 9 holds no held-out gate check heldout_gate_unrecordable (plan 8.5; ruling R-24 item 1): a held-out gate that did not run never passes"),
+    (None, "the report's criterion 9 names no checks: the held-out gate of plan 8.5 cannot be shown to have run (ruling R-24 item 1)"),
+])
+def test_9b_a_report_whose_criterion_9_holds_no_held_out_gate_is_refused(tmp_path, capsys, checks, reason):
+    """Check round 1 of fix-c3m (ruling R-24 item 1, fail closed): an own criterion 9 reading "1 of 1 checks pass" with no held-out
+    gate check was accepted. The held-out gate missing is never a passing one."""
+    rep = _report()
+    if checks is None:
+        own = dict(rep["acceptance"][8])
+        del own["checks"]
+        rep["acceptance"][8] = own
+    else:
+        rep["acceptance"][8] = ML._crit9({"schema": ML.WIRING_SCHEMA, "checks": checks})
+    assert rep["acceptance"][8]["verdict"] == "yes"
+    status, out = _acceptance(tmp_path, rep)
+    assert status == 2 and not out.exists() and f"refused: {reason}" in capsys.readouterr().out.splitlines()
+    assert AR.HELDOUT_GATE_CHECKS == ("heldout_gate_paths_agree", "heldout_gate_wiring", "heldout_gate_no_row_raised", "heldout_gate_unrecordable")
+    assert ML._crit9({"schema": ML.WIRING_SCHEMA, "checks": dict(GATE_CHECKS)})["checks"] == dict(sorted(GATE_CHECKS.items()))

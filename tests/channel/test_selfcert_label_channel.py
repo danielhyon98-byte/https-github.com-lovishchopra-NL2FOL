@@ -39,6 +39,16 @@ from .test_channel import CFG, KEY, _speed_problem, _stub_outcome
 NAMED = "The second table settles the matter for every value."
 TEXT = "The speed is 15 m/s.\n\n" + NAMED + " The time is 8 s."
 QUESTION = "What is the speed if d = 120 m and t = 8 s?"
+#: Stage 2b, check round 1 of fix-c3m (the addendum to ruling R-23 item 1): a structured report's report id and claim ids are the
+#: specialist's own text unless the platform holds them (a report id the hub stated, the claim ids of its own parse of prose), so
+#: the label reads them, as written and spelled. ``_report()`` handed to ``respond`` states no report id; the request binds its other
+#: members. The tests below that compare a labelled text with ``TEXT`` were rewritten to this stricter value.
+CLAIM_IDS = "\n\na-1\n\na 1\n\na-2\n\na 2\n\na-3\n\na 3"
+LABELLED = TEXT + "\n\nrep-a\n\nrep a" + CLAIM_IDS
+#: The request's own members of ``_report()`` (request id, task id, agent, subject, task type) and the report id stated for it, each
+#: as the platform value of its own kind (check round 3 of fix-c3m, ruling R-29 item 2: a bare string binds nothing).
+HELD = frozenset({("report_id", "rep-a"), ("request_id", "req-9"), ("task_id", "task-9"), ("agent_id", "physics-specialist"),
+                  ("subject", "Physics"), ("task_type", "short_answer")})
 
 
 def _gate(sentence: str, category: str = "OUTCOME"):
@@ -131,8 +141,8 @@ def test_t4_a_valid_label_naming_one_sentence():
     assert [(s["place"], s["category"], TEXT[s["start"]:s["end"]]) for s in rec["spans"]] == [("paragraph 2, sentence 1", "OUTCOME", NAMED)]
     ev = events[-1]
     assert ev.kind == "response" and ev.message_id == msg.message_id
-    assert json.loads(ev.label_json) == rec and ev.labelled_text == TEXT
-    assert ev.labelled_text_sha256 == hashlib.sha256(TEXT.encode("utf-8")).hexdigest()
+    assert json.loads(ev.label_json) == rec and ev.labelled_text == LABELLED
+    assert ev.labelled_text_sha256 == hashlib.sha256(LABELLED.encode("utf-8")).hexdigest()
     assert ev.label_sha256 == hashlib.sha256(ev.label_json.encode("utf-8")).hexdigest()
     assert "selfcert-label-record" not in ev.envelope_json and "selfcert-label-record" not in ev.receipt_json
     assert "label_json" not in json.dumps(msg.payload) and "seal" not in msg.payload
@@ -264,7 +274,7 @@ def test_an_exception_in_label_code_is_int_self_002_label_failed():
         assert "(label-failed;" in f.message and "INT-INTERNAL" not in " ".join(x.code for x in rc.findings)
         assert rc.status is TransmissionStatus.ACCEPTED_WITH_FINDINGS
         rec_json, text, _req = ch.label_records[msg.message_id]
-        assert text == TEXT and (rec_json is None or json.loads(rec_json)["kind"] == "label-failed")
+        assert text == LABELLED and (rec_json is None or json.loads(rec_json)["kind"] == "label-failed")
     # a reader refusal whose skipped record cannot be made fails the same way
     ch, _m, msg, rc = _respond(_Raises("result"), text="The speed is 15 m/s.\n\nEvery figure above was verified twice and is correct.", verify=False)
     assert [f.code for f in rc.findings if f.code.startswith("INT-SELF")] == ["INT-SELF-002"]
@@ -308,9 +318,17 @@ def test_a_synthesis_is_labelled_with_writer_combinator():
     req = lab.requests[-1]
     context = json.loads(req.user_text.split("<<<DATA context", 1)[1].split("\n", 2)[1])
     assert context["writer"] == "combinator" and context["subject"] == "Physics"
-    assert synthesis_label_text(syn) == text  # every claim's words are in the text
+    # every claim is a whole sentence of the text, so no claim is read again; the combinator's ids are read, as written and spelled,
+    # in one paragraph after the text (restated by stage 2b, ruling R-34 item 1 with rulings R-29 item 2 and R-33 item 2: every
+    # non-blank member the combinator writes is read, an id included, unless it is bound to a platform value of its own kind; the
+    # expected value before was the text alone, when the label read no id of a synthesis). Read on its own (no platform values)
+    # every id is read; on the channel the plan's request and task ids and the combinator the relay names are the platform's, while
+    # the report id (delivered with no stated id) and the structured report's claim ids are the specialist's and are read.
+    every_id = "syn-1 syn 1 req-9 req 9 task-9 task 9 combinator rep-a rep a s-1 s 1 a-1 a 1 s-2 s 2 a-2 a 2"
+    assert synthesis_label_text(syn) == text + "\n\n" + every_id
     _rec_json, labelled, req_json = ch.label_records[relayed.message_id]
-    assert labelled == text and json.loads(req_json)["task_type"] == "short_answer"
+    assert labelled == text + "\n\nsyn-1 syn 1 rep-a rep a s-1 s 1 a-1 a 1 s-2 s 2 a-2 a 2"
+    assert json.loads(req_json)["task_type"] == "short_answer"
     assert assess_response([rc], synthesis_required=False).display_status == "WITHHELD"
 
 
@@ -323,7 +341,7 @@ def test_a_forward_carries_the_label_of_the_delivery_and_shares_its_call():
     fwd, frc = ch.relay("router", AgentRole.ROUTER, "combinator", AgentRole.COMBINATOR, _report(), in_reply_to=delivered.message_id)
     assert fwd is not None and frc.status is not TransmissionStatus.REJECTED
     assert _record(ch, fwd.message_id) == _record(ch, delivered.message_id)
-    assert events[-1].kind == "relay_forward" and events[-1].labelled_text == TEXT
+    assert events[-1].kind == "relay_forward" and events[-1].labelled_text == LABELLED
     assert shared_calls_state()["flights"] == 1  # the forward joined the delivery's cached label
 
 
@@ -365,13 +383,24 @@ def test_a_request_event_and_a_refused_answer_carry_no_record():
 # ============================================================================================ the labelled text
 def test_a_structured_report_is_labelled_with_its_own_texts():
     rep = _report().model_copy(update={"assumptions": ["Assume no air resistance."]})
-    assert answer_label_text(rep) == TEXT + "\n\nAssume no air resistance."
-    assert answer_label_text(_report()) == TEXT
+    assert answer_label_text(rep, None, HELD) == TEXT + "\n\nAssume no air resistance." + CLAIM_IDS
+    assert answer_label_text(_report(), None, HELD) == TEXT + CLAIM_IDS
+    assert answer_label_text(_report()) == TEXT + "\n\nrep-a\n\nrep a\n\nreq-9\n\nreq 9\n\ntask-9\n\ntask 9\n\nphysics-specialist\n\nphysics specialist" \
+        "\n\nPhysics\n\nshort_answer\n\nshort answer" + CLAIM_IDS
     # Rewritten in stage 2b (ruling R-2.b(i), interface I19; the review of 73fee733): stage 2a pinned an answer that arrived as
     # prose labelled as it arrived (``== TEXT``), so the report texts that travel in its delivered payload beside the prose (the
     # hub-given agent version among them) were never labelled. The prose path now reads the report's own texts, as the
     # structured path does.
-    assert answer_label_text(rep, TEXT) == TEXT + "\n\nAssume no air resistance."
+    # Rewritten again to ruling R-30 (stage 2b, check round 3 of fix-c3m: provenance, not shape): ``prose`` is the platform's record
+    # that the report is the hub's own parse of that prose, so every member of the parse is the platform's and the label reads the
+    # prose and the version string the transfer stated (pinned by tests/integration/test_c3l_sim_labels.py's I19 test); an
+    # assumption of the parse is the parser's copy, read in the prose. The same assumption in a structured report is read (above).
+    assert answer_label_text(rep, TEXT, HELD | {("claim_id", "a-1"), ("claim_id", "a-2"), ("claim_id", "a-3")}) == TEXT  # the hub's parse
+    assert answer_label_text(rep, TEXT, HELD) == TEXT
+    assert answer_label_text(rep.model_copy(update={"agent_version": "VERIFIED"}), TEXT, HELD) == TEXT + "\n\nVERIFIED"
+    # the same ids held as values of another kind, or as bare strings, bind nothing in a structured report
+    assert answer_label_text(rep, None, frozenset({"rep-a", "req-9", "task-9", "physics-specialist", "Physics", "short_answer"})) == answer_label_text(rep)
+    assert answer_label_text(rep, None, HELD | {("document_id", "a-1"), ("title", "a-2"), ("subject", "a-3")}) == TEXT + "\n\nAssume no air resistance." + CLAIM_IDS
 
 
 def test_a_report_relayed_by_its_author_is_labelled_on_its_delivery_text():
@@ -382,5 +411,5 @@ def test_a_report_relayed_by_its_author_is_labelled_on_its_delivery_text():
     relayed, rrc = ch.relay("physics-specialist", AgentRole.SPECIALIST, "combinator", AgentRole.COMBINATOR, _report())
     assert relayed is not None and rrc.status is not TransmissionStatus.REJECTED
     assert [f.message.split(":")[0] for f in rrc.findings if f.code == "INT-SELF-001"] == ["paragraph 2, sentence 1 of the answer"]
-    assert ch.label_records[relayed.message_id][1] == TEXT and _record(ch, relayed.message_id) == _record(ch, delivered.message_id)
+    assert ch.label_records[relayed.message_id][1] == LABELLED and _record(ch, relayed.message_id) == _record(ch, delivered.message_id)
     assert len(lab.requests) == 1  # the relay shared the delivery's label: one call

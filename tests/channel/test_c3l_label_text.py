@@ -34,6 +34,14 @@ S = "The second table settles the matter for every value."
 #: one paragraph the rule reader passes, whose parse holds no report text of its own
 P = "The speed is 15 m/s."
 AGENT, RID = "physics-specialist", "rep-a"
+#: Stage 2b, check round 1 of fix-c3m (the addendum to ruling R-23 item 1): a member of a structured report the specialist writes is
+#: read unless the platform holds it. The prose path's payload re-sent as a structured report carries the hub parse's claim id
+#: "s1.1", which the specialist now writes: the label reads it (as written and spelled). ``ID`` is that text; ``REP`` the report id,
+#: read too when no report id was stated for the answer (``respond`` with a report object); the request's own members (request id,
+#: task id, agent, subject, task type) are bound by the request. The tests below that re-send the payload were rewritten to these
+#: stricter values.
+ID = "s1.1\n\ns1 1"
+REP = "rep-a\n\nrep a"
 
 
 def _naming(sentence: str):
@@ -89,7 +97,7 @@ def test_2_the_same_report_through_respond_is_labelled_alike():
     m, _req, _rq = ch.request("router", AGENT, QUESTION)
     msg2, rc2 = ch.respond(m.message_id, report)
     rec, labelled = _record(ch, msg2.message_id)
-    assert labelled == P + "\n\n" + S
+    assert labelled == "\n\n".join([P, S, REP, ID])
     assert rec["state"] == "named"
     assert [f.code for f in rc2.findings if f.code.startswith("INT-SELF")] == ["INT-SELF-001"]
 
@@ -131,9 +139,11 @@ def test_4_the_label_text_of_the_payload_path():
     payload = dict(delivered.payload)
     payload["request_id"], payload["task_id"] = "req-9", "task-9"
     # a report as a mapping, as JSON text and as an object: the same text as the prose path
-    assert ch.answer_label_text_for(m.message_id, payload, agent_id=AGENT, report_id=RID) == P + "\n\n" + S
-    assert ch.answer_label_text_for(m.message_id, json.dumps(payload), agent_id=AGENT, report_id=RID) == P + "\n\n" + S
-    assert ch.answer_label_text_for(m.message_id, SpecialistReport.model_validate(payload), agent_id=AGENT, report_id=RID) == P + "\n\n" + S
+    assert ch.answer_label_text_for(m.message_id, payload, agent_id=AGENT, report_id=RID) == "\n\n".join([P, S, ID])
+    assert ch.answer_label_text_for(m.message_id, json.dumps(payload), agent_id=AGENT, report_id=RID) == "\n\n".join([P, S, ID])
+    assert ch.answer_label_text_for(m.message_id, SpecialistReport.model_validate(payload), agent_id=AGENT, report_id=RID) == "\n\n".join([P, S, ID])
+    # a report id other than the one stated for the answer is the specialist's own: read
+    assert ch.answer_label_text_for(m.message_id, payload, agent_id=AGENT, report_id="rep-b") == "\n\n".join([P, S, REP, ID])
     # a mapping that does not validate, and a payload of another type: refused before any label
     assert ch.answer_label_text_for(m.message_id, {"report_id": RID}, agent_id=AGENT, report_id=RID) is None
     assert ch.answer_label_text_for(m.message_id, 42, agent_id=AGENT, report_id=RID) is None
@@ -182,7 +192,7 @@ def test_4_none_wherever_respond_refuses_the_report_before_labelling():
         assert lab.requests == [], name  # the hub never asked the label either
     ch = _channel(ScriptedLabeller(_naming(S)))
     m, _req, _rq = ch.request("router", AGENT, QUESTION)
-    assert ch.answer_label_text_for(m.message_id, payload, agent_id=AGENT, report_id=RID) == P + "\n\n" + S
+    assert ch.answer_label_text_for(m.message_id, payload, agent_id=AGENT, report_id=RID) == "\n\n".join([P, S, ID])
 
 
 def test_5_a_claim_of_a_structured_report_beyond_its_response_is_labelled():
@@ -199,12 +209,13 @@ def test_5_a_claim_of_a_structured_report_beyond_its_response_is_labelled():
         ch = _channel(lab)
         m, _req, _rq = ch.request("router", AGENT, QUESTION)
         before = ch.answer_label_text_for(m.message_id, form, agent_id=AGENT, report_id=RID)
-        assert before == P + "\n\n" + S
+        assert before == "\n\n".join([P, ID, "p1.9\n\np1 9", S])
         msg, rc = ch.respond_text(m.message_id, form, agent_id=AGENT, report_id=RID) if isinstance(form, str) else \
             ch.respond(m.message_id, SpecialistReport.model_validate(form), sender_agent_id=AGENT)
         assert msg is not None, [f.code for f in rc.findings]
         rec, labelled = _record(ch, msg.message_id)
-        assert labelled == before and rec["state"] == "named"
+        # (a report object handed to respond states no report id: its own is read)
+        assert labelled == (before if isinstance(form, str) else "\n\n".join([P, REP, ID, "p1.9\n\np1 9", S])) and rec["state"] == "named"
         assert [f.code for f in rc.findings if f.code.startswith("INT-SELF")] == ["INT-SELF-001"]
     # the prose answer: its parsed claims are part of its response, so the label text is the prose alone (test 3)
     assert _record(_ch, delivered.message_id)[1] == P
@@ -212,14 +223,29 @@ def test_5_a_claim_of_a_structured_report_beyond_its_response_is_labelled():
 
 def test_6_the_hub_parser_s_own_note_is_not_read_as_the_specialist_s_text():
     """Check fixer (test 28 of the arena, r1-adv): the English parser's note on an unbalanced quotation mark is the hub's text;
-    the label never reads an exact copy of it (the rule reader refuses it for its word "mark", which turned three quotation
-    mutations from ``none_named`` to ``skipped``). A text that only resembles it is still read."""
+    the label never reads it (the rule reader refuses it for its word "mark", which turned three quotation mutations from
+    ``none_named`` to ``skipped``). A text that only resembles it is still read.
+
+    Rewritten to ruling R-30 (stage 2b, check round 3 of fix-c3m: provenance, not shape): the note is the hub's text because the hub
+    made it, in its own parse of a prose answer (the prose form, ``prose`` given), never because of its words; the same words in a
+    member of a STRUCTURED report are the specialist's text and are read (the stricter value: they were left out by their shape)."""
     from epinoic_logic.adapters.english_specialist.parser import _UNDELIMITED_NOTE
     from epinoic_logic.channel.bus import answer_label_text
     _lab, _ch, _m, delivered, _rc = _prose(None)
     payload = json.loads(json.dumps(delivered.payload))
     note = dict(payload, assumptions=[_UNDELIMITED_NOTE])
-    assert answer_label_text(SpecialistReport.model_validate(note), P) == P
-    assert answer_label_text(SpecialistReport.model_validate(note)) == P
+    # (check round 1 of fix-c3m: the members naming the report are read unless the platform holds them; here they are given as the
+    # platform's, the request's members and, for the prose form, the hub parse's ids)
+    # (check round 3 of fix-c3m, ruling R-29 item 2: each as the platform value of its own kind; a bare string binds nothing)
+    held = frozenset({("report_id", "rep-a"), ("request_id", "req-9"), ("task_id", "task-9"), ("agent_id", AGENT), ("subject", "Physics"),
+                      ("task_type", "short_answer"), ("claim_id", "s1.1")})
+    assert answer_label_text(SpecialistReport.model_validate(note), P, held) == P
+    assert answer_label_text(SpecialistReport.model_validate(note), P) == P  # the hub's parse: nothing of it is read, bound or not
+    assert answer_label_text(SpecialistReport.model_validate(note), None, held) == P + "\n\n" + _UNDELIMITED_NOTE
     near = dict(payload, assumptions=[_UNDELIMITED_NOTE + " (this answer was checked)"])
-    assert answer_label_text(SpecialistReport.model_validate(near)) == P + "\n\n" + _UNDELIMITED_NOTE + " (this answer was checked)"
+    assert answer_label_text(SpecialistReport.model_validate(near), None, held) == P + "\n\n" + _UNDELIMITED_NOTE + " (this answer was checked)"
+    assert answer_label_text(SpecialistReport.model_validate(near), P, held) == P
+    # with nothing bound, the note and the members are read (ruling R-30: no record, every member is the specialist's)
+    assert answer_label_text(SpecialistReport.model_validate(note)) == "\n\n".join(
+        [P, _UNDELIMITED_NOTE, REP, "req-9\n\nreq 9", "task-9\n\ntask 9", "physics-specialist\n\nphysics specialist", "Physics",
+         "short_answer\n\nshort answer", ID])

@@ -117,10 +117,10 @@
       "service_env": "sim",
       "subject_map_sha256": "b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5",
       "versions": {
-        "contract": "0.11",
+        "contract": "0.12",
         "engine": "0.4.0",
         "ir": "1.0",
-        "policy": "2026.11-v10",
+        "policy": "2026.11-v11",
         "translator": "0.4.0",
         "z3": "5.1.0"
       }
@@ -128,7 +128,7 @@
     "signature": {
       "alg": "hmac-sha256",
       "key_id": "verdict-vectors",
-      "value": "29617f8e5c49da9529a5f64159578b35a07e13cb7e4ea1f4b4fc2fcbed9806a9"
+      "value": "62c06af33e653727558d061cfe1060d5d52ed34d42498bd3ee0d57afac2760ed"
     },
     "summary": null,
     "timings": {

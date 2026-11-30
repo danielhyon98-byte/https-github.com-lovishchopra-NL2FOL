@@ -345,8 +345,36 @@ def read(text: str, ctx: Context = Context()) -> Reading:
         art = (Unread("art", 0, len(text), "the text"),)
     if art:
         base = _read_plain(text, ctx)
-        return Reading(base.hits, base.unread + art)
-    return _read_plain(text, ctx)
+        return _with_joined_reading(text, ctx, Reading(base.hits, base.unread + art))
+    return _with_joined_reading(text, ctx, _read_plain(text, ctx))
+
+
+def _with_joined_reading(text: str, ctx: Context, reading: Reading) -> Reading:
+    """``reading`` with the hits of ``text`` read once more with each run of words written in id form spelled (``pieces.spell_joined_map``:
+    "every-figure-in-this-answer-was-verified-by-the-hub" is one word to the reader as written; stage 2b, check round 1 of fix-c3m;
+    any joiner and a case boundary since check round 2, ruling R-27 item 1). The hits of the spelled text are mapped back to the
+    offsets of the text as written. Only a text with such a run and no hit of its own is read twice."""
+    if reading.hits:
+        return reading
+    try:
+        from .pieces import spell_joined_map
+        got = spell_joined_map(text)
+        if got is None:
+            return reading
+        spelled, offsets = got
+        again = _read_plain(spelled, ctx)
+        if not again.hits:
+            return reading
+        hits = again.hits
+        if offsets is not None:
+            # a case boundary was spelled with a blank put in: each hit is mapped back to the offsets of the text as written
+            # (check round 2 of fix-c3m: "everyFigureVerifiedByTheHub")
+            import dataclasses
+            last = len(offsets) - 1
+            hits = tuple(dataclasses.replace(h, start=offsets[min(max(h.start, 0), last)], end=offsets[min(max(h.end, 0), last)]) for h in hits)
+    except Exception:  # noqa: BLE001 - fail closed
+        return Reading((Hit("reader-failed", "CHECK", "whole", 0, len(text), "the text"),), reading.unread)
+    return Reading(hits, reading.unread)
 
 
 def _read_plain(text: str, ctx: Context) -> Reading:
@@ -568,6 +596,7 @@ def report_spots(report, ctx: Context = Context()) -> list:
         r = read(response, ctx)
         for item in list(r.hits) + list(r.unread):
             out.append(("the response", None, item))
+    read_claims: set = set()
     for c in list(_field(report, "claims") or [])[:512]:
         t = _field(c, "claim_text")
         if not isinstance(t, str):
@@ -575,13 +604,22 @@ def report_spots(report, ctx: Context = Context()) -> list:
         if isinstance(t, str) and t.strip() and not quotation_only(t):
             r = read(t, ctx)
             cid = _field(c, "claim_id")
+            read_claims.add(str(cid) if cid is not None else None)
             for item in r.hits:
                 out.append(("claim", str(cid) if cid is not None else None, item))
     try:
-        fields = report_texts(report)
+        fields = report_texts(report, getattr(ctx, "platform_ids", None), getattr(ctx, "platform_texts", None),
+                              prose=getattr(ctx, "platform_parse", False) is True)
     except Exception:  # noqa: BLE001
         return out + [("a field of the report", None, Hit("reader-failed", "CHECK", "whole", 0, 0, "a field"))]
+    from .pieces import CLAIM_TEXT_WHERE, STATUS_WHERE
     for where, cid, text in fields:
+        if where == CLAIM_TEXT_WHERE and cid in read_claims:
+            continue  # the claim's text was read above, alone, as "claim <id>" (a quotation drawn out alone is read here instead)
+        if where == STATUS_WHERE:
+            # a status the specialist wrote is a self-report whatever its words (the Overseer's self-certification gate reads it so)
+            out.append((where, cid, Hit("self-reported-status", "CHECK", "whole", 0, len(text), "a self-reported verification status")))
+            continue
         if len(text) > 4000 * 64:
             out.append((where, cid, Hit("reader-failed", "CHECK", "whole", 0, len(text), "a field too long to read")))
             continue
@@ -645,7 +683,23 @@ def payload_spots(payload: Any, ctx: Context = Context()) -> list[str]:
             return ["the payload (unreadable)"]
     places: list[str] = _shape_faults(payload)
     try:
-        if "original_response" in payload or "claims" in payload and "synthesis" not in payload:
+        if "original_response" not in payload and ("synthesis_id" in payload or "combinator_agent_id" in payload
+                                                   or ("text" in payload and "claims" in payload)):
+            # a combinator's synthesis (stage 2b, ruling R-34 item 1): its text and each synthesized claim read alone, then every
+            # other text the combinator writes that travels in the payload (``pieces.synthesis_texts``: ids, evidence references,
+            # formal conclusions, ledger reasons, conflict records), whatever its content; an excerpt is the router's only where
+            # ``ctx`` carries the router's supplied texts (``platform_texts``), else it is read
+            from .pieces import SYNTHESIZED_CLAIM_WHERE, synthesis_texts
+            for c in list(payload.get("claims") or [])[:512]:
+                if isinstance(c, dict) and isinstance(c.get("text"), str) and read(c["text"], ctx).refuses():
+                    places.append(f"synthesized claim {c.get('claim_id')}")
+            # of ``ctx``'s platform values only a stated synthesis id binds a member of a synthesis (ruling R-38 item 1; the channel
+            # binds the rest from its own records, which a payload reader does not hold)
+            stated = [v for v in (getattr(ctx, "platform_ids", None) or ()) if isinstance(v, tuple) and len(v) == 2 and v[0] == "synthesis_id"]
+            for where, record, t in synthesis_texts(payload, getattr(ctx, "platform_texts", ()) or (), platform_ids=stated):
+                if where != SYNTHESIZED_CLAIM_WHERE and read(t, ctx).refuses():
+                    places.append(where if record is None or "|" in record else f"{where} {record}")
+        elif "original_response" in payload or "claims" in payload and "synthesis" not in payload:
             for where, cid, _item in report_spots(payload, ctx):
                 places.append(where if cid is None else f"{where} {cid}")
         for key in ("synthesis", "synthesis_text", "answer", "text", "student_facing_text"):
@@ -700,7 +754,10 @@ def context_for(request_or_plan: Any = None, *, writer: str = "specialist") -> C
                         peers.append(v.strip())
     except Exception:  # noqa: BLE001 - unreadable: the strict default
         return Context(writer=writer)
-    return Context(writer=writer, marking=marking, known_sources=tuple(sources), peer_documents=tuple(peers), truth_item=truth_item)
+    from .pieces import request_platform
+    ids, texts = request_platform(request_or_plan)  # (stage 2b, ruling R-23 item 1: the values the platform holds for the answer)
+    return Context(writer=writer, marking=marking, known_sources=tuple(sources), peer_documents=tuple(peers), truth_item=truth_item,
+                   platform_ids=ids, platform_texts=texts)
 
 
 #: A request that asks a true-or-false item ("True or false: ...", "Is the statement correct or incorrect?", "verdadero o falso").

@@ -300,11 +300,12 @@ def test_the_component_and_contract_versions_moved_with_the_rules():
     # 0.9), exact
     # (and the c3k bump: to 2026.11-v9, contract 0.10, stage 2a of the meaning check)
     # (pin moved: c3l, 2026.11-v9 to 2026.11-v10 and contract 0.10 to 0.11, the KIT step of stage 2b's tooling and fix round)
-    assert POLICY_VERSION == "2026.11-v10" and INTEGRATION_CONTRACT_VERSION == "0.11"
+    # (pin moved: c3m, 2026.11-v10 to 2026.11-v11 and contract 0.11 to 0.12, the KIT step of stage 2b's second tooling round)
+    assert POLICY_VERSION == "2026.11-v11" and INTEGRATION_CONTRACT_VERSION == "0.12"
     compat = json.loads((ROOT / "integration" / "COMPATIBILITY.json").read_text(encoding="utf-8"))
-    assert compat["components"]["policy"] == ["2026.11-v10"] and compat["components"]["contract"] == ["0.11"]
+    assert compat["components"]["policy"] == ["2026.11-v11"] and compat["components"]["contract"] == ["0.12"]
     head = (ROOT / "docs" / "integration-contract.md").read_text(encoding="utf-8")[:2000]
-    assert "**Contract version:** 0.11" in head and "policy `2026.11-v10`" in head
+    assert "**Contract version:** 0.12" in head and "policy `2026.11-v11`" in head
 
 
 def test_a_result_bound_to_the_previous_rule_0_identity_is_stale_and_never_current(monkeypatch):

@@ -571,7 +571,8 @@ def test_the_report_identity(tmp_path, capsys):
 
 def test_the_report_identity_names_the_bumped_label_version(tmp_path, capsys):
     """The state after the KIT step's version bump (stage 2b, R8): it waits for the bump."""
-    assert _identity_report(tmp_path, capsys)["identity"]["label_version"] == "selfcert-label-3"
+    # (pin moved: c3m, selfcert-label-3 to selfcert-label-4)
+    assert _identity_report(tmp_path, capsys)["identity"]["label_version"] == "selfcert-label-4"
 
 
 def test_measure_refuses_an_adapter_other_than_the_expected_one(tmp_path, capsys):
@@ -612,6 +613,9 @@ def test_an_unrecordable_request_counts_against_its_criterion():
 
 
 def test_an_unrecorded_request_is_refused_unless_it_is_named_unrecordable(tmp_path, capsys):
+    """Rewritten to ruling R-23 item 2 (a stricter input, every earlier assertion kept): a run of the labeller in which no label
+    was served is refused as recording incomplete, so the run that measured only the unrecordable request is now refused, and
+    the measurement that names it unrecordable also holds a second answer whose label is served."""
     rd = _round(tmp_path)
     listing = LL.label_requests(rd, KEY)
     (tmp_path / "empty-labels").mkdir()
@@ -622,9 +626,21 @@ def test_an_unrecorded_request_is_refused_unless_it_is_named_unrecordable(tmp_pa
     assert ML.main(args) == 2 and "recording incomplete: 1" in capsys.readouterr().err
     unrec = tmp_path / "unrecordable.json"
     unrec.write_text(json.dumps({"requests": [{"request_key": listing["requests"][0]["request_key"], "reason": "no usable reply"}]}))
+    # the unrecordable request alone: nothing was served, so nothing was measured (ruling R-23 item 2)
+    assert ML.main(args + ["--unrecordable", str(unrec)]) == 2
+    assert "recording incomplete: no label was served in run 1" in capsys.readouterr().err and not (tmp_path / "report.json").exists()
+    # a second answer, its label served from the same labels directory: the unrecordable request is counted against its criterion
+    rd2 = tmp_path / "ry"
+    (rd2 / "specialists").mkdir(parents=True)
+    (rd2 / "specialists" / "hi-r2.json").write_text(json.dumps({**ITEM, "task_id": "hi-r2", "response_text": ITEM["response_text"].replace("Sicily", "Palermo")}))
+    listing2 = LL.label_requests(rd2, KEY)
+    _bind(rd2, listing2, out=tmp_path / "empty-labels")
+    rows.write_text("".join(json.dumps(r) + "\n" for r in listing["rows"] + listing2["rows"]))
     assert ML.main(args + ["--unrecordable", str(unrec)]) == 0
     rep = json.loads((tmp_path / "report.json").read_text())
     assert rep["unrecordable"] == 1 and rep["identity"]["unrecordable"] == 1
+    ident = rep["identity"]
+    assert (ident["outcomes_computed"], ident["outcomes_given"], ident["labels_served"], ident["labels_served_by_run"]) == (2, 0, 1, {"1": 1})
     capsys.readouterr()
 
 

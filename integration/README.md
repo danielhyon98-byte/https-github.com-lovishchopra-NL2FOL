@@ -42,7 +42,8 @@ integration/
   vectors/                      golden vectors shared by all three repositories (synthetic data only)
     canonical/ handshake/ decision-table/ verdict-binding/ chat-contract/ codes/ router-port/
     specialist-port/v1/ specialist-port/v2/
-  tools/                        generate.py (compat, schemas), vectors.py, build_corpus.py, manifest.py
+  tools/                        generate.py (compat, schemas, and the package's generated copy of label-acceptance.json,
+                                which load_acceptance reads by default), vectors.py, build_corpus.py, manifest.py
   website/
     src/verify/                 the Worker's adapter: canonical-json, sha256, compat, subject-map, codes, decision-table,
                                 release-gate, specialist-port, router-port, translator-client, verification,
@@ -68,7 +69,7 @@ docs/INTEGRATION_PROTOCOL.md    the protocol in the translator's documentation s
 ## Regenerating generated files (never edit them by hand)
 
 ```
-python integration/tools/generate.py        # compat.py, compat.js, subject-map.js, schemas/  (--check to verify)
+python integration/tools/generate.py        # compat.py, acceptance_data.py, compat.js, subject-map.js, schemas/  (--check to verify)
 python integration/tools/vectors.py         # vectors/                                        (--check)
 python integration/tools/build_corpus.py    # sim/corpus/synthetic/                           (--check)
 python integration/tools/manifest.py        # MANIFEST.sha256 files, last                     (--check)

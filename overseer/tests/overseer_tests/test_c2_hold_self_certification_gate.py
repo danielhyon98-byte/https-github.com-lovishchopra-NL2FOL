@@ -299,9 +299,13 @@ def test_a_claim_of_any_role_and_a_self_reported_status_are_read():
     assert self_reporting_notes(report) == ["c1"]
     assert self_reported_statuses(report) == ["c2"]  # an eligibility says nothing about a check
     refusals = _self_certification_refusals(SimpleNamespace(report=report))
-    assert refusals == ["claim c2 (a self-reported verification status)"]
+    # (rewritten to the stricter value, stage 2b, fix-c3m, rulings R-29 item 3 and R-30: with no record that the platform parsed the
+    # report from prose, a claim's text that is no copy of the response is the specialist's text beside it, so the field reader names
+    # claim c1's text as well)
+    assert refusals == ["claim c2 (a self-reported verification status)", "the text of claim c1 (a self-report beside the response)"]
     report.original_response = "The treaty was signed in 1919.\n\n" + REPORTED[1]
-    assert _self_certification_refusals(SimpleNamespace(report=report)) == ["paragraph 2", "claim c2 (a self-reported verification status)"]
+    assert _self_certification_refusals(SimpleNamespace(report=report)) == [
+        "paragraph 2", "claim c2 (a self-reported verification status)", "the text of claim c1 (a self-report beside the response)"]
     assert _self_certification_refusals(SimpleNamespace(report=None)) == ["the answer as a whole (no journaled report)"]
 
 

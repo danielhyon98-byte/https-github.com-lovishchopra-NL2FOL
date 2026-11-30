@@ -24,9 +24,12 @@ withhold. This module is the service's side of it:
   NOW, and its stored raw reply is re-validated under the current package (``selfcert_label.RecordedLabeller``); the label
   version and label digest a file carries are its provenance (the package it was recorded under), checked for their form and
   never compared with the current package. :func:`recorded_under` and :func:`served_under` report both.
-* **Acceptance records** :func:`load_acceptance`: ``integration/label-acceptance.json`` (interface I11; ``[]`` until a
-  measurement is accepted). A record admits a provider labeller only for the pair it measured: the current label version and
-  label digest and the model digest; a later change that moves the label digest makes it stale (``KIT-HS-019``, ruling R-1.4).
+* **Acceptance records** :func:`load_acceptance`: the reviewed file ``integration/label-acceptance.json`` (interface I11;
+  ``[]`` until a measurement is accepted), read from the package's generated copy of it (:data:`ACCEPTANCE_MODULE`, written by
+  ``integration/tools/generate.py``; ruling R-23 item 4), so an installed package carries the records it admits by and nothing
+  outside the package is read. A record admits a provider labeller only for the pair it measured: the current label version
+  and label digest and the model digest; a later change that moves the label digest makes it stale (``KIT-HS-019``, ruling
+  R-1.4).
 
 Nothing here calls a provider, opens a connection, or lets a label's text reach a verdict, a log, the IR or the engine.
 """
@@ -45,7 +48,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 from .errors import IntegrationError
 
 __all__ = [
-    "SETTING_ENV", "KEY_ENV", "RECORDING_KEY", "LABELLER_KINDS", "LABEL_STATES", "ACCEPTANCE_FILE", "ACCEPTANCE_SCHEMA",
+    "SETTING_ENV", "KEY_ENV", "RECORDING_KEY", "LABELLER_KINDS", "LABEL_STATES", "ACCEPTANCE_SOURCE", "ACCEPTANCE_MODULE", "ACCEPTANCE_SCHEMA",
     "ACCEPTANCE_CONDITIONS", "ALARM_RATE", "UNAVAILABLE_REFUSAL", "NAMED_REFUSAL", "LabelSetting", "LabelSetup", "parse_setting",
     "live_labeller", "check_label", "load_acceptance", "labeller_kind", "label_caps", "receipt_label", "named_claim_ids",
     "load_recordings", "recorded_under", "served_under", "provider_labeller", "LabelOutageCounter", "HOSTED_ENVS",
@@ -67,11 +70,17 @@ LABELLER_KINDS: tuple[str, ...] = ("unconfigured", "recorded", "faithful", "prov
 LABEL_STATES: tuple[str, ...] = ("ok", "degraded", "off")
 #: Environments that are hosted: they serve labels from an accepted provider only.
 HOSTED_ENVS = frozenset({"staging", "production"})
-#: The acceptance records (decision L2; stage 2b interface I11, which replaces stage 2a's in-code tuple): a JSON list of the
-#: records whose measurement on the blind sets met the approved bounds. A hosted preflight serves labels only for a pair a
-#: record of this file admits (:func:`check_label`). It holds ``[]`` until a measurement is accepted, so every hosted preflight
-#: refuses (``KIT-HS-019``); a deployment that does not ship it refuses too (a file that cannot be read admits nothing).
-ACCEPTANCE_FILE = Path(__file__).resolve().parents[3] / "integration" / "label-acceptance.json"
+#: The acceptance records (decision L2; stage 2b interface I11, which replaces stage 2a's in-code tuple): the reviewed JSON list,
+#: in the repository, of the records whose measurement on the blind sets met the approved bounds. It is named here for messages
+#: only and never read by the package: ``integration/tools/generate.py`` writes its records, as data, into the generated module
+#: :data:`ACCEPTANCE_MODULE` (its ``--check`` and ``tests/integration/test_generated.py`` fail when the two differ), so an
+#: installed (non-editable) package carries them (ruling R-23 item 4). A hosted preflight serves labels only for a pair a
+#: record admits (:func:`check_label`). The list is ``[]`` until a measurement is accepted, so every hosted preflight refuses
+#: (``KIT-HS-019``); a copy that cannot be read admits nothing.
+ACCEPTANCE_SOURCE = "integration/label-acceptance.json"
+#: The package's generated copy of :data:`ACCEPTANCE_SOURCE` (``RECORDS``, ``SOURCE_SHA256``, ``RECORDS_SHA256``), the default
+#: source of :func:`load_acceptance`.
+ACCEPTANCE_MODULE = __package__ + ".acceptance_data"
 #: The schema every acceptance record names (I11).
 ACCEPTANCE_SCHEMA = "selfcert-label-acceptance/1"
 #: The members of an acceptance record (I11), every one required.
@@ -278,18 +287,44 @@ def labeller_kind(labeller: Any) -> str:
     return "other"
 
 
-def load_acceptance(path: str | Path | None = None) -> list[dict]:
-    """The acceptance records of ``path`` (default :data:`ACCEPTANCE_FILE`; interface I11): a JSON list of records. Raises
-    ``IntegrationError`` ``KIT-HS-019`` when the file cannot be read, is not a JSON list, or holds a member that is not an object
-    (a file that cannot be read admits nothing; memo 2.5.9). Each record is returned as it is; :func:`check_label` decides which
-    one admits a labeller (a draft, a record of another pair or another model, or one not in I11's form admits nothing)."""
-    p = Path(path) if path is not None else ACCEPTANCE_FILE
+def _canonical_sha256(value: Any) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _packaged_acceptance() -> Any:
+    """The records of the package's generated copy (:data:`ACCEPTANCE_MODULE`), checked against the digest it carries: a copy
+    that cannot be imported, has no records or no digest, or whose records do not match the digest (a copy edited by hand) is
+    ``KIT-HS-019`` (it admits nothing). Returned as a plain JSON copy, so no caller can change the module's value."""
+    import importlib
+    what = f"the package's acceptance records (the generated copy of {ACCEPTANCE_SOURCE})"
     try:
-        doc = json.loads(p.read_bytes().decode("utf-8"))
-    except (OSError, ValueError):
-        raise IntegrationError("KIT-HS-019", "the acceptance records (integration/label-acceptance.json) cannot be read: no label is accepted") from None
+        mod = importlib.import_module(ACCEPTANCE_MODULE)
+        records, digest = mod.RECORDS, mod.RECORDS_SHA256
+        doc = json.loads(json.dumps(records, allow_nan=False))
+    except (ImportError, AttributeError, TypeError, ValueError, RecursionError):
+        raise IntegrationError("KIT-HS-019", f"{what} cannot be read: no label is accepted") from None
+    if not isinstance(digest, str) or _canonical_sha256(doc) != digest:
+        raise IntegrationError("KIT-HS-019", f"{what} do not match the digest they carry (regenerate them with integration/tools/generate.py): "
+                                             "no label is accepted")
+    return doc
+
+
+def load_acceptance(path: str | Path | None = None) -> list[dict]:
+    """The acceptance records (interface I11): by default the package's generated copy of :data:`ACCEPTANCE_SOURCE`
+    (:data:`ACCEPTANCE_MODULE`; ruling R-23 item 4), else the JSON file ``path``. Raises ``IntegrationError`` ``KIT-HS-019`` when
+    the records cannot be read, are not a JSON list, or hold a member that is not an object (records that cannot be read admit
+    nothing; memo 2.5.9). Each record is returned as it is; :func:`check_label` decides which one admits a labeller (a draft, a
+    record of another pair or another model, or one not in I11's form admits nothing)."""
+    if path is None:
+        doc, what = _packaged_acceptance(), f"the package's acceptance records (the generated copy of {ACCEPTANCE_SOURCE})"
+    else:
+        what = f"the acceptance records ({Path(path).name})"
+        try:
+            doc = json.loads(Path(path).read_bytes().decode("utf-8"))
+        except (OSError, ValueError):
+            raise IntegrationError("KIT-HS-019", f"{what} cannot be read: no label is accepted") from None
     if not isinstance(doc, list) or not all(isinstance(r, dict) for r in doc):
-        raise IntegrationError("KIT-HS-019", "the acceptance records (integration/label-acceptance.json) are not a JSON list of records")
+        raise IntegrationError("KIT-HS-019", f"{what} are not a JSON list of records")
     return [dict(r) for r in doc]
 
 

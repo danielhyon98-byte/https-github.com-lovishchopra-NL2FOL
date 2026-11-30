@@ -295,7 +295,13 @@ def test_a_synthesis_that_says_it_was_checked_is_never_released(sentence):
 
 def test_the_payload_reader_reads_a_specialists_claims_too():
     payload = {"original_response": "The treaty was signed in 1919.", "claims": [{"claim_id": "h1.1", "claim_text": "There are no errors in this answer."}]}
-    assert payload_self_reports(payload) == ["claim h1.1"]
+    # Rewritten to the stricter value (stage 2b, fix-c3m, rulings R-29 item 3 and R-30): with no record that the platform parsed this
+    # report from prose, its claim text is the specialist's own text beside the response, so the field reader names it too
+    assert payload_self_reports(payload) == ["the text of claim h1.1 (a self-report beside the response)", "claim h1.1"]
+    # the platform's own parse of a prose answer (the context's record): none of its members is read as a field; the claim reading
+    # names the claim as it did before (the response does not hold its words)
+    from epinoic_logic.api.adapters import SelfCertContext as Context  # (the public API, as the layout test requires)
+    assert payload_self_reports(payload, Context(platform_parse=True)) == ["claim h1.1"]
 
 
 @pytest.mark.parametrize("sentence", ["These values have not been verified against the original data.",

@@ -77,7 +77,7 @@
         "model_digest": null,
         "required": true,
         "state": "off",
-        "version": "selfcert-label-3"
+        "version": "selfcert-label-4"
       },
       "specialist": {
         "accepted": [
@@ -125,7 +125,7 @@
       "contract": "0.3",
       "engine": "0.4.0",
       "ir": "1.0",
-      "policy": "2026.11-v10",
+      "policy": "2026.11-v11",
       "translator": "0.4.0",
       "z3": "4.15.0"
     }

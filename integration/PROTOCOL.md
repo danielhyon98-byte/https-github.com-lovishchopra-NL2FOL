@@ -95,7 +95,8 @@ Each check refuses with a named code (section 12). None of them ever falls back 
   labeller (`KIT-HS-017`), a fake or recorded labeller (`KIT-HS-018`), and a provider labeller whose pair (label digest,
   model digest) has no acceptance record (`KIT-HS-019`). The records are `integration/label-acceptance.json` (an accepted
   record of the current label version and digest and the configured model's digest; a record whose label digest has since
-  moved is stale; D37); it holds none yet, so no hosted service starts. Development and
+  moved is stale; D37), and the package carries a generated copy of that file (`acceptance_data.py`, written by
+  `integration/tools/generate.py`), which `load_acceptance` reads by default; it holds none yet, so no hosted service starts. Development and
   `sim` run with the unconfigured default, recorded labels or the faithful fake and stay ready; a provider label in `sim`
   is `KIT-HS-018`. The readiness check reports the label from the capabilities and blocks a fake or recorded labeller
   outside development and `sim`.
@@ -794,7 +795,7 @@ rate_limited, capacity, rejected, error, malformed, binding_mismatch); decisions
 ## 13. Compatibility and change rules
 
 `integration/COMPATIBILITY.json` pins the protocol, the accepted component versions (IR 1.0, engine 0.4.0, policy
-2026.11-v10, translator 0.4.0, contract 0.11) and the `z3-solver` range, the specialist pairs, the routing contract, the
+2026.11-v11, translator 0.4.0, contract 0.12) and the `z3-solver` range, the specialist pairs, the routing contract, the
 subject-map digest, the named and verdict policies, the STEM branches, the overseer's replay mode, the router's
 non-required status and floor, the limits, the timing figures per website base, the website bases with tested patch
 sets, and the repositories by role (`repositories`): `translator` the organization's translator repository, which

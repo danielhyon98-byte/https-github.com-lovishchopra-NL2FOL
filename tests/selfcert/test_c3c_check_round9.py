@@ -36,7 +36,16 @@ MORSE = "...- . .-. .. ..-. .. . -.."
 def test_the_parsers_own_example_and_model_notes_are_the_platforms(note):
     assert _platform_note_slots(" ".join(note.split())) == []
     report = {"original_response": "x", "claims": [{"claim_id": "p6-s02", "assumptions": [note]}]}
-    assert report_texts(report) == []
+    # rewritten to the stricter value (stage 2b, check round 1 of fix-c3m, the addendum to ruling R-23 item 1): the claim's own id is
+    # read, as the specialist's text, unless the platform issued it. Rewritten again to ruling R-30 (provenance, not shape): the note is
+    # the platform's only in the platform's own parse of a prose answer (the record ``prose``), where nothing of the parse is read; the
+    # same note in a member the specialist sent is the specialist's text and is read whole (the stricter value)
+    assert report_texts(report, prose=True) == []
+    texts = report_texts(report)
+    assert texts[0] == ("the claim id of a claim", None, "p6-s02\n\np6 s02")
+    assert [(w, c) for w, c, _t in texts[1:]] == [("an assumption of claim", "p6-s02")] and note in texts[1][2]
+    assert report_texts(report, platform_ids={("claim_id", "p6-s02")}) == texts[1:]  # the id alone is bound by its own kind
+    assert report_texts(report, platform_ids={"p6-s02"}) == texts  # a bare string binds nothing
 
 
 def test_a_specialists_field_that_only_opens_like_the_note_is_still_read():

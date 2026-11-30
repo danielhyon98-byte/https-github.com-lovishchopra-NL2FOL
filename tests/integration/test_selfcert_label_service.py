@@ -102,7 +102,8 @@ def _run(rt, name="hi-s1", *, answer=None):
 # ============================================================================================ protocol, contract 0.10
 def test_contract_0_10_names_the_refusal_the_codes_and_the_handshake_member():
     # (pin moved: c3l, 0.10 to 0.11: the members checked here came with 0.10 and are unchanged in 0.11, so the test keeps its name)
-    assert INTEGRATION_CONTRACT_VERSION == "0.11"
+    # (pin moved: c3m, 0.11 to 0.12: the members are unchanged in 0.12 too)
+    assert INTEGRATION_CONTRACT_VERSION == "0.12"
     assert "selfcert_label_unavailable" in OVERSEER_REFUSALS and OVERSEER_REFUSALS[-1] == "selfcert_label_unavailable"
     assert DELIVERY_CODES["KIT-DL-014"] == "selfcert_label_unavailable" and "kit_dl_014" in WORKER_RAW_CODES
     assert [HANDSHAKE_CODES[f"KIT-HS-0{n}"] for n in (17, 18, 19)] == [
@@ -255,8 +256,11 @@ def test_an_acceptance_record_for_the_pair_admits_a_provider_label():
     """Rewritten in stage 2b (interface I11, ruling R-1.4): an acceptance record is now a whole record of the acceptance file
     (``integration/label-acceptance.json``, read by ``load_acceptance``, which replaces stage 2a's in-code tuple
     ``LABEL_ACCEPTANCE``) and admits only with its schema, the status ``accepted`` and the recording conditions; stage 2a's bare
-    triple is no record any more. The pair, the other model's refusal and the empty set of records are pinned as before; the
-    empty set is now read from the file itself."""
+    triple is no record any more. The pair, the other model's refusal and the empty set of records are pinned as before.
+    Rewritten again in fix-c3m (ruling R-23 item 4): stage 2b's first round read the file from the repository root, which a
+    non-editable install cannot provide, so an installed service could never admit an accepted labeller. ``load_acceptance`` now
+    reads the package's generated copy of the file by default; the empty set is pinned in both, and the copy is pinned to the
+    file's bytes by the digest it carries."""
     lab = LBL.live_labeller(LBL.parse_setting("provider:configured-model-id"), key_hex="44" * 32, transport=_transport)
     record = {"schema": "selfcert-label-acceptance/1", "status": "accepted", "label_version": LABEL_VERSION, "label_digest": label_digest(),
               "request_format": "selfcert-label-request/2", "model_digest": hashlib.sha256(b"configured-model-id").hexdigest(),
@@ -267,7 +271,10 @@ def test_an_acceptance_record_for_the_pair_admits_a_provider_label():
         LBL.check_label(LBL.parse_setting("provider:configured-model-id"), lab, profile="integration", service_env="production",
                         acceptance=[dict(record, model_digest="d1" * 32)])
     assert exc.value.code == "KIT-HS-019"
-    assert LBL.load_acceptance() == [] and LBL.ACCEPTANCE_FILE.read_text(encoding="utf-8").strip() == "[]"  # no label is measured yet
+    import epinoic_logic.integration.acceptance_data as copy  # the package's generated copy, the default source (R-23 item 4)
+    source = ROOT / LBL.ACCEPTANCE_SOURCE
+    assert LBL.load_acceptance() == [] == copy.RECORDS and source.read_text(encoding="utf-8").strip() == "[]"  # no label is measured yet
+    assert copy.SOURCE_SHA256 == hashlib.sha256(source.read_bytes()).hexdigest() and not hasattr(LBL, "ACCEPTANCE_FILE")
     assert not hasattr(LBL, "LABEL_ACCEPTANCE"), "the in-code tuple is replaced by the acceptance file (I11)"
     assert LBL.labeller_kind(lab) == "provider" and lab.model_digest == record["model_digest"]
 

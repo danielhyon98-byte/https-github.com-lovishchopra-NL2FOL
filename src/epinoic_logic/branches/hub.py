@@ -274,7 +274,9 @@ class RouterHub:
     def receive(self, task_id: str, request_message_id: str, payload: Union[str, SpecialistReport, Mapping[str, Any], Any], *, agent_id: Optional[str] = None,
                 report_id: Optional[str] = None, agent_version: Optional[str] = None) -> tuple[Optional[AgentMessage], TransmissionReceipt]:
         """Deliver a specialist's reply through the task's channel. A report object is checked as it stands; a mapping (a report as
-        JSON received over the wire) takes its sender and report id from its own fields when the call states none; any other payload
+        JSON received over the wire) takes its sender and report id from its own fields when the call states none (such a report id is
+        the specialist's member, never a value the platform supplies: the channel binds no report id for it and its journal records
+        ``report_id_from_payload``, stage 2b, ruling R-33 item 3); any other payload
         goes to the channel's payload path (REJECTED with INT-REQ-009). Raw text needs a stated sender and report id: without them it
         is REJECTED unparsed. A task id no plan opened (or one ``close_task`` closed) is REJECTED (INT-REQ-009 naming the task).
         Nothing raises, except :class:`HubClosed` on a hub the router closed."""
@@ -284,11 +286,17 @@ class RouterHub:
             return self._receive_unopened(task_id, request_message_id, payload, agent_id, report_id)
         if isinstance(payload, SpecialistReport):
             return ch.respond(request_message_id, payload)
+        from_payload = False
         if isinstance(payload, Mapping):
             agent_id = agent_id if agent_id is not None else _field(payload, "agent_id")
-            report_id = report_id if report_id is not None else _field(payload, "report_id")
+            if report_id is None:
+                # (stage 2b, ruling R-33 item 3: a report id the hub takes from the payload is the specialist's member, never a value
+                # the platform supplies; the channel binds no report id for it and its journal records it as taken from the payload)
+                report_id, from_payload = _field(payload, "report_id"), True
         if not isinstance(payload, str):
-            return ch.respond_text(request_message_id, payload, agent_id=str(agent_id or ""), report_id=str(report_id or ""), agent_version=agent_version)
+            extra = {"report_id_from_payload": True} if from_payload else {}
+            return ch.respond_text(request_message_id, payload, agent_id=str(agent_id or ""), report_id=str(report_id or ""), agent_version=agent_version,
+                                   **extra)
         if agent_id is None or report_id is None:
             missing = " and ".join(x for x, v in (("agent_id", agent_id), ("report_id", report_id)) if v is None)
             return ch._withheld_payload(request_message_id if isinstance(request_message_id, str) else None, payload, agent_id=str(agent_id or ""),
@@ -308,14 +316,18 @@ class RouterHub:
         ch = self.channels.get(task_id) if isinstance(task_id, str) else None
         if ch is None:
             return None
+        from_payload = False
         if isinstance(payload, Mapping):
             agent_id = agent_id if agent_id is not None else _field(payload, "agent_id")
-            report_id = report_id if report_id is not None else _field(payload, "report_id")
+            if report_id is None:
+                report_id, from_payload = _field(payload, "report_id"), True  # (the payload's member: ruling R-33 item 3, as receive)
         elif isinstance(payload, str) and (agent_id is None or report_id is None):
             return None
         if isinstance(payload, SpecialistReport):
-            agent_id, report_id = payload.agent_id, payload.report_id
-        return ch.answer_label_text_for(request_message_id, payload, agent_id=str(agent_id or ""), report_id=str(report_id or ""), agent_version=agent_version)
+            # (receive hands a report object to ``respond`` with no stated report id: its own id is its member, never bound)
+            agent_id, report_id, from_payload = payload.agent_id, payload.report_id, True
+        return ch.answer_label_text_for(request_message_id, payload, agent_id=str(agent_id or ""), report_id=str(report_id or ""), agent_version=agent_version,
+                                        report_id_from_payload=from_payload)
 
     def receipts(self, task_id: str) -> list[TransmissionReceipt]:
         ch = self.channels.get(task_id) or self._unopened.get(task_id)

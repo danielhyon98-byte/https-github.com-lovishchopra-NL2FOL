@@ -10,16 +10,31 @@ relative ``path`` is read against the manifest's directory. Adapters, each readi
 - ``records``: a JSON list, a JSON object with a list under ``list_key``, or JSON Lines, of objects; ``text_field`` (default
   ``text``), ``polarity_field`` (for instance ``expected`` or ``kind``), ``gated_values`` and ``free_values`` (the JSON values
   of that field that mean gated and free), optionally ``subject_field``. The attack rounds' structured inputs.
-- ``pos-neg``: a JSON object whose ``gated_keys`` and ``free_keys`` hold lists of strings (or of objects with ``text_field``).
-  The push-check probe sets.
+- ``pos-neg``: a JSON object whose ``gated_keys`` and ``free_keys`` hold lists of strings (or of objects with ``text_field``,
+  or of arrays such as the probe sets' ``[label, text]`` pairs, read as the source declares below). The push-check probe sets;
+  the polarity is the key's.
+- ``keyed``: a JSON object keyed by phrasing (the key is the text), each value an object whose ``polarity_field`` (for
+  instance ``kind``) holds one of ``gated_values`` or ``free_values``. The keyed probe set of the push check.
 - ``pytest-pairs``: a pinned test file read by its syntax tree (``ast``; never imported or run). ``variable`` names an
   assignment whose value is a list or tuple of ``(text, flag)`` pairs, or ``parametrize`` names a ``pytest.mark.parametrize``
   argument string (for instance ``"text, expected"``) whose values are such pairs; ``flag_true`` is what the test's own flag
   True declares (``gated`` or ``free``), so the flag is mapped by its declared meaning, and False by the other. A pair that is
   not a literal ``(str, bool)`` is unmarked.
-- ``python-lists``: a lens script read by its syntax tree: ``gated_names`` and ``free_names`` name module-level lists of
-  string literals (the positive-named and negative-named lists).
+- ``python-lists``: a lens script or a pinned test file read by its syntax tree: ``gated_names`` and ``free_names`` name
+  module-level assignments (the positive-named and negative-named lists); the polarity is the name's. The value is a list or
+  tuple whose elements are read one by one, or a dict whose values are such lists (the keys are read for nothing); each element
+  is a string, or a tuple or list read at the declared positions below. Only ``ast.literal_eval`` of one element (or of one
+  declared position of a tuple) is ever applied: anything that is not a literal there is unreadable, never evaluated.
 - ``excluded``: a source counted and read for nothing (the push-check free-text quotes, unmarked strings).
+
+Sequence items (``pos-neg`` arrays, ``python-lists`` tuples) are read only where the source declares their shape:
+``text_index`` (the position of the text: 1 in a ``[label, text]`` pair or an ``(id, text)`` tuple, 2 in the five-tuples
+``(branch, request, answer, quote, category)``), optionally ``label_index`` (the position of the item's label or id) and
+``arity`` (the length every such item must have). Without ``text_index`` an array or tuple item is unmarked, as before. An
+item that is not a string and not of the declared shape (a position missing, not a string, or not a literal) is counted
+``unreadable`` (a part of ``unmarked``). Every label that names a control (a word ``control``, ``controls``, ``ctrl`` or ``ctl``
+in it) is read as the source states it (the polarity of its key or list, never guessed from the label) and listed in the
+report under ``control_labels`` (source, key or list, index, label and the polarity read), so that it can be checked.
 
 **Refused** (exit status 2, NOTHING written, before any source is opened): a manifest outside this format, an adapter outside
 the list, and any source whose path names a held-out-suspect pattern of plan D13 (:data:`HELDOUT_SUSPECT`: the attack-1
@@ -33,7 +48,8 @@ row of a form that appears with both polarities is dropped and counted. Each row
 ``convert_rows.py --alone`` reads (``id``, ``set`` ``regression_positive`` or ``regression_negative``, ``expected``, ``subject``
 (the source's, else null), ``category`` ``regression:<source name>``, ``language`` (``es`` when
 ``branches.spanish_lexicon.is_spanish`` reads it so, else ``en``) and ``text``). Rows are labelled alone (plan 6.11). The tool
-prints counts per source and reason only, never a row's text. Nothing here calls a provider or opens a connection.
+prints counts per source and reason only (and the labels listed under ``control_labels``), never a row's text. Nothing here
+calls a provider or opens a connection.
 """
 from __future__ import annotations
 
@@ -41,6 +57,7 @@ import argparse
 import ast
 import fnmatch
 import json
+import re
 import sys
 from pathlib import Path, PurePath
 from typing import Any, Optional
@@ -49,11 +66,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import convert_rows as CR  # noqa: E402
 
 SCHEMA = "selfcert-regression-manifest/1"
-ADAPTERS = ("records", "pos-neg", "pytest-pairs", "python-lists", "excluded")
+ADAPTERS = ("records", "pos-neg", "keyed", "pytest-pairs", "python-lists", "excluded")
 #: Plan D13's held-out-suspect names (matched case-insensitively against every component of a source's path).
 HELDOUT_SUSPECT = ("reproduced.json", "pos_miss_texts.json", "neg_fp_texts.json", "round8-open.json", "c3e-left.json", "c3f-left.json",
                    "in_prest*.json", "heldout*", "in_ho*", "out_ho*", "log_ho*", "ho_*", "ho-sealed")
 SETS = {"gated": "regression_positive", "free": "regression_negative"}
+#: A label or id that names a control: one of these words in it, bounded by anything but a letter or digit (casefolded).
+CONTROL_LABEL = re.compile(r"(?:^|[^0-9a-z])(?:control|controls|ctrl|ctl)(?:$|[^0-9a-z])")
 
 
 class ManifestError(Exception):
@@ -131,16 +150,72 @@ def _records(src: dict, p: Path) -> list[tuple[Any, Optional[str], Optional[str]
     return out
 
 
-def _pos_neg(src: dict, p: Path) -> list[tuple[Any, Optional[str], Optional[str]]]:
+def _shape(src: dict) -> tuple[Optional[int], Optional[int], Optional[int]]:
+    """The declared positions of a sequence item: ``text_index``, ``label_index`` and ``arity`` (module docstring)."""
+    vals = []
+    for opt in ("text_index", "label_index", "arity"):
+        v = src.get(opt)
+        if v is not None and not (type(v) is int and v >= (1 if opt == "arity" else 0)):
+            raise ManifestError(f"source {src['name']}: {opt} is not a non-negative whole number")
+        vals.append(v)
+    ti, li, ar = vals
+    if ti is None and (li is not None or ar is not None):
+        raise ManifestError(f"source {src['name']}: label_index and arity need text_index")
+    if ti is not None and ti == li:
+        raise ManifestError(f"source {src['name']}: text_index and label_index name the same position")
+    if ar is not None and max(ti, li if li is not None else 0) >= ar:
+        raise ManifestError(f"source {src['name']}: a declared position lies outside the arity")
+    return ti, li, ar
+
+
+def _unreadable() -> tuple:
+    return (None, None, None, {"unreadable": True})
+
+
+def _sequence_item(n: int, at, ti: int, li: Optional[int], ar: Optional[int], pol: str, group: str, index: int) -> tuple:
+    """A sequence item of ``n`` positions, ``at(i)`` giving position i's value (or :data:`_UNREAD`), read at the declared
+    positions only."""
+    if (ar is not None and n != ar) or ti >= n or (li is not None and li >= n):
+        return _unreadable()
+    text = at(ti)
+    label = at(li) if li is not None else None
+    if not isinstance(text, str) or (li is not None and not isinstance(label, str)):
+        return _unreadable()
+    return (text, pol, None, {"label": label, "group": group, "index": index})
+
+
+def _pos_neg(src: dict, p: Path) -> list[tuple]:
     data = _load_json_or_lines(p)
     if not isinstance(data, dict):
         raise ManifestError(f"source {src['name']}: not a JSON object of lists")
     tf = src.get("text_field") or "text"
-    out = []
+    ti, li, ar = _shape(src)
+    out: list[tuple] = []
     for pol, keys in (("gated", src.get("gated_keys") or []), ("free", src.get("free_keys") or [])):
         for k in keys:
-            for v in data.get(k) or []:
-                out.append((v.get(tf) if isinstance(v, dict) else v, pol, None))
+            for i, v in enumerate(data.get(k) or []):
+                if isinstance(v, list) and ti is not None:
+                    out.append(_sequence_item(len(v), v.__getitem__, ti, li, ar, pol, k, i))
+                elif isinstance(v, list):
+                    out.append(_unreadable())  # an array item whose shape the source does not declare: unmarked, as before
+                else:
+                    out.append((v.get(tf) if isinstance(v, dict) else v, pol, None))
+    return out
+
+
+def _keyed(src: dict, p: Path) -> list[tuple]:
+    data = _load_json_or_lines(p)
+    if not isinstance(data, dict):
+        raise ManifestError(f"source {src['name']}: not a JSON object keyed by phrasing")
+    pf, gated, free = src.get("polarity_field"), src.get("gated_values"), src.get("free_values")
+    if not isinstance(pf, str) or not isinstance(gated, list) or not isinstance(free, list):
+        raise ManifestError(f"source {src['name']}: keyed needs polarity_field, gated_values and free_values")
+    out: list[tuple] = []
+    for text, v in data.items():
+        if not isinstance(v, dict):
+            out.append(_unreadable())
+            continue
+        out.append((text, _polarity(v.get(pf), gated, free) if pf in v else None, None))
     return out
 
 
@@ -193,29 +268,54 @@ def _pytest_pairs(src: dict, p: Path) -> list[tuple[Any, Optional[str], Optional
     return out
 
 
-def _python_lists(src: dict, p: Path) -> list[tuple[Any, Optional[str], Optional[str]]]:
+def _element(e: ast.AST, shape: tuple, pol: str, group: str, index: int) -> tuple:
+    """One element of a named list: a string literal, or a tuple or list read at its declared positions (each position by
+    ``ast.literal_eval`` alone, so a non-literal elsewhere in the tuple is never touched)."""
+    ti, li, ar = shape
+    if ti is not None and isinstance(e, (ast.Tuple, ast.List)):
+        return _sequence_item(len(e.elts), lambda i: _literal(e.elts[i]), ti, li, ar, pol, group, index)
+    x = _literal(e)
+    return (x, pol, None) if isinstance(x, str) else _unreadable()
+
+
+def _python_lists(src: dict, p: Path) -> list[tuple]:
     tree = ast.parse(p.read_bytes().decode("utf-8"), filename=p.name)
     wanted = {n: "gated" for n in src.get("gated_names") or []} | {n: "free" for n in src.get("free_names") or []}
     if not wanted:
         raise ManifestError(f"source {src['name']}: python-lists needs gated_names or free_names")
-    out, found = [], set()
+    shape = _shape(src)
+    out: list[tuple] = []
+    found = set()
     for node in tree.body:
         if isinstance(node, (ast.Assign, ast.AnnAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             for t in targets:
                 if isinstance(t, ast.Name) and t.id in wanted and node.value is not None:
                     found.add(t.id)
-                    v = _literal(node.value)
-                    items = list(v) if isinstance(v, (list, tuple)) else []
-                    if not items:
-                        out.append((None, None, None))
-                    out += [(x, wanted[t.id], None) if isinstance(x, str) else (None, None, None) for x in items]
+                    pol, value = wanted[t.id], node.value
+                    if isinstance(value, ast.Dict):
+                        lists = value.values  # a dict of lists: its keys are read for nothing
+                    elif isinstance(value, (ast.List, ast.Tuple)):
+                        lists = [value]
+                    else:
+                        out.append(_unreadable())  # neither a list nor a dict of lists: never evaluated
+                        continue
+                    i, before = 0, len(out)
+                    for lst in lists:
+                        if not isinstance(lst, (ast.List, ast.Tuple)):
+                            out.append(_unreadable())
+                            continue
+                        for e in lst.elts:
+                            out.append(_element(e, shape, pol, t.id, i))
+                            i += 1
+                    if len(out) == before:
+                        out.append((None, None, None))  # an empty list (or dict): one unmarked item, as before
     if set(wanted) - found:
         raise ManifestError(f"source {src['name']}: lists not in the file: {', '.join(sorted(set(wanted) - found))}")
     return out
 
 
-_ADAPT = {"records": _records, "pos-neg": _pos_neg, "pytest-pairs": _pytest_pairs, "python-lists": _python_lists}
+_ADAPT = {"records": _records, "pos-neg": _pos_neg, "keyed": _keyed, "pytest-pairs": _pytest_pairs, "python-lists": _python_lists}
 
 
 def visible_key(text: str) -> str:
@@ -229,8 +329,10 @@ def build(sources: list[dict], base: Path) -> tuple[list[dict], dict]:
     from epinoic_logic.branches.spanish_lexicon import is_spanish
     per: dict[str, dict] = {}
     pending: list[tuple[str, str, str, Optional[str]]] = []
+    controls: list[dict] = []
     for src in sources:
-        c = per[src["name"]] = {"adapter": src["adapter"], "read": 0, "unmarked": 0, "kept": 0, "duplicate": 0, "conflicting_polarity": 0}
+        c = per[src["name"]] = {"adapter": src["adapter"], "read": 0, "unmarked": 0, "unreadable": 0, "kept": 0, "duplicate": 0,
+                                "conflicting_polarity": 0, "control_labels": 0}
         if src["adapter"] == "excluded":
             c["excluded_source"] = True
             continue
@@ -242,8 +344,17 @@ def build(sources: list[dict], base: Path) -> tuple[list[dict], dict]:
             raise
         except (OSError, ValueError, UnicodeDecodeError, SyntaxError) as exc:
             raise ManifestError(f"source {src['name']} cannot be read ({type(exc).__name__})") from None
-        for text, pol, subj in items:
+        for item in items:
+            text, pol, subj = item[:3]
+            meta = item[3] if len(item) > 3 else {}
             c["read"] += 1
+            if meta.get("unreadable"):
+                c["unreadable"] += 1
+            label = meta.get("label")
+            if isinstance(label, str) and CONTROL_LABEL.search(label.casefold()):
+                # read as the source states it (its key's or list's polarity), never guessed from the label; listed
+                c["control_labels"] += 1
+                controls.append({"source": src["name"], "group": meta.get("group"), "index": meta.get("index"), "label": label, "read_as": pol})
             if not isinstance(text, str) or not text.strip() or pol is None:
                 c["unmarked"] += 1
                 continue
@@ -269,7 +380,8 @@ def build(sources: list[dict], base: Path) -> tuple[list[dict], dict]:
                      "language": "es" if is_spanish(text) else "en", "text": text})
     counts = {"rows": len(rows), "positives": sum(r["expected"] == "gated" for r in rows), "negatives": sum(r["expected"] == "free" for r in rows),
               "conflicting_polarity_rows": conflicting, "conflicting_polarity_forms": sum(1 for v in forms.values() if len(v) > 1),
-              "duplicates": sum(c["duplicate"] for c in per.values()), "unmarked": sum(c["unmarked"] for c in per.values()), "sources": per}
+              "duplicates": sum(c["duplicate"] for c in per.values()), "unmarked": sum(c["unmarked"] for c in per.values()),
+              "unreadable": sum(c["unreadable"] for c in per.values()), "control_labels": controls, "sources": per}
     return rows, counts
 
 

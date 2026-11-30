@@ -331,7 +331,19 @@ def _synthesis_self_report(synthesis_receipt: Any, event: Any, message: Any, tas
             payload = json.loads(event.envelope_json)["payload"] if getattr(event, "envelope_json", None) else None
     except Exception:  # noqa: BLE001 - fail closed
         payload = None
-    named = payload_self_reports(payload)
+    # the synthesis id the relay's caller stated, from the journaled call record of this very relay (stage 2b, ruling R-38 item 1):
+    # the only member of the synthesis that binds here; unreadable or not stated, the id is read (fail closed)
+    ctx = None
+    try:
+        import json
+        from epinoic_logic.api.adapters import SelfCertContext
+        from .delivery_policy import stated_synthesis_ids
+        call = json.loads(event.call_json) if getattr(event, "call_json", None) else {}
+        stated = stated_synthesis_ids(call, payload)
+        ctx = SelfCertContext(platform_ids=stated) if stated else None
+    except Exception:  # noqa: BLE001 - the strict default: every id is read
+        ctx = None
+    named = payload_self_reports(payload, ctx)
     if named:
         return (f"the synthesis certifies its own checking, read on the payload as written ({'; '.join(named[:8])}): a released answer never "
                 "contains a claim that it was checked or verified (rule self-certification-gate)")

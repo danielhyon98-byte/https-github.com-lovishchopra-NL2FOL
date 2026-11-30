@@ -412,28 +412,92 @@ ACCEPTED_WITH_FINDINGS, never ACCEPTED).
 - **Which labeller.** `TranslatorChannel(selfcert_labeller=...)` and `RouterHub(selfcert_labeller=...)`; with none, the channel
   calls `selfcert_label.labellers.default_labeller()` at each use. The production default is `UnconfiguredLabeller`: every answer
   the reader passes is withheld (INT-SELF-002 `not-configured`). The test suite installs the faithful fake (`tests/conftest.py`).
-- **Which text.** Exactly the text that is delivered as the answer (`bus.answer_label_text`): the response followed by each of
-  the report's own texts that travel in the delivered payload (assumptions, unresolved issues, the agent version of the report
-  and of each claim, a claim's assumptions, criteria and locators) as a paragraph of its own, in report order, a repeated one
-  once. An answer that arrived as prose is read the same way (stage 2b, ruling R-2.b(i), interface I19: stage 2a read the prose
-  alone, so the hub-given agent version of a prose answer was delivered unlabelled; review of 73fee733). A structured report (an
-  object, a mapping or a report sent as JSON) also has each claim text that is not part of its response (its letters and digits
-  are no run of the response's) read as a paragraph of its own: the specialist wrote those claims and they travel in the
-  payload; a prose answer's claims are the hub's own parse and add nothing (an audit's replay of a parsed prose answer states
-  it: `respond(..., prose=...)`). A parser's own note is never read as the specialist's text, by the label or by the rule reader
-  (stage 2b, ruling R-20 item 6): an exact copy of a fixed note of the one list `selfcert.pieces.parser_notes` (built from the
-  `NOTES` tuples of every parser) and a note with words filled in that has a platform note's whole shape
-  (`selfcert.pieces._PLATFORM_NOTE_SHAPES`: the attribution notes of `sources.attribute_excerpt` among them) are left out of
-  `selfcert.pieces.report_texts`; `tests/selfcert/test_c3l_parser_notes.py` iterates over every parser's notes.
+- **Which text.** Exactly the specialist's text that is delivered as the answer (`bus.answer_label_text`): the response followed
+  by each of the specialist's own texts that travel in the delivered payload (`selfcert.pieces.report_texts`), as a paragraph of
+  its own, in report order, a repeated one once, then each structured claim text read. The same input reaches all four readers:
+  the rule reader (CORE-SELF-001), the label text, the Overseer's self-certification gate and `selfcert.payload_spots`.
+  **Provenance, not shape** (stage 2b, ruling R-30). The readers read the specialist's text as the specialist wrote it, and never
+  the platform's own text. What is the platform's is known by where the platform made it, never by its shape or its words:
+  - *A prose answer* (`respond_text`): the specialist's text is the response, read whole, and the version string the transfer
+    stated for it (`agent_version`, which the hub copies into its parse: review of 73fee733). Every other member of the hub's
+    parse (claims, ids, notes, demoted items, statuses, references) is the platform's and is not read. The platform carries this
+    record as data only its own code sets: `respond`'s `prose` (the prose the report was parsed from, honoured only when it is the
+    report's response), `selfcert.pieces.platform_scope(parse=...)` around the branch packs, and `platform_parse` of the reading
+    context, which the Overseer sets from the journaled transfer (`delivery_policy._parsed_from_prose`: a raw text whose delivered
+    report's response is that text, or a `respond` call that states its prose). A direct call over the platform's own parse (a
+    reference corpus, the shadow's replay) passes the same record. A relayed or forwarded report shares its delivery's prose label
+    only when it is the delivered parse itself.
+  - *A structured report* (an object, a mapping or a report sent as JSON) is the specialist's as received and validated; the
+    channel never adds to it or rewrites it. Every member is read: the assumptions and unresolved issues, the agent version of
+    the report and of each claim, the members that name the report and each claim (report id, request id, task id, agent,
+    subject, task type, claim id, supporting and parent claim ids), the supplied texts it carries (document id, title, author,
+    provenance, words), each claim's text, assumptions and criteria, its advisory verification status whatever its words, and
+    each source reference's document id, locator and excerpt. Every non-blank value is read whatever its content: a value with
+    no letter, a mark-only "✅✅✅ 100%" or "[✓]" as a version, an id or a locator, included (ruling R-33 item 2: no member is
+    skipped for having no letter, for its length or for an id-like look). A text shaped like one of the platform's notes, a
+    parser's fixed note word for word or the parser's own status words in such a member are the specialist's text: a shape
+    exempts nothing (the Overseer's `meta_notes.self_reported_statuses` names such a status whatever the claim's words).
+  - *No record* (a report read on its own): every member is read as the specialist's (fail closed).
+  **The copy rule** (ruling R-29 item 1), at every site of a specialist's text: a text is left unread ONLY when (a) it is bound to
+  a platform value of its own kind (below); (b) it is one or more whole sentences of the response, as the reader segments it
+  (`selfcert.pieces._is_copy`: the reader's sentences, located after `selfcert.reading_form` and then equal, as written, blank
+  runs folded, to the response's own text at the matched span, markup, attributes and marks included, ruling R-33 item 1: a copy
+  carrying anything the response does not carry there, 'The speed is <span title="...">15</span> m/s.', is read; the last full
+  stop or exclamation mark may be left out), each standing outside every quotation of the response, so the copy carries its own frame words and the
+  reader reads the same words under the same frame there (a whole field, the rest of a field "<lead>: <rest>", whose lead is then
+  read, a claim's text, an excerpt); or (c) the whole field is a quotation note or a correction note
+  (`selfcert.pieces._QUOTATION_SLOT_PATTERNS`) whose slot is word for word one of the response's own quotations and whose ids are
+  supplied texts' document ids (ruling R-28 item 1). Anything else is read: a partial copy, and words the response holds only
+  inside a negation, a conditional, a question, a reported or attributed claim, a quotation, a mention or a longer word. Whether
+  the words read alone would be refused is never an exemption. Words written in id form (any character that is neither a letter
+  nor a digit between letters, or a case boundary: "every-figure-verified-by-the-hub", "everyFigureVerified") are read again
+  spelled out (ruling R-27 item 1): an id as written and spelled, and the rule reader spells such a run in any text it reads
+  (`selfcert.read`).
+  **Binding by kind** (rulings R-23 item 1, R-26, R-29 item 2). A platform value is a pair `(kind, value)`
+  (`selfcert.pieces.PLATFORM_KINDS`); a member is bound only by the value of its own kind, and a value equal to a platform value of
+  another kind, or a bare string, binds nothing. The values come from sources the specialist cannot write: the router's request
+  (`selfcert.pieces.request_platform`: its request id, task id, addressed agent, subject and task type, and each supplied text's
+  document id, title, author and provenance; its supplied texts' words bind an excerpt they hold word for word) and the report id
+  the hub's caller stated for the answer (`respond_text`'s `report_id`, `respond`'s `stated_report_id`). A report id the hub took
+  from a mapping's own member because its caller stated none is the specialist's and binds nothing (ruling R-33 item 3: the hub
+  passes `report_id_from_payload`, which the journal's call record keeps, so `_stated_platform_ids` and the shadow's replay bind
+  it neither); a report object received with no stated id binds none either. A claim named after a request value
+  is no platform's claim: its excerpt is read. The four readers bind as follows: the channel's label text
+  (`bus.label_platform_ids`, the prose record from `prose`); its packs' rule reader (the same values and record through
+  `selfcert.pieces.platform_scope`, set around the branch packs); the Overseer's gate (`delivery_policy._reading_context`:
+  `selfcert.context_for` of the journaled request, `_stated_platform_ids` of the transfer and `_parsed_from_prose` as
+  `platform_parse`; `meta_notes.payload_self_reports` reads a claim where it stands in the answer only for the platform's parse);
+  and `selfcert.payload_spots`, which binds what its context carries (with no context, nothing: every member is read).
   `TranslatorChannel.answer_label_text_for` and `RouterHub.answer_label_text` give that text before the reply arrives (None
   where the receipt would refuse it before labelling: `respond_text`'s refusals before it parses, its parse, the payload
   path's validation, or a refusal `respond` makes before it asks the label: an unknown request, a payload that does not
   re-validate, a bidirectional control, a misaddressed sender, a hand-off or timestamp fault, a reused report id or a supplied
   text the request never sent); they journal nothing and change no state, so the service's step 4 and the hub render byte-identical label
-  requests and share one call. A synthesis is read as its text followed by
-  each synthesized claim its text does not carry, then every other free text of the synthesis that travels in the delivered
-  payload and that the rule reader reads there (each evidence locator holding a letter, each ledger reason, each conflict's
-  description and basis), each as a paragraph of its own (`bus.synthesis_label_text`), with `writer="combinator"`. A forward or
+  requests and share one call. The parse record travels with the transfer it belongs to (`respond_text` calls `respond` with
+  `prose=`; ruling R-35 item 1): no state of the channel carries it, so a concurrent transfer or a direct `respond` call can never
+  take another answer's record. Every entry point of one channel runs under the channel's own re-entrant transfer lock
+  (`bus._observed`, ruling R-35 item 2), so nothing a transfer leaves on the channel while it is in progress (the observation's
+  depth, counter and pre-call snapshot) is read by another; the readers' per-call contexts (`platform_scope`, the request
+  reading, the parse's task) are context variables, entered and left within one call and never observed by another thread.
+  A synthesis is the combinator's text, every member of it (ruling R-34 item 1, with rulings R-29, R-30 and R-33 applied to
+  the combinator's text as to a specialist's members): it is read as its text followed by every other text of the synthesis
+  that travels in the delivered payload (`selfcert.pieces.synthesis_texts`): its ids (all in one paragraph after the text, as
+  written and spelled, so a phrase split over several ids is read whole; an id is left out only when bound to a platform value of
+  its own kind, `TranslatorChannel._synthesis_platform_ids`: the plan's request and task ids, the combinator the relay's caller
+  names, the supplied texts' document ids, the report ids the hub's callers stated for the reports delivered on the channel and the
+  claim ids of the hub's own parses of prose answers there, `_platform_reports`, and the synthesis id the relay's caller states,
+  `relay(..., stated_synthesis_id=...)`, when the delivered synthesis carries it: the caller builds the envelope, the combinator
+  only its output, ruling R-38; a synthesis id no caller states, a synthesis handed over as JSON with no statement included, is
+  read; the statement is journaled in the relay's call record, and the Overseer's gate and its shadow replay bind exactly it), each synthesized claim that is not a copy
+  of the text under the copy rule (whole sentences of the text standing outside its quotations, equal as written: a claim whose
+  words stand only inside a negation, a quotation or a longer sentence of the text is read), each evidence reference's document
+  id, locator (whatever its content: no letter test) and excerpt (the router's only when one of the channel's supplied texts holds
+  it word for word), each formal conclusion's strings, each ledger entry's reason and ids and each conflict record's id, claim
+  ids, description and basis, each as a paragraph of its own (`bus.synthesis_label_text`), with `writer="combinator"`. The same
+  input reaches the four readers: the ledger's INT-LEDGER-029 (claims, text, recorded fields) with the channel's INT-LEDGER-029
+  for every other member (`TranslatorChannel._synthesis_member_self_reports`, places named by kind, never the combinator's
+  words), the label text, the Overseer's gate (`meta_notes.payload_self_reports`, through `payload_self_certification_spots`)
+  and `selfcert.payload_spots`. A forward or
   relay of a delivered report is read on the text and request of its delivery and re-uses the label result its delivery
   collected, submitting nothing (decision L3, at most two label calls per answer per turn; stage 2b, ruling R-2.a, interface
   I18): a failed label is not asked again for the same answer, and the carry is withheld as its delivery was.

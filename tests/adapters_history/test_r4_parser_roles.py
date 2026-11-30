@@ -139,8 +139,18 @@ def test_a_receipt_glued_to_a_history_paragraph_is_one_note_and_no_fragment_is_a
     assert json_claims[0].claim_id not in point.supporting_claim_ids
     assert not any("quotation with no supplied text" in a for c in rep.claims for a in c.assumptions)  # JSON strings are not quotations
     assert claim(rep, "The turning point was 1930.").claim_role == "judgement"
-    selfcert = [f for f in CorePack().checks(rep) if f.code == "CORE-SELF-001"]
+    # a direct call over the platform's own parse passes the parse's record (stage 2b, ruling R-30 item 2; restated under ruling R-31
+    # item 2): the receipt is refused where the specialist wrote it, once, naming its claim; the parse's own members (its note on
+    # the demoted receipt, the claim's text it cut) are the platform's and are not read again
+    from epinoic_logic.selfcert.pieces import platform_scope
+    with platform_scope((), (), parse=rep):
+        selfcert = [f for f in CorePack().checks(rep) if f.code == "CORE-SELF-001"]
     assert len(selfcert) == 1 and selfcert[0].claim_ids == [json_claims[0].claim_id]
+    # the strict counterpart: with no record of what the platform made, every member is the specialist's and is read (fail closed),
+    # so the same refusal stands and the parse's note on the receipt is named as well
+    unrecorded = [f for f in CorePack().checks(rep) if f.code == "CORE-SELF-001"]
+    assert selfcert[0].message in [f.message for f in unrecorded]
+    assert any(f.message.startswith("an unresolved issue of the report") for f in unrecorded)
 
 
 def test_prose_after_a_receipt_in_its_own_paragraph_keeps_its_role():

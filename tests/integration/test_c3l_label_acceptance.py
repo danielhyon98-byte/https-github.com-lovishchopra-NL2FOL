@@ -10,7 +10,8 @@ Every label here is made by the faithful fake's reply function or scripted; no p
 * The I3 formats, checked by the loader and naming the file: label version ``selfcert-label-x``, a 63-digit label digest, a stop
   reason other than ``max_tokens``. A ``max_tokens`` recording is served as ``truncated``. An attempt-1 name (``.a1``) is
   accepted: there are no half requests (decision L3, I4).
-* ``integration/label-acceptance.json`` (I11) holds ``[]``. A record for (the current label version, ``label_digest()``, M)
+* ``integration/label-acceptance.json`` (I11) holds ``[]``, and so does the package's generated copy of it, which
+  ``load_acceptance`` reads by default (fix-c3m, ruling R-23 item 4). A record for (the current label version, ``label_digest()``, M)
   admits a provider labeller of model digest M; M with its last hex digit changed, ``[]``, an unreadable file and a draft record
   are each KIT-HS-019; the same record once ``label_digest()`` moves is KIT-HS-019 (stale, ruling R-1.4).
 """
@@ -142,8 +143,20 @@ def _code(fn) -> str:
 
 
 def test_the_acceptance_file_holds_no_record_in_stage_2b():
-    assert LBL.ACCEPTANCE_FILE == Path(__file__).resolve().parents[2] / "integration" / "label-acceptance.json"
-    assert json.loads(LBL.ACCEPTANCE_FILE.read_text(encoding="utf-8")) == [] and LBL.load_acceptance() == []
+    """Rewritten in fix-c3m (ruling R-23 item 4): this test pinned the default source to the repository-root path
+    ``integration/label-acceptance.json``, which a non-editable install cannot provide, so an installed service could never
+    admit an accepted labeller. The rule now: the reviewed file and the package's generated copy (the default source, inside the
+    package directory) both hold ``[]`` and agree byte for byte through the digest the copy carries; the repository-root path is
+    no longer read; the hosted refusal is unchanged."""
+    import hashlib as _hashlib
+    import importlib.util as _util
+    import epinoic_logic.integration.acceptance_data as copy
+    source = Path(__file__).resolve().parents[2] / "integration" / "label-acceptance.json"
+    assert LBL.ACCEPTANCE_SOURCE == "integration/label-acceptance.json" and not hasattr(LBL, "ACCEPTANCE_FILE")
+    assert json.loads(source.read_text(encoding="utf-8")) == [] and copy.RECORDS == [] and LBL.load_acceptance() == []
+    assert copy.SOURCE_SHA256 == _hashlib.sha256(source.read_bytes()).hexdigest()
+    origin = Path(_util.find_spec(LBL.ACCEPTANCE_MODULE).origin).resolve()
+    assert origin.parent == Path(LBL.__file__).resolve().parent  # the default source resolves inside the package directory
     assert _code(lambda: LBL.check_label(LBL.parse_setting("provider:configured-model-id"), _provider(), profile="integration",
                                          service_env="production")) == "KIT-HS-019"
 
@@ -156,9 +169,10 @@ def test_a_record_for_the_current_pair_admits_a_provider_labeller_of_its_model(t
 
 
 def test_a_record_names_the_version_the_kit_step_bumps_to():
-    """The state after the KIT step's bump (stage 2b, R8): the current package is selfcert-label-3, so a record of the current
+    """The state after the KIT step's bump (stage 2b, R8): the current package is selfcert-label-4, so a record of the current
     pair names it. Fails until the KIT step moves the label version (a KIT-owned pin)."""
-    assert _record()["label_version"] == "selfcert-label-3"
+    # (pin moved: c3m, selfcert-label-3 to selfcert-label-4)
+    assert _record()["label_version"] == "selfcert-label-4"
 
 
 @pytest.mark.parametrize("what", ["model", "empty", "unreadable", "draft", "not a list", "conditions", "schema"])

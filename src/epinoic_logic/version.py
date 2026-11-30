@@ -147,6 +147,21 @@ History of the self-certification bumps (round-10 clearance c3, its hold remedy 
   version among them), the same text the reader reads. The self-certification rules ``selfcert-5`` are unchanged. No label is
   recorded or measured in this version. Contract 0.10 to 0.11; delivery policy ``delivery-v2``, overseer pack 2.3 and public
   API 1.5 are unchanged.
+* POLICY_VERSION 2026.11-v11 (c3m, the second tooling round of stage 2b of the meaning check): the meaning label
+  ``selfcert-label-4``. The rule reader, the meaning label's text, the overseer's self-report gate and the payload check read
+  every part of a report field the specialist can write, also inside the shape of a platform note: a free slot of a note's
+  shape is left unread only when it names an id the platform itself provided (review of the tooling commit, ruling R-23
+  item 1). Which text is the specialist's is known by where the platform made it, never by its shape or its words: the
+  members a specialist sent are read as it wrote them, every identifier it writes among them (a claim id, a source
+  reference's document id), and a member is left unread only when it is bound to a platform value of its own kind that the
+  caller supplied, or when it copies whole sentences of the response, or the response's own quotation under a quotation
+  note's frame, exactly as the response carries them; no member is skipped for its content. The combinator's synthesis is
+  read under the same rules, and the record of a prose parse travels with its own transfer only. The measurement tool
+  refuses outcomes given in rows when a labeller is named and records the outcomes computed and the labels served, and the
+  acceptance record requires them (and both readings of criterion 9); the acceptance records ship inside the package. The
+  self-certification rules ``selfcert-5`` and the request format ``selfcert-label-request/2`` are unchanged. No label is
+  recorded or measured in this version. Contract 0.11 to 0.12; delivery policy ``delivery-v2``, overseer pack 2.3 and
+  public API 1.5 are unchanged.
 
 Argument diagnostics (ported onto this tree; docs/ARGUMENT_DIAGNOSTICS.md, section "Port onto the
 integrated translator"):
@@ -162,7 +177,7 @@ integrated translator"):
 """
 IR_VERSION = "1.0"
 ENGINE_VERSION = "0.4.0"
-POLICY_VERSION = "2026.11-v10"
+POLICY_VERSION = "2026.11-v11"
 TRANSLATOR_VERSION = "0.4.0"
 #: The version of the argument-diagnosis rules (``named``, ``engine.argument`` and the claim and report rule modules).
 ARG_RULES_VERSION = "argdiag-2"
