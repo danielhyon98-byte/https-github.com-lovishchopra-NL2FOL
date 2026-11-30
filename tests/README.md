@@ -3170,3 +3170,9 @@ Measured results only.
   combined answer's request built from its text alone, and report such rows as not measured (330 scratch tests pass, up
   from 326); their fourth review found more to settle, and the fix is in progress before the dry run of the recording chain.
   Nothing new is uploaded.
+
+### Progress, 17:00 UTC (30 November)
+- No code change since 16:00. The scratch measurement tools passed their fourth fix round (331 scratch tests pass): the
+  final report now fails a held-out gate check whose run record lacks any member the gate writes, instead of reading it as
+  passed; a fifth review found one more check shown as passed that a run cannot show, and its fix is in progress before the
+  dry run of the recording chain. Nothing new is uploaded.
