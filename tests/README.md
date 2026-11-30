@@ -3181,3 +3181,8 @@ Measured results only.
 - No code change since 17:00. The scratch measurement tools finished their fix rounds (331 scratch tests pass; one remaining
   minor point is scheduled with the next tool piece), and the dry run of the recording chain ran at the stage 2b commit on
   211 development rows with faithful replies; its independent check is running. Nothing new is uploaded.
+
+### Progress, 19:00 UTC (30 November)
+- No code change since 18:00. The dry run of the recording chain and its independent check agree (1,257 label pairs equal;
+  the replay of the 211 development rows asks for nothing missing; a misfiled reply is refused), and the key scan found no
+  exposure in 11 scans. An independent review of the next stage's runbook is running. Nothing new is uploaded.
