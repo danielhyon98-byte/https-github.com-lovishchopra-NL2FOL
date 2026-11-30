@@ -3176,3 +3176,8 @@ Measured results only.
   final report now fails a held-out gate check whose run record lacks any member the gate writes, instead of reading it as
   passed; a fifth review found one more check shown as passed that a run cannot show, and its fix is in progress before the
   dry run of the recording chain. Nothing new is uploaded.
+
+### Progress, 18:00 UTC (30 November)
+- No code change since 17:00. The scratch measurement tools finished their fix rounds (331 scratch tests pass; one remaining
+  minor point is scheduled with the next tool piece), and the dry run of the recording chain ran at the stage 2b commit on
+  211 development rows with faithful replies; its independent check is running. Nothing new is uploaded.
