@@ -3192,3 +3192,7 @@ Measured results only.
   fixed in the runbook and its 17 step prompts. One is a changed figure: at the stage commit one round lists 43 label
   requests, 42 of them first parts (42 were planned as 43). The corrected runbook awaits an independent re-review.
   Nothing new is uploaded.
+
+### Progress, 21:00 UTC (30 November)
+- No change since 20:00. The next stage, whose runbook was corrected for 11 issues, waits for an independent re-review of
+  those corrections before it starts. Nothing new is uploaded.
