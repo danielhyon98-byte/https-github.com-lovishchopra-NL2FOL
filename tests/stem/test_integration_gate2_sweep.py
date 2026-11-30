@@ -16,6 +16,7 @@ the scope phrase of a statement (``_LEAD_SCOPE_RE``) and a description's subordi
 """
 from __future__ import annotations
 
+import gc
 import time
 from typing import Callable
 
@@ -49,18 +50,32 @@ DOCUMENT_BOUND = 8.0
 
 
 def _sweep(entries: Callable[[str], list[tuple[str, Callable[[], object]]]], bound: float = DIRECT_BOUND) -> None:
+    """Each call's CPU time, charged for the call's own work and for collecting its own garbage, never for the objects that
+    earlier tests left behind (stage 2b, ruling R-40 item 2). A full collection that a call's allocations happen to trigger
+    scans every object the collector tracks, so inside a long suite shard its cost grows with the number of tests run before,
+    not with the input: lex/cs on the closing-marks shape costs about 0.02 s alone and was charged 1.01 s in a 27,000-test
+    shard, and the same call against a fifteen-million-object heap 0.65 s. So the objects that exist before the sweep are
+    collected once and frozen (``gc.freeze``) before the shapes are measured, and unfrozen afterwards: the collector stays
+    enabled for every call and still collects what the call allocates, inside the timed region, but no longer scans what was
+    there before. A regular-expression blow-up, a quadratic scan, unbounded work or a pathological amount of cyclic garbage is
+    charged in full; the bound is unchanged."""
     slow = []
-    for shape, text in SHAPES.items():
-        for name, call in entries(text):
-            clear_document_cache()
-            c0 = time.process_time()
-            try:
-                call()
-            except (ValueError, OverflowError):
-                pass  # a parse function refusing hostile input fails loudly, which is allowed; a stall is not
-            spent = time.process_time() - c0
-            if spent > bound:
-                slow.append((name, shape, round(spent, 2)))
+    gc.collect()
+    gc.freeze()
+    try:
+        for shape, text in SHAPES.items():
+            for name, call in entries(text):
+                clear_document_cache()
+                c0 = time.process_time()
+                try:
+                    call()
+                except (ValueError, OverflowError):
+                    pass  # a parse function refusing hostile input fails loudly, which is allowed; a stall is not
+                spent = time.process_time() - c0
+                if spent > bound:
+                    slow.append((name, shape, round(spent, 2)))
+    finally:
+        gc.unfreeze()
     assert not slow, slow
 
 

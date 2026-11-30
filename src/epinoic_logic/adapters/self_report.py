@@ -281,10 +281,23 @@ def report_field_texts(report) -> list[tuple[str, Optional[str], str]]:
 
 
 def report_field_self_reports(report, ctx: Context = Context()) -> list[tuple[str, Optional[str]]]:
-    """``(where, claim id or None)`` for each of the specialist's own fields beside the response (assumptions, unresolved issues,
-    assessment criteria) that holds a self-certification or an unread run. A field too long to read is named (fail closed)."""
+    """``(where, claim id or None)`` for each of the specialist's own fields beside the response (``selfcert.pieces.report_texts``:
+    assumptions, unresolved issues, assessment criteria, the members that name the report and its claims, ...) that holds a
+    self-certification or an unread run (a claim's advisory verification status excepted: the channel's INT-HANDOFF-006 and the
+    Overseer's gate name it themselves). ``ctx`` carries the values the platform holds for the answer (``selfcert.context_for`` of the router's request:
+    ``platform_ids``, ``platform_texts``); a member equal to one is not the specialist's; with ``platform_parse`` (the platform's
+    record that the report is its own parse of a prose answer, ruling R-30) only the specialist's text is read. A field too long to
+    read is named (fail closed)."""
     out: list[tuple[str, Optional[str]]] = []
-    for where, cid, text in report_texts(report):
+    from ..selfcert.pieces import STATUS_WHERE
+    # the values the platform holds for the answer, from the router's request (``selfcert.context_for``; stage 2b, ruling R-23 item 1)
+    # (stage 2b, ruling R-30: ``platform_parse``, the platform's record that the report is its own parse of a prose answer)
+    for where, cid, text in report_texts(report, getattr(ctx, "platform_ids", None), getattr(ctx, "platform_texts", None),
+                                         prose=getattr(ctx, "platform_parse", False) is True):
+        if where == STATUS_WHERE:
+            # a claim's advisory verification status is named by its own readers (the channel's INT-HANDOFF-006 on any status, the
+            # Overseer's self-certification gate as "a self-reported verification status"): naming it here too would name it twice
+            continue
         try:
             if len(text) > 4000 * 64 or _sc.read(text, ctx).refuses():
                 out.append((where, cid))

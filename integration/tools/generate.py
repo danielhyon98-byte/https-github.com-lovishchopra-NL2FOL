@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
 """Generate every per-side copy of the kit's pinned data, and the JSON Schemas of the protocol messages.
 
-Sources (edited by hand, reviewed): ``integration/COMPATIBILITY.json`` and ``integration/subject-map.json``.
+Sources (edited by hand, reviewed): ``integration/COMPATIBILITY.json``, ``integration/subject-map.json`` and
+``integration/label-acceptance.json``.
 Generated (never edited by hand; ``tests/integration/test_generated.py`` fails when any of them drifts):
 
 * ``src/epinoic_logic/integration/compat.py``: the service's copy of both documents (standard library only);
+* ``src/epinoic_logic/integration/acceptance_data.py``: the package's copy of the meaning label's acceptance records (interface
+  I11; ruling R-23 item 4), which ``integration.label.load_acceptance`` reads by default, so an installed package carries them.
+  The records are data: a Python literal built from the parsed JSON's plain values (objects, lists, strings, finite numbers,
+  booleans and null), checked to read back equal with ``ast.literal_eval``, beside the SHA-256 of the file's bytes and of the
+  records' canonical JSON; nothing of the file is ever written as code;
 * ``integration/website/src/verify/compat.js`` and ``integration/website/src/verify/subject-map.js``: the Worker's copies;
 * ``integration/schemas/*.schema.json``: JSON Schemas of the protocol messages, from the pydantic models;
 * ``integration/schemas/synthesis-vocabulary.v1.json``: the synthesis contract's closed vocabularies
@@ -25,7 +31,9 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
+import math
 import importlib
 import json
 import sys
@@ -34,7 +42,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 COMPAT_JSON = ROOT / "integration" / "COMPATIBILITY.json"
 SUBJECT_MAP_JSON = ROOT / "integration" / "subject-map.json"
+LABEL_ACCEPTANCE_JSON = ROOT / "integration" / "label-acceptance.json"
 COMPAT_PY = ROOT / "src" / "epinoic_logic" / "integration" / "compat.py"
+ACCEPTANCE_PY = ROOT / "src" / "epinoic_logic" / "integration" / "acceptance_data.py"
 COMPAT_JS = ROOT / "integration" / "website" / "src" / "verify" / "compat.js"
 SUBJECT_MAP_JS = ROOT / "integration" / "website" / "src" / "verify" / "subject-map.js"
 SCHEMAS_DIR = ROOT / "integration" / "schemas"
@@ -78,7 +88,7 @@ def _sha256(value) -> str:
     return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
 
 
-def _load(path: Path):
+def _load_pairs(path: Path):
     def pairs(items):
         out = {}
         for k, v in items:
@@ -86,7 +96,11 @@ def _load(path: Path):
                 raise SystemExit(f"{path.name}: repeated key {k!r}")
             out[k] = v
         return out
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=pairs)
+    return pairs
+
+
+def _load(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_load_pairs(path))
 
 
 def compat_texts() -> dict[Path, str]:
@@ -148,6 +162,69 @@ def compat_texts() -> dict[Path, str]:
     return {COMPAT_PY: py, COMPAT_JS: compat_js, SUBJECT_MAP_JS: subject_js}
 
 
+def _literal(value, path: str = "$") -> str:
+    """The Python literal of one parsed JSON value: only objects with string keys, lists, strings, finite numbers, booleans and
+    null are written (anything else refuses), each by ``repr`` of the plain value, so the text is data and never code from the
+    file; ``repr`` escapes every character that is not printable (controls, bidirectional and other format characters)."""
+    if value is None or isinstance(value, bool):
+        return repr(value)
+    if isinstance(value, int):
+        return repr(int(value))
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise SystemExit(f"{LABEL_ACCEPTANCE_JSON.name}: {path} is not a finite number")
+        return repr(float(value))
+    if isinstance(value, str):
+        return repr(str(value))
+    if isinstance(value, list):
+        return "[" + ", ".join(_literal(v, f"{path}[{i}]") for i, v in enumerate(value)) + "]"
+    if isinstance(value, dict):
+        if not all(isinstance(k, str) for k in value):
+            raise SystemExit(f"{LABEL_ACCEPTANCE_JSON.name}: {path} has a key that is not a string")
+        return "{" + ", ".join(f"{_literal(k)}: {_literal(value[k], f'{path}.{k}')}" for k in sorted(value)) + "}"
+    raise SystemExit(f"{LABEL_ACCEPTANCE_JSON.name}: {path} is not a JSON value")
+
+
+def acceptance_texts() -> dict[Path, str]:
+    """``acceptance_data.py`` from ``integration/label-acceptance.json`` (module docstring). The file must be a JSON list of
+    objects (as ``load_acceptance`` reads it), with no repeated key and no non-finite number; otherwise the generator refuses."""
+    raw = LABEL_ACCEPTANCE_JSON.read_bytes()
+
+    def no_constant(name):
+        raise SystemExit(f"{LABEL_ACCEPTANCE_JSON.name}: {name} is not a JSON number")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise SystemExit(f"{LABEL_ACCEPTANCE_JSON.name} is not UTF-8 text") from None
+    try:
+        records = json.loads(text, object_pairs_hook=_load_pairs(LABEL_ACCEPTANCE_JSON), parse_constant=no_constant)
+    except ValueError as exc:
+        raise SystemExit(f"{LABEL_ACCEPTANCE_JSON.name} is not JSON text: {exc}") from None
+    if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
+        raise SystemExit(f"{LABEL_ACCEPTANCE_JSON.name} is not a JSON list of records")
+    if records:
+        body = "[\n" + "".join(f"    {_literal(r, f'$[{i}]')},\n" for i, r in enumerate(records)) + "]"
+    else:
+        body = "[]"
+    if ast.literal_eval(body) != records:  # the literal reads back as the parsed records, and as nothing else
+        raise SystemExit(f"{LABEL_ACCEPTANCE_JSON.name}: the records do not read back from their literal")
+    py = (
+        '"""GENERATED by integration/tools/generate.py from integration/label-acceptance.json.\n\n'
+        "Do not edit by hand: tests/integration/test_generated.py fails when this file differs from the generator's output.\n"
+        "The meaning label's acceptance records (interface I11) inside the package, so an installed package carries them\n"
+        "(ruling R-23 item 4): ``RECORDS`` is a literal of the parsed JSON's plain values (data, never code from the file),\n"
+        "``SOURCE_SHA256`` the SHA-256 of the file's bytes and ``RECORDS_SHA256`` that of the records' canonical JSON, which\n"
+        "``integration.label.load_acceptance`` (the default source of the hosted preflight) checks before it reads them.\n"
+        '"""\n'
+        "from __future__ import annotations\n\n"
+        '__all__ = ["RECORDS", "SOURCE_SHA256", "RECORDS_SHA256"]\n\n'
+        f"RECORDS = {body}\n"
+        f'SOURCE_SHA256 = "{hashlib.sha256(raw).hexdigest()}"\n'
+        f'RECORDS_SHA256 = "{_sha256(records)}"\n'
+    )
+    return {ACCEPTANCE_PY: py}
+
+
 def schema_texts() -> dict[Path, str]:
     sys.path.insert(0, str(ROOT / "src"))
     out: dict[Path, str] = {}
@@ -167,6 +244,7 @@ def schema_texts() -> dict[Path, str]:
 
 def outputs(*, schemas: bool = True) -> dict[Path, str]:
     texts = compat_texts()
+    texts.update(acceptance_texts())
     if schemas:
         texts.update(schema_texts())
     return texts
@@ -178,6 +256,7 @@ def main(argv=None) -> int:
     ap.add_argument("--no-schemas", action="store_true", help="only the compatibility copies (used before the models import)")
     args = ap.parse_args(argv)
     texts = compat_texts()
+    texts.update(acceptance_texts())
     if not args.check:  # the models read compat.py, so it is written before the schemas are generated from them
         for path, text in texts.items():
             path.parent.mkdir(parents=True, exist_ok=True)

@@ -1637,6 +1637,14 @@ rows; it decides nothing about the website. It is not a row of the table above, 
   prose reads its report texts (D37). No label is recorded or measured yet. The kit's compatibility record accepts only policy
   2026.11-v10 and contract 0.11; its generated copies and vectors are regenerated with the kit's own tooling. D34 stays open as
   above.
+- **Changed since (c3m, the second tooling round of stage 2b of the meaning check, POLICY_VERSION 2026.11-v11, contract
+  0.12):** the reader's rules stay `selfcert-5` and the request format `selfcert-label-request/2`; the policy identity binds the
+  meaning label `selfcert-label-4`. The rule reader, the label text, the overseer's self-report gate and its payload check read
+  every part of a report the specialist can write, also inside the shape of a platform note; a member is left unread only when
+  the platform made it, when it is bound to a caller-supplied platform value of its own kind, or when it copies the response's
+  own words under the same frame (D37). The acceptance records ship inside the package. No label is recorded or measured yet.
+  The kit's compatibility record accepts only policy 2026.11-v11 and contract 0.12; its generated copies and vectors are
+  regenerated with the kit's own tooling. D34 stays open as above.
 
 ### D35. Translator branches for Geography and Language B
 
@@ -1768,7 +1776,10 @@ produced by the faithful fake, or a recording a test writes from the faithful fa
   `selfcert-label-<n>`, `label_digest` 64 hexadecimal digits, `stop_reason` absent or `max_tokens`) and refuses, naming the
   file, a recording outside them; it never compares the version or the digest with the current package.
 - **Acceptance (ruling R-1.4, I11).** The acceptance records are the file `integration/label-acceptance.json` (`[]` until a
-  measurement is accepted; read by `integration.label.load_acceptance`, which replaces stage 2a's in-code tuple). A record admits
+  measurement is accepted), which replaces stage 2a's in-code tuple. The package carries a generated copy of it
+  (`src/epinoic_logic/integration/acceptance_data.py`, written by `integration/tools/generate.py`, whose `--check` fails when the
+  two differ), and `integration.label.load_acceptance` reads that copy by default, so an installed package carries the records
+  and nothing outside the package is read (fix-c3m, ruling R-23 item 4). A record admits
   a provider labeller only when its status is `accepted` (a draft admits nothing), its conditions are the deployed agents of the
   cheapest tier, and its label version, label digest and model digest are the current package's and the configured model's: a
   later change that moves the label digest makes the record stale (`KIT-HS-019`) until the measurement is re-run, re-using the
@@ -1781,12 +1792,22 @@ produced by the faithful fake, or a recording a test writes from the faithful fa
   unavailable (`oversized`) with no call. In one turn a failed flight stays shared while a handle on it is open, so the hub's
   submission joins the service's step-4 call; a forward or relay re-uses the delivery's result. A failure the cap stops is
   withheld (memo 2.5.8).
-- **Step 4 labels the delivered text (the review of 73fee733, item 1; ruling R-2.b(i), I19).** The label reads exactly what is
-  delivered: an answer that arrives as prose is read like a structured report, its response followed by the report's own texts
-  that travel in the delivered payload (the hub-given agent version included). The service's step 4 asks the hub for that text
-  before the answer arrives (`RouterHub.answer_label_text`; `integration.turn.step4_label_text`) and submits nothing where the
-  hub would refuse the answer before labelling it, so its request equals the hub's and the two share one call. Stage 2a
-  labelled the prose alone, so a self-certification in the hub-given version string was delivered under a `none_named` record.
+- **Step 4 labels the delivered text (the review of 73fee733, item 1; ruling R-2.b(i), I19; fix-c3m, rulings R-29, R-30 and
+  R-33).** The label reads exactly the specialist's text that is delivered, as the specialist wrote it. An answer that arrives as
+  prose is read as its response followed by the agent version the transfer stated (any non-blank value of it), never the members
+  of the hub's parse of it (its claims, ids, notes, demoted items and statuses are the platform's; the specialist's words in them
+  are read in the response). A structured report (a report object, a mapping or a report sent as JSON) is read as received: its
+  response, then every member the specialist sent, in report order with the claim texts last, whatever a value's content (a value
+  with no letter included). A member is left out only when it is bound to the platform value of its own kind (the router's
+  request members, its supplied texts' members, a report id the hub's caller stated, never one the hub took from the payload), or
+  when it is whole sentences of the response standing outside its quotations and equal, as written, to the response's own text
+  there (markup and marks included), or when the whole member is a quotation note or a correction note
+  (`selfcert.pieces._QUOTATION_SLOT_PATTERNS`) whose slot is word for word one of the response's own quotations and every id of
+  which is the document id of a supplied text the router sent (ruling R-28 item 1); any other text shaped like one of the
+  platform's notes exempts nothing. The service's step 4 asks the hub for that text before the answer arrives
+  (`RouterHub.answer_label_text`; `integration.turn.step4_label_text`) and submits nothing where the hub would refuse the answer
+  before labelling it, so its request equals the hub's and the two share one call. Stage 2a labelled the prose alone, so a
+  self-certification in the hub-given version string was delivered under a `none_named` record.
 - **The simulation (G8, G9, I13, I14).** `run_sim.py --labeller {unconfigured,recorded} --labels-dir D --label-key-file K`
   gives the service and the reference step one labeller, chosen on the command line and printed (`labeller <kind> (<source>)`);
   nothing is read from or written to the caller's environment, and a mismatch of the two sides' kinds or recording keys makes
@@ -1794,10 +1815,12 @@ produced by the faithful fake, or a recording a test writes from the faithful fa
   labeller the caller resolved and have no default. `integration/sim/list_service_labels.py` renders, in `list_labels.py`'s
   layout, the requests the service's step 4 submits for the simulation's calls and fault cases; `integration/sim/gate_service_turn.py`
   runs the gate re-run's path 7 (the service turn decision) and writes row ids and states only.
-- **What is not decided here.** The contract's supplied text (`SuppliedTextIn`) carries no author, so an answer whose supplied
-  text names one is labelled by the service under a context without that author (the label's known sources are the supplied
-  texts' titles and authors) and renders another request than the arena's; recordings made through the arena then do not serve
-  it (it is withheld as `not-recorded`). Carrying the author is a contract change for the owner.
+- **The supplied texts' author (ruling R-20 item 3; corrected in fix-c3m, ruling R-23 item 3).** Contract 0.11's supplied text
+  (`SuppliedTextIn`) carries an optional `author` (at most 200 characters, the hub's own bound), and the service turn carries it
+  into the hub's request with the other members the label's rendered request reads (the label's known sources are the supplied
+  texts' titles and authors). The service's step 4 therefore renders the request the arena renders, and recordings made through
+  the arena serve the service path as they serve the hub path; `tests/integration/test_c3l_sim_labels.py` pins that no answer
+  renders a different request on the two sides.
 - **Who acts, when:** stage 2b records and measures labels under these rules; the kit step of fix-c3l moved the versions
   (`selfcert-label-3`, policy 2026.11-v10, contract 0.11).
 - **How to reverse:** none needed: the rules only narrow what is served (a key no recording holds, or a reply that fails

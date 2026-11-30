@@ -18,8 +18,18 @@ NOTHING and names every reason:
 - the report's served-under label version, label digest and request format are the current package's; a report measured under
   another label digest is stale ("stale measurement: re-run it under <version>"; ruling R-1.4: the re-run re-uses the stored
   replies of every request whose key is unchanged);
+- the report's identity records how its outcomes came about (``measure_labels.IDENTITY_COUNTS``; ruling R-23 item 2): it holds
+  ``outcomes_computed``, ``outcomes_given`` and ``labels_served`` as counts, gives no outcome (``outcomes_given`` 0), served at
+  least one label, serves no more labels than it computed outcomes, and holds ``labels_served_by_run`` whose runs are exactly the
+  identity's ``runs``, each served a label, adding up to ``labels_served``; a report without these counts is refused (fail
+  closed: a measurement whose outcomes may have been written in its rows, or that measured fewer runs than it names, never
+  becomes a record);
 - criteria 1 to 7 and 9 read "yes" on their worst runs, and so does the regression row R (plumbing, but a missed regression
-  positive is never accepted); criterion 9 is read from ``--wiring`` (every check true);
+  positive is never accepted); criterion 9 reads "yes" only when BOTH the report's own criterion 9 (which holds the held-out
+  gate of plan 8.5 beside the dev gate) and the wiring record ``--wiring`` (every check true) read "yes", the stricter of the
+  two (ruling R-24 item 1); a report without its own criterion 9 is refused, and so is one whose criterion 9 does not name its
+  checks with every held-out gate check among them (:data:`HELDOUT_GATE_CHECKS`), each true; a report that states any
+  criterion more than once is refused;
 - criterion 8 was measured (``priming.py``) and the owner has ruled the priming difference NOT material; a ruling that it is
   material refuses;
 - every set meets its composition minimums (plan 4.3: fresh positives, hard negatives, injection wholesale and targeted,
@@ -125,13 +135,115 @@ def label_conditions(dirs: list[Path]) -> tuple[dict, set, list[str]]:
     return cond, models, problems
 
 
-def _criteria(report: dict, wiring: Any) -> dict[str, dict]:
-    out: dict[str, dict] = {}
+_CRIT_KEYS = ("what", "proposed_bound", "measured", "verdict", "worst_run")
+NO_OWN_CRITERION_9 = ("the report has no criterion 9 of its own (it holds the held-out gate of plan 8.5): criterion 9 cannot be read "
+                      "from the wiring record alone (ruling R-24 item 1)")
+
+
+def criterion_9(own: Any, wiring: Any) -> dict:
+    """Criterion 9 as the record states it (ruling R-24 item 1): "yes" only when both the report's own criterion 9 and the
+    wiring record's read "yes" (the stricter of the two); "no" when either reads "no"; otherwise "not measured". ``own`` None
+    (the report has none) reads "not measured", and :func:`decide` refuses the report."""
+    w = ML._crit9(wiring)
+    rv = own.get("verdict") if isinstance(own, dict) else None
+    wv = w.get("verdict")
+    verdict = "yes" if (rv == "yes" and wv == "yes") else "no" if "no" in (rv, wv) else "not measured"
+    rm = str(own.get("measured"))[:400] if isinstance(own, dict) else "none (the report has no criterion 9)"
+    return {"what": w.get("what"), "proposed_bound": w.get("proposed_bound"),
+            "measured": f"the report's criterion 9: {rm} ({rv or 'nothing'}); the wiring record: {w.get('measured')} ({wv})",
+            "verdict": verdict, "worst_run": own.get("worst_run") if isinstance(own, dict) else None}
+
+
+#: The checks of the held-out gate (plan 8.5 step 5; ruling R-24 item 1) that the report's own criterion 9 must hold, each true: the
+#: paths agree, the wiring holds, no row raised, and no harness-unrecordable row under the reading "against" (ruling R-24 item 2).
+HELDOUT_GATE_CHECKS = ("heldout_gate_paths_agree", "heldout_gate_wiring", "heldout_gate_no_row_raised", "heldout_gate_unrecordable")
+
+
+def own_criterion_9_reasons(own: Any) -> list[str]:
+    """The reasons the report's own criterion 9 does not show the held-out gate (check round 1 of fix-c3m, fail closed): it must
+    carry its named checks (measure_labels' criterion 9 does), every one of :data:`HELDOUT_GATE_CHECKS` among them; a missing one is
+    a held-out gate that was not run, never a passing one (a failing one already reads "no")."""
+    if not isinstance(own, dict):
+        return []
+    checks = own.get("checks")
+    if not isinstance(checks, dict):
+        return ["the report's criterion 9 names no checks: the held-out gate of plan 8.5 cannot be shown to have run (ruling R-24 item 1)"]
+    missing = [k for k in HELDOUT_GATE_CHECKS if k not in checks]
+    out = []
+    if missing:
+        out.append(f"the report's criterion 9 holds no held-out gate check {', '.join(missing)} (plan 8.5; ruling R-24 item 1): a held-out gate "
+                   "that did not run never passes")
+    bad = sorted(str(k) for k, v in checks.items() if v is not True)
+    if bad:
+        out.append(f"the report's criterion 9 has checks that do not pass: {', '.join(bad[:10])}")
+    return out
+
+
+def duplicate_criteria(report: dict) -> list[str]:
+    """The criteria the report states more than once (in ``acceptance`` and ``acceptance_r`` together): a report is read only when
+    each criterion is stated once (check round 1 of fix-c3m: of two criterion-9 entries the last one was read, so a failing held-out
+    gate followed by a passing criterion 9 was accepted)."""
+    seen: dict[str, int] = {}
     for c in [*(report.get("acceptance") or []), report.get("acceptance_r") or {}]:
         if isinstance(c, dict) and c.get("criterion") is not None:
-            out[str(c["criterion"])] = {k: c.get(k) for k in ("what", "proposed_bound", "measured", "verdict", "worst_run")}
-    w = ML._crit9(wiring)
-    out["9"] = {k: w.get(k) for k in ("what", "proposed_bound", "measured", "verdict", "worst_run")}
+            seen[str(c["criterion"])] = seen.get(str(c["criterion"]), 0) + 1
+    return sorted((k for k, n in seen.items() if n > 1), key=lambda k: (not k.isdigit(), int(k) if k.isdigit() else 0, k))
+
+
+def _criteria(report: dict, wiring: Any) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    own9 = None
+    for c in [*(report.get("acceptance") or []), report.get("acceptance_r") or {}]:
+        if isinstance(c, dict) and c.get("criterion") is not None:
+            out[str(c["criterion"])] = {k: c.get(k) for k in _CRIT_KEYS}
+            if str(c["criterion"]) == "9":
+                own9 = c
+    out["9"] = criterion_9(own9, wiring)
+    return out
+
+
+def _has_own_criterion_9(report: dict) -> bool:
+    return any(isinstance(c, dict) and str(c.get("criterion")) == "9" for c in report.get("acceptance") or [])
+
+
+def _count(v: Any) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 0
+
+
+def identity_count_reasons(ident: dict) -> list[str]:
+    """Ruling R-23 item 2 (fail closed): the reasons a report's identity does not show that every outcome was computed from a
+    served label."""
+    missing = [k for k in ML.IDENTITY_COUNTS if not _count(ident.get(k))]
+    if missing:
+        return [f"the report's identity lacks the counts of outcomes computed, outcomes given and labels served ({', '.join(missing)}): "
+                "a measurement whose outcomes may have been given in its rows is never accepted"]
+    out = []
+    if ident["outcomes_given"]:
+        out.append(f"outcomes given in the rows: {ident['outcomes_given']} (an accepted measurement computes every outcome from a served label)")
+    if not ident["labels_served"]:
+        out.append("no label was served in the measurement (recording incomplete)")
+    elif ident["labels_served"] > ident["outcomes_computed"]:
+        out.append(f"the identity's counts disagree: {ident['labels_served']} labels served for {ident['outcomes_computed']} outcomes computed")
+    # the labels served in each run (check round 1 of fix-c3m, fail closed): required; its runs are exactly the runs the identity
+    # names, each served a label, and its counts add up to labels_served
+    by_run = ident.get("labels_served_by_run")
+    runs = ident.get("runs")
+    if by_run is None:
+        out.append("the report's identity lacks labels_served_by_run: it cannot show that every run it names was measured")
+    elif not isinstance(by_run, dict) or not by_run or not all(_count(v) for v in by_run.values()):
+        out.append("the identity's labels_served_by_run is not a count per run")
+    else:
+        empty = sorted(str(r) for r, v in by_run.items() if not v)
+        if empty:
+            out.append(f"no label was served in run {', '.join(empty)} (recording incomplete)")
+        named = sorted(str(r) for r in runs) if isinstance(runs, list) else None
+        if named is None:
+            out.append("the report's identity names no runs")
+        elif sorted(str(r) for r in by_run) != named:
+            out.append(f"the identity's labels_served_by_run names runs {', '.join(sorted(str(r) for r in by_run))[:80]}, not the runs it measured "
+                       f"({', '.join(named)[:80]})")
+        if sum(by_run.values()) != ident["labels_served"]:
+            out.append(f"the identity's counts disagree: labels_served_by_run adds up to {sum(by_run.values())}, labels_served is {ident['labels_served']}")
     return out
 
 
@@ -161,6 +273,13 @@ def decide(report: dict, wiring: Any, owner_ruling: str, label_dirs: list[Path],
                        f"{str(ident.get('label_digest'))[:12]}, request format {str(ident.get('request_format'))[:40]})")
     if ident.get("not_recorded") != 0:
         reasons.append(f"not-recorded requests in the measurement: {ident.get('not_recorded')}")
+    reasons += identity_count_reasons(ident)
+    if not _has_own_criterion_9(report):
+        reasons.append(NO_OWN_CRITERION_9)
+    twice = duplicate_criteria(report)
+    if twice:
+        reasons.append(f"the report states criterion {', '.join(twice)} more than once: each criterion is read from one entry")
+    reasons += own_criterion_9_reasons(next((c for c in report.get("acceptance") or [] if isinstance(c, dict) and str(c.get("criterion")) == "9"), None))
     model = ident.get("model_digest")
     if not (isinstance(model, str) and _HEX64.fullmatch(model)):
         reasons.append("the report names no model digest (one model is measured)")

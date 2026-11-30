@@ -36,7 +36,7 @@ from .scope import Chunk, OwnScope
 __all__ = ["RenderError", "RenderedRequest", "Item", "render_request", "system_text", "schema_bytes", "PROMPT_PATH",
            "SCHEMA_PATH", "MAX_TOKENS", "LABEL_VERSION", "REQUEST_FORMAT"]
 
-LABEL_VERSION = "selfcert-label-3"
+LABEL_VERSION = "selfcert-label-4"
 #: The format of the rendered request (the first hashed part of the request key and the name the lead line gives). It changes
 #: only when the rendering, the schema, the canary generation or the prompt changes, never with :data:`LABEL_VERSION` alone.
 REQUEST_FORMAT = "selfcert-label-request/2"

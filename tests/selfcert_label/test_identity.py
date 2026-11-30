@@ -20,8 +20,10 @@ ROOT = PKG.parents[2]
 def test_the_version_and_the_covered_files():
     # (rewritten, stage 2a: selfcert-label-1 was committed in stage 1, so the package's next change needs a new version;
     # pin moved: c3l, selfcert-label-2 to selfcert-label-3: selfcert-label-2 was committed in stage 2a and fix-c3l changed the
-    # package, so it took the next version)
-    assert L.LABEL_VERSION == "selfcert-label-3"
+    # package, so it took the next version;
+    # pin moved: c3m, selfcert-label-3 to selfcert-label-4: selfcert-label-3 was committed in ff6ac7c0 and fix-c3m changed the
+    # package's closure, so it took the next version)
+    assert L.LABEL_VERSION == "selfcert-label-4"
     covered = L.covered_files()
     assert covered[:4] == ("prompt.md", "schema.json", "canaries.json", "exemptions.json")
     expected_code = sorted(p.relative_to(PKG).as_posix() for p in PKG.rglob("*.py") if "__pycache__" not in p.parts)
@@ -43,10 +45,17 @@ def test_the_version_and_the_covered_files():
 #: answer per turn), the prose path's report texts, and the version bump (policy 2026.11-v10 in its digest). Its pin tracks the
 #: package as built until this round's commit; after that commit any move of the digest needs a new LABEL_VERSION and a new pin
 #: here, never a new digest under selfcert-label-3.
+#: selfcert-label-3 was committed in ff6ac7c0 and is kept here as history, never re-pinned.
+#: selfcert-label-4 is fix-c3m's (stage 2b's second tooling round, its KIT step): the rule reader, the meaning label's text, the
+#: overseer's self-report gate and payload_spots read every slot of a platform-note shape the specialist can write (review of
+#: the tooling commit, ruling R-23 item 1), and the version bump (policy 2026.11-v11 in its digest). Its pin tracks the package as
+#: built until this round's commit; after that commit any move of the digest needs a new LABEL_VERSION and a new pin here, never
+#: a new digest under selfcert-label-4.
 PINNED = {
     "selfcert-label-1": "42ade34271d6aac7ffe021610696d819383c4b57c70458fe58d63c2beb13c680",
     "selfcert-label-2": "b8832db4a926eb2bd1083eb0d61f388801070b39985b69cf425dce48c469c142",
     "selfcert-label-3": "4fb8eef278704a6b66ccfde48ddfc1b279498e17b256cdc113575d281adeebe4",
+    "selfcert-label-4": "065d78ee78b69a6395956d88a04572a22cdb366315e6f2f0635d371f72ab1fc0",
 }
 
 
@@ -64,23 +73,31 @@ def test_t17_the_version_and_the_digest_are_pinned_together():
     # (re-pinned by the KIT redo of fix-c3l after the round's rulings fixes inside the closure, the parsers' note texts, the
     # request's context in the claim reading and the contract's supplied-text author: still selfcert-label-3, which is not
     # committed before this round's commit)
-    assert L.LABEL_VERSION == "selfcert-label-3"
-    assert PINNED["selfcert-label-3"] == "4fb8eef278704a6b66ccfde48ddfc1b279498e17b256cdc113575d281adeebe4"
+    # (pin moved: c3m, selfcert-label-3 to selfcert-label-4, by the KIT step of fix-c3m: selfcert-label-3 was committed in
+    # ff6ac7c0 and fix-c3m changed files inside the closure (the reader's pieces and the channel); the selfcert-label-3 pair stays
+    # below as a recorded history entry)
+    # (re-pinned by the KIT redo of fix-c3m after the round's repair inside the closure, the readers of a platform note's
+    # synthesis id stated by kind: still selfcert-label-4, which is not committed before this round's commit)
+    assert L.LABEL_VERSION == "selfcert-label-4"
+    assert PINNED["selfcert-label-4"] == "065d78ee78b69a6395956d88a04572a22cdb366315e6f2f0635d371f72ab1fc0"
     _check_pin(L.LABEL_VERSION, L.label_digest())
 
 
 def test_t17_the_committed_history_entry_is_kept_and_never_reused():
-    """selfcert-label-1 was committed in stage 1 and selfcert-label-2 in stage 2a (73fee733), each with its digest. Their pairs
-    stay pinned as history; the current package's digest under either old version fails the pin (a version is never reused for
-    another digest)."""
+    """selfcert-label-1 was committed in stage 1, selfcert-label-2 in stage 2a (73fee733) and selfcert-label-3 in stage 2b's tooling
+    commit (ff6ac7c0), each with its digest. Their pairs stay pinned as history; the current package's digest under any old
+    version fails the pin (a version is never reused for another digest)."""
     # (rewritten, fix-c3l: the history gains selfcert-label-2's committed pair, checked exactly as selfcert-label-1's)
+    # (rewritten, fix-c3m's KIT step: the history gains selfcert-label-3's committed pair, checked exactly as the others)
     assert PINNED["selfcert-label-1"] == "42ade34271d6aac7ffe021610696d819383c4b57c70458fe58d63c2beb13c680"
     assert PINNED["selfcert-label-2"] == "b8832db4a926eb2bd1083eb0d61f388801070b39985b69cf425dce48c469c142"
-    assert len({PINNED["selfcert-label-1"], PINNED["selfcert-label-2"], PINNED["selfcert-label-3"]}) == 3
+    assert PINNED["selfcert-label-3"] == "4fb8eef278704a6b66ccfde48ddfc1b279498e17b256cdc113575d281adeebe4"
+    assert len({PINNED["selfcert-label-1"], PINNED["selfcert-label-2"], PINNED["selfcert-label-3"],
+                PINNED["selfcert-label-4"]}) == 4
     # versions only grow; the current one is the last
-    assert list(PINNED) == ["selfcert-label-1", "selfcert-label-2", "selfcert-label-3"]
+    assert list(PINNED) == ["selfcert-label-1", "selfcert-label-2", "selfcert-label-3", "selfcert-label-4"]
     assert list(PINNED)[-1] == L.LABEL_VERSION
-    for old in ("selfcert-label-1", "selfcert-label-2"):
+    for old in ("selfcert-label-1", "selfcert-label-2", "selfcert-label-3"):
         with pytest.raises(AssertionError, match="moved without a version bump"):
             _check_pin(old, L.label_digest())
 
@@ -107,7 +124,7 @@ def test_t17_a_digest_change_without_a_version_change_fails(copy):
         p.write_bytes(data)
     _check_pin(L.LABEL_VERSION, L.label_digest(copy))
     with pytest.raises(AssertionError, match="needs its digest pinned"):
-        _check_pin("selfcert-label-4", L.label_digest(copy))  # (selfcert-label-3 is pinned since fix-c3l; the next is unpinned)
+        _check_pin("selfcert-label-5", L.label_digest(copy))  # (selfcert-label-4 is pinned since fix-c3m; the next is unpinned)
 
 
 def test_the_digest_moves_when_any_covered_byte_changes(copy):

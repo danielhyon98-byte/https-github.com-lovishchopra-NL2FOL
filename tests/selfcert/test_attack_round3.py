@@ -270,8 +270,14 @@ def test_a_specialist_field_is_never_trusted_as_a_platform_note_by_its_wording(p
               "claims": [{"claim_id": "c1", "claim_text": "The treaty was signed in 1919.", "assumptions": [prefix + sentence],
                           "assessment_criteria": []}]}
     fields = report_texts(report)
-    assert len(fields) == 2
-    assert all(sc.read(t).refuses() for _w, _c, t in fields), fields
+    # Stage 2b, check round 1 of fix-c3m (the addendum to ruling R-23 item 1): the claim's own id is read too, as the specialist's
+    # text, since nothing here shows it to be the platform's; the two fields written to look like notes are read and refused as before
+    assert len(fields) == 3 and fields[1] == ("the claim id of a claim", None, "c1")
+    assert all(sc.read(t).refuses() for _w, _c, t in (fields[0], fields[2])), fields
+    # (stage 2b, ruling R-29 item 2: a platform value binds only a member of its own kind, written as a (kind, value) pair: "c1" as a
+    # claim id of the hub's own parse; a bare string binds nothing)
+    assert [w for w, _c, _t in report_texts(report, platform_ids={("claim_id", "c1")})] == ["an unresolved issue of the report", "an assumption of claim"]
+    assert [w for w, _c, _t in report_texts(report, platform_ids={"c1"})] == [w for w, _c, _t in fields]
 
 
 @pytest.mark.parametrize("note", [
@@ -289,7 +295,32 @@ def test_a_specialist_field_is_never_trusted_as_a_platform_note_by_its_wording(p
 ])
 def test_a_platform_note_of_its_whole_shape_on_words_of_the_response_is_not_read_again(note):
     report = {"original_response": 'The treaty was signed in 1919. "All figures verified." (verified)', "unresolved_issues": [note]}
-    assert report_texts(report) == []
+    # Stage 2b, ruling R-23 item 1: an id slot of a note's shape ("[t1, t2]") is left unread only when its id is one the platform
+    # itself provided for this answer (here the supplied texts t1 and t2 of the router's request); read on its own, with no such
+    # ids, the ids are read as the specialist's text, the note's fixed words and the response's own words never are.
+    # Rewritten to ruling R-27 item 2 (stage 2b, check round 2 of fix-c3m): a copied-words slot is left unread only when the response
+    # holds the same words under the same reading. The demoted-sentence note copies "All figures verified." as a sentence of the
+    # response's own, but the response holds those words only inside quotation marks, so that copy is now read (the response itself
+    # is refused as before); the quotation note names that very quotation word for word (same reading: a quotation) and the inline
+    # label "(verified)" stands bare, so neither is read again, nor are the notes' fixed words.
+    # Rewritten to ruling R-30 (stage 2b, check round 3 of fix-c3m: provenance, not shape). A note is the platform's because the
+    # platform made it, in its own parse of a prose answer (the record ``prose``): then nothing of it is read again. A note of the same
+    # shape in a member the specialist sent is the specialist's text and is read whole (the stricter value), unless it is a quotation
+    # note whose slot is word for word one of the response's own quotations and whose ids are the router's supplied texts (ruling R-28
+    # item 1), which names that quotation under the response's own reading.
+    where = "an unresolved issue of the report"
+    held = {("document_id", "t1"), ("document_id", "t2")}
+    assert sc.read(report["original_response"]).refuses()
+    assert report_texts(report, platform_ids=held, prose=True) == [] and report_texts(report, prose=True) == []
+    if note.startswith("quotation with no supplied text"):
+        assert report_texts(report, platform_ids=held) == []
+        texts = report_texts(report)
+        assert texts == ([] if "[t1, t2]" not in note else [(where, None, texts[0][2])]) and (not texts or note in texts[0][2])
+        assert report_texts(report, platform_ids={"t1", "t2"}) == report_texts(report)  # a bare string binds nothing
+        return
+    for ids in (held, None):
+        texts = report_texts(report, platform_ids=ids)
+        assert len(texts) == 1 and texts[0][0] == where and note in texts[0][2], texts
 
 
 def test_a_self_report_and_unread_text_are_notes_never_content():

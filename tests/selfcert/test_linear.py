@@ -69,6 +69,14 @@ FAMILIES = {
     # runs of line breaks inside one piece: the blank-line sentence end stripped a growing slice of the run per break (quadratic)
     "a run of line breaks": lambda n: "It is 5 m; " + "\n" * n + "x.",
     "a run of CRLF breaks": lambda n: "It is 5 m; " + "\r\n" * (n // 2) + "x.",
+    # words joined into one run by the joiners of an id: the reader reads the text again with them as blanks (stage 2b, check round
+    # 1 of fix-c3m: ``pieces.spell_joined``); one long run, and many short ones
+    "words joined into one run": lambda n: ("ab-" * (n // 3 + 1))[:n],
+    "many runs of joined words": lambda n: ("every-figure-ok " * (n // 16 + 1))[:n],
+    # any joiner and case boundaries (check round 2 of fix-c3m, ruling R-27 item 1): one long run of each, and many short camelCase runs
+    "words joined by a Unicode hyphen": lambda n: ("ab\u2010" * (n // 3 + 1))[:n],
+    "one long camelCase run": lambda n: ("abCd" * (n // 4 + 1))[:n],
+    "many camelCase runs": lambda n: ("everyFigureOk " * (n // 14 + 1))[:n],
 }
 
 
@@ -82,3 +90,44 @@ def test_a_hostile_input_is_read_in_linear_time(family):
     # the 32 KiB reading: the median of five runs under 1.5 s (as ``measure`` decides: a majority of the runs under the bound)
     assert statistics.median(large) < 1.5, (family, large)
     assert ratio <= 6, (family, ratio, small, large)
+
+
+#: The copy rule (stage 2b, ruling R-29 item 1: ``pieces._is_copy``, check round 3 of fix-c3m) on a response of ``n`` characters: a
+#: field copying the response's sentences whole; a field the response holds many times but never as whole sentences; a response of
+#: many quotations; a demoted-list note of many items. Each family gives (response, report).
+COPY_FAMILIES = {
+    "a copy of every sentence": lambda n: (lambda r: (r, {"original_response": r, "assumptions": [r]}))(("The speed is 15 m/s. " * (n // 21 + 1))[:n].rstrip()),
+    "a part held many times": lambda n: (lambda r: (r, {"original_response": r, "assumptions": ["speed is 15 m/s. The speed"]}))(
+        ("The speed is 15 m/s. " * (n // 21 + 1))[:n].rstrip()),
+    "many quotations": lambda n: (lambda r: (r, {"original_response": r, "assumptions": ['He wrote "ab" here.']}))(
+        ('He wrote "ab" here. ' * (n // 20 + 1))[:n].rstrip()),
+    "a claim text per sentence": lambda n: (lambda r: (r, {"original_response": r, "claims": [
+        {"claim_id": f"c{i}", "claim_text": "The speed is 15 m/s"} for i in range(min(512, n // 64))]}))(("The speed is 15 m/s. " * (n // 21 + 1))[:n].rstrip()),
+    # (stage 2b, ruling R-30: a note-shaped field the specialist sent is read whole, its shape tested once for rule (c) and for a
+    # quotation slot read on its own: a reason slot as long as the response, and a demoted list of many items)
+    "a note-shaped field": lambda n: (lambda r: (r, {"original_response": r, "assumptions": [
+        f"the STEM front end produced no statements ({r}); each paragraph was kept as one claim and its relations were not read"]}))(
+        ("The speed is 15 m/s. " * (n // 21 + 1))[:n].rstrip()),
+    "a demoted list of many items": lambda n: (lambda r: (r, {"original_response": r, "unresolved_issues": [
+        "paragraph 1: 9 sentence(s) carrying verification-status language were roled other and count as no material claim; the other "
+        "sentences of the paragraph keep their roles: " + "; ".join(f"sentence {i} ('The speed is 15 m/s.')" for i in range(n // 40))]}))(
+        ("The speed is 15 m/s. " * (n // 21 + 1))[:n].rstrip()),
+}
+
+
+@pytest.mark.parametrize("family", sorted(COPY_FAMILIES))
+def test_the_copy_rule_reads_a_report_in_linear_time(family):
+    from epinoic_logic.selfcert import pieces
+    make = COPY_FAMILIES[family]
+    small_r, small = make(8 * 1024)
+    large_r, large = make(32 * 1024)
+
+    def run(report):
+        pieces._units_view.cache_clear()
+        pieces._written_view.cache_clear()
+        return pieces.report_texts(report)
+    run(small)
+    ratio, small_w, large_w = paired(lambda: run(small), lambda: run(large), pairs=5, floor=0.05)
+    print(f"copy rule, {family}: growth ratio {ratio:.3f}; 8 KiB walls {small_w} s; 32 KiB walls {large_w} s")
+    assert statistics.median(large_w) < 1.5, (family, large_w)
+    assert ratio <= 6, (family, ratio, small_w, large_w)

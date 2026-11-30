@@ -143,7 +143,8 @@ def test_g1_on_this_tree_names_the_parts_phase_2_connects_and_reports_the_router
         # 2a of the meaning check); rewritten to the current line, which G1 requires exactly (was "G1 contract 0.5", then "G1
         # contract 0.6", "G1 contract 0.7", "G1 contract 0.8", then "G1 contract 0.9", then "G1 contract 0.10")
         # (pin moved: c3l, 0.10 to 0.11, with policy 2026.11-v10, the KIT step of stage 2b's tooling and fix round)
-        assert "PASS" in rows["G1 named policies (contract 0.3)"] and "PASS" in rows["G1 contract 0.11"], out.stdout
+        # (pin moved: c3m, 0.11 to 0.12, with policy 2026.11-v11, the KIT step of stage 2b's second tooling round)
+        assert "PASS" in rows["G1 named policies (contract 0.3)"] and "PASS" in rows["G1 contract 0.12"], out.stdout
     else:
         assert "BLOCKER" in rows["G1 named policies (contract 0.3)"]
     assert "PASS" in rows["G1 STEM branches"] and "PASS" in rows["G1 protocol"]
@@ -181,8 +182,9 @@ def test_on_this_tree_every_blocker_of_g1_and_of_the_translator_section_names_it
         assert [line.split("  ")[0] for line in blockers] == ["G1 overseer package"], out.stdout
     else:
         assert len(blockers) == 3, out.stdout
-        # (the current line, 0.11 since policy 2026.11-v10; was 0.10; pin moved: c3l, 0.10 to 0.11)
-        assert any(line.startswith("G1 contract 0.11") and "contract 0.2" in line and "contract 0.3 merge" in line for line in blockers)
+        # (the current line, 0.12 since policy 2026.11-v11; was 0.11; pin moved: c3m, 0.11 to 0.12; earlier pin moved: c3l, 0.10
+        # to 0.11)
+        assert any(line.startswith("G1 contract 0.12") and "contract 0.2" in line and "contract 0.3 merge" in line for line in blockers)
     env = {k: v for k, v in os.environ.items() if not k.startswith("EPINOIC_")}
     out = subprocess.run([sys.executable, str(READINESS / "check.py"), "--translator", str(ROOT)], capture_output=True, text=True, timeout=600, env=env)
     [preflight] = [line for line in out.stdout.splitlines() if line.startswith("service preflight")]

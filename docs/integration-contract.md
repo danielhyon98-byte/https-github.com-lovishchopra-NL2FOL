@@ -1,6 +1,6 @@
 # Integration contract: translator and Z3 engine
 
-- **Contract version:** 0.11 (2026-11-28). Version 0.1 described commit
+- **Contract version:** 0.12 (2026-11-30). Version 0.1 described commit
   `3147d08e0aa63d5eeaceb1072754f29e3862164d` (engine `0.2.0`); 0.2 describes the engine fixes of
   the external review of 12 October 2026; 0.3 adds the named engine policy a caller requests over
   HTTP and on the command line, after the end-to-end simulation of 16 October 2026; 0.4 adds the
@@ -14,12 +14,13 @@
   `2026.11-v8`: eligibility rule 0 reads the self-certification rules `selfcert-4`; 0.10 comes with policy `2026.11-v9`:
   eligibility rule 0 reads the self-certification rules `selfcert-5`, and the policy identity binds the block-only meaning
   label `selfcert-label-2`; 0.11 comes with policy `2026.11-v10`: the meaning label `selfcert-label-3`, its request keyed on
-  the rendered request and served by key with re-validation, and at most two label calls per answer per turn (see section 11
-  for what changed). The component versions are unchanged by 0.3, 0.4 and 0.5.
+  the rendered request and served by key with re-validation, and at most two label calls per answer per turn; 0.12 comes with
+  policy `2026.11-v11`: the meaning label `selfcert-label-4`, whose readers read every specialist-writable part of a platform
+  note (see section 11 for what changed). The component versions are unchanged by 0.3, 0.4 and 0.5.
 - **Component versions:**
   - IR `1.0`
   - engine `0.4.0`
-  - policy `2026.11-v10`
+  - policy `2026.11-v11`
   - translator `0.4.0`
 
   These come from `src/epinoic_logic/version.py`, beside the argument rules `argdiag-2`
@@ -336,8 +337,8 @@ Input:
  "conclusion": {"id": "C", "expr": {"op": "gt", "left": {"op": "var", "name": "x"}, "right": {"op": "var", "name": "z"}}}}
 ```
 
-Output (abridged; run again through the CLI on 2026-10-31 for contract 0.5, on 2026-11-27 for contract 0.10 and on
-2026-11-28 for contract 0.11, each of which changed only `policy_version`; the identity digests and the derived problems' digests change with every build and are
+Output (abridged; run again through the CLI on 2026-10-31 for contract 0.5, on 2026-11-27 for contract 0.10, on
+2026-11-28 for contract 0.11 and on 2026-11-30 for contract 0.12, each of which changed only `policy_version`; the identity digests and the derived problems' digests change with every build and are
 elided):
 
 ```json
@@ -351,7 +352,7 @@ elided):
                         "derived_problem_digests": ["…", "…", "…"], "rule_version": "argdiag-2",
                         "message": "the proof also needs fact premise(s) that no check established: P1; P2 (…)"}],
  "argument_rules": "argdiag-2",
- "versions": {"ir_version": "1.0", "engine_version": "0.4.0", "policy_version": "2026.11-v10", "z3_version": "5.1.0",
+ "versions": {"ir_version": "1.0", "engine_version": "0.4.0", "policy_version": "2026.11-v11", "z3_version": "5.1.0",
               "build_id": "…", "schema_id": "…", "policy_id": "…"}}
 ```
 
@@ -577,6 +578,33 @@ What the protocol states about this contract's own surfaces (all within 0.4; no 
 - Independently of these rules, the bound identity (`build_id`, `schema_id`, `policy_id`) changes
   with any change to the engine or IR source, the schemas or the decision policy, so a missed
   version bump cannot make another build's result current.
+
+**0.11 to 0.12** (policy 2026.11-v11; c3m, the second tooling round of stage 2b of the meaning check, after the review of
+its tooling commit): the policy identity binds the meaning label `selfcert-label-4`. The rule reader (eligibility rule 0,
+CORE-SELF-001), the meaning label's text (also at the service's step 4), the overseer's self-report gate and its payload
+check read every part of a report the specialist can write, also inside the shape of a platform note: a free slot of a note's
+shape is no longer left unread for its shape. Which text is the specialist's is known by where the platform made it, never by
+its shape or its words: the members of a structured report are read as the specialist sent them, before a parser or the hub
+adds or rewrites anything (a claim text whose inline label the parser strips is read as written), and every member the
+platform makes itself (the hub's parse of a prose answer, a parser's note, a demoted item) is the platform's and is not read;
+where that record is absent every member is read. Every identifier the specialist writes (a claim id, a source reference's
+document id, a note's id slot) is read unless it equals a platform value of its own kind that the caller supplied (a report
+id with the report id the hub's caller stated, a request id, task id, agent, subject or task type with the router request's
+member of the same name, a document id with a supplied text's document id, a claim id with the claim ids of the hub's own parse
+of prose); a value taken from the payload never binds. A copy is left unread only when it is whole sentences of the response,
+standing outside every quotation and exactly as the response carries them, or a quotation note's or correction note's slot
+that is word for word one of the response's own quotations; no member is skipped for its content (no letter, digits only, a
+length or an id-like look). Words written in id form are read again spelled out. The combinator's synthesis is read under the
+same rules: its ids are read unless bound to a platform value of their own kind (the plan's request and task ids, the
+combinator the relay's caller names, the supplied texts' document ids, the stated report ids and parsed claim ids above, and the
+synthesis id the relay's caller states with `TranslatorChannel.relay`'s optional keyword `stated_synthesis_id`, new in this
+version, when the delivered synthesis carries exactly that id; without that statement every synthesis id is read). The record
+of a prose parse travels with its own transfer, never on state shared across transfers. Outside the policy, the measurement
+tool refuses outcomes given in rows when a labeller is named and records the outcomes computed and the labels served, the
+acceptance record requires them and both readings of criterion 9, and the acceptance records ship inside the package. No
+member, result field or status meaning changes. The rules `selfcert-5`, the request format
+`selfcert-label-request/2`, the delivery policy `delivery-v2`, the overseer pack 2.3 and the public API 1.5 are unchanged, and
+no label is recorded or measured in this version. Results signed under policy 2026.11-v10 are stale.
 
 **0.10 to 0.11** (policy 2026.11-v10; c3l, the tooling and fix round of stage 2b of the meaning check): the policy identity
 binds the meaning label `selfcert-label-3` (`selfcert_meaning_label`: its version, its `label_digest()` and `required: true`).

@@ -21,7 +21,7 @@ import functools
 import bisect
 import re
 import unicodedata
-from dataclasses import dataclass, replace as _dc_replace
+from dataclasses import dataclass, field as _dc_field, replace as _dc_replace
 from typing import Iterator, Optional
 
 from .lexicon import fuzzy_target, lexicon, noun_subject_of_past, tags as word_tags, fold_word
@@ -46,6 +46,17 @@ class Context:
     #: whether the ROUTER's request asks a true-or-false (correct-or-incorrect) item: then "Answer: correct" answers it (X10);
     #: otherwise such a label is a verdict on the answer (attack round 3)
     truth_item: bool = False
+    #: the values the platform itself issued or received for the answer, from the ROUTER's request (``context_for``:
+    #: ``pieces.request_platform``): a report member equal to one is the platform's, not the specialist's (stage 2b, ruling R-23
+    #: item 1 and its addendum; ``pieces.report_texts``). They change no reading of a text, so they take no part in equality.
+    platform_ids: frozenset = _dc_field(default=frozenset(), compare=False, repr=False)
+    #: the words of the router's supplied texts: an excerpt they hold word for word is the platform's (``pieces.report_texts``)
+    platform_texts: tuple[str, ...] = _dc_field(default=(), compare=False, repr=False)
+    #: the platform's RECORD that the report read with this context is its own parse of a prose answer (stage 2b, ruling R-30: the
+    #: Overseer's gate sets it from the journaled transfer, a raw text the hub parsed): every member of that report is then the
+    #: platform's and only the specialist's text is read (``pieces.report_texts``, ``prose``). Set only by the platform's own code
+    #: for the one report it parsed, never from a member a transfer carries; it changes no reading of a text.
+    platform_parse: bool = _dc_field(default=False, compare=False, repr=False)
 
 
 @dataclass(frozen=True)

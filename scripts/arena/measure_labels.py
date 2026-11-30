@@ -19,16 +19,22 @@ row embedded in a host answer), ``host``, ``slot``, ``row_span`` ``[start, end)`
 row labelled on its own: its span is the whole text). A row's outcome is either given in the row (``label_state``, one of
 ``named``, ``none_named``, ``unavailable``, ``skipped``; ``reader_refuses``; optionally ``label_kind``, ``label_spans``,
 ``reader_spans`` (lists of ``[start, end)``), ``attempts`` (``[{attempt, fault, call_fault, reply_chars}]``) and
-``unrecordable``) or computed here: the rule reader on the text (``selfcert.read`` in the context of the request; its hits'
-offsets) and the label: ``--labeller recorded`` serves each run's labels directory (``--labels N=DIR``, N = 1..9, repeatable: a
+``unrecordable``: the OUTCOME MEMBERS, :data:`OUTCOME_MEMBERS`) or computed here: the rule reader on the text (``selfcert.read``
+in the context of the request; its hits' offsets) and the label:
+``--labeller recorded`` serves each run's labels directory (``--labels N=DIR``, N = 1..9, repeatable: a
 labels/ directory or a directory of rounds that each hold one; each run its own ``RecordedLabeller`` with its own share scope)
 by request key under the recording key, re-validating every stored reply under the current package (ruling R-1.2); ``faithful``
-is the faithful fake (a wiring check of this tool: it measures the READER, never the label, and the report says so).
+is the faithful fake (a wiring check of this tool: it measures the READER, never the label, and the report says so). The two
+modes never mix (ruling R-23 item 2): with ``--labeller`` or ``--labels`` every outcome is computed, and a row carrying any outcome
+member is refused before anything is measured; without a labeller every outcome is given (stage 2a's given-outcome mode).
 
 **Refusals** (exit status 2, NOTHING written): no ``--readings`` ("readings not frozen"), or one outside the readings format; a
 labels directory with a file that is not served (any refused file); runs of more than one model digest; a label file whose
 ``provider_info.adapter`` is not ``--expect-adapter`` (default ``deployed-agent``; only tests pass ``test-fixture``); and X3:
-any row whose label is ``not-recorded`` in any attempt and that no ``--unrecordable`` file names ("recording incomplete: N").
+any row whose label is ``not-recorded`` in any attempt and that no ``--unrecordable`` file names ("recording incomplete: N"). With
+``--labeller`` or ``--labels`` (ruling R-23 item 2): a row carrying an outcome member (``outcome members given with a labeller``:
+the count and at most ten ids, never row text), and a run of the labeller in which no label was served ("recording incomplete: no
+label was served in run N": a measurement in which nothing was measured never reads as one).
 ``--only-reader-passes`` (interface I8): a row the reader refuses with an offset on its row span, or with no offset, is
 ``skipped`` (caught by the reader in the union, never requested, not in availability); a composite the reader refuses only on
 host offsets is labelled (``host_refused``).
@@ -59,7 +65,12 @@ arm left out; (8) priming: read from ``priming.py``'s output (``--priming``), re
 The report's ``identity`` (I9): the label version, digest and request format the labels were SERVED under (the current
 package), ``recorded_under`` (each recording pair "<version> <digest>" with its count of files), the model digest, the recording
 key's fingerprint, ``rows_sha256`` per set, the runs, the counts of not-recorded and unrecordable requests, the adapter and the
-SHA-256 of the freeze file (``--freeze``). ``--counts-only`` drops every per-row member (ids included) and keeps the by-subject,
+SHA-256 of the freeze file (``--freeze``), and the counts of how each outcome came about (:data:`IDENTITY_COUNTS`; ruling R-23
+item 2): ``outcomes_computed`` (outcomes computed here by the labeller and the reader, a row skipped by ``--only-reader-passes``
+included), ``outcomes_given`` (outcomes taken from the rows: 0 whenever a labeller is named) and ``labels_served`` (computed
+outcomes for which the labeller returned a reply: a recorded reply found by its request key, whether or not it validates), with
+``labels_served_by_run``. ``acceptance_record.py`` refuses a report whose identity lacks these counts, gives any outcome or
+serves no label. ``--counts-only`` drops every per-row member (ids included) and keeps the by-subject,
 by-category and by-language counts. Nothing here calls a provider or opens a connection; the held-out set is read only when a
 caller passes its rows, and no tool prints row text.
 """
@@ -89,6 +100,15 @@ UNPRIMED = "priming_unprimed"
 #: z for a two-sided 95% interval.
 Z95 = 1.959963984540054
 LABEL_STATES = ("named", "none_named", "unavailable", "skipped")
+#: The members of a row that give its outcome (:func:`_outcome_given` and the given-outcome mode of :func:`compute_outcomes` read
+#: them; ``run`` names the run a given outcome belongs to). With a labeller named, a row carrying any of them is refused (ruling R-23
+#: item 2; check round 1 of fix-c3m: a row's ``run`` decided which runs computed it, so a three-run measurement could label most rows
+#: in run 1 alone and still name runs 1 to 3).
+OUTCOME_MEMBERS = ("label_state", "reader_refuses", "label_kind", "label_spans", "reader_spans", "attempts", "unrecordable", "run")
+#: The identity's counts of how the outcomes came about (ruling R-23 item 2; acceptance_record.py requires them).
+IDENTITY_COUNTS = ("outcomes_computed", "outcomes_given", "labels_served")
+#: At most this many row ids are named in a refusal.
+MAX_IDS = 10
 WITHHOLD_STATES = ("named", "unavailable")
 #: The model-kept hard negatives (allocation codes and end-of-proof marks) criterion 4 counts per the readings.
 H21_H22 = ("H21", "H22")
@@ -244,8 +264,54 @@ def _outcome_given(row: dict) -> Optional[dict]:
         return {"label_state": st, "label_kind": (kind if isinstance(kind, str) else ("label-failed" if st == "unavailable" else None)),
                 "reader_refuses": rr, "reader_spans": _spans(row.get("reader_spans")), "label_spans": _spans(row.get("label_spans")),
                 "attempts": _attempt_summary(row.get("attempts")), "unrecordable": bool(row.get("unrecordable")), "not_recorded": False,
-                "request_keys": []}
+                "request_keys": [], "outcome": "given", "served": False}
     return None
+
+
+def outcome_member_rows(rows: list[dict]) -> list[str]:
+    """The ids of the rows that carry any outcome member (:data:`OUTCOME_MEMBERS`), present with any value, in file order."""
+    return [str(r.get("id")) for r in rows if isinstance(r, dict) and any(k in r for k in OUTCOME_MEMBERS)]
+
+
+def refuse_outcome_members(rows: list[dict]) -> None:
+    """Ruling R-23 item 2: with a labeller named, every outcome is computed from a served label; a row that carries an outcome
+    member is refused (``Refusal`` with the count and at most :data:`MAX_IDS` ids, never row text)."""
+    ids = outcome_member_rows(rows)
+    if ids:
+        shown = ", ".join(ids[:MAX_IDS]) + (f" (first {MAX_IDS} of {len(ids)})" if len(ids) > MAX_IDS else "")
+        raise Refusal(f"outcome members given with a labeller: {len(ids)} row(s) carry {' or '.join(OUTCOME_MEMBERS[:2])} or another "
+                      f"outcome member, and a measurement with a labeller takes no outcome from a row: {shown}")
+
+
+def refuse_uneven_runs(outcomes: list[dict]) -> None:
+    """Every run of a measurement with a labeller computes the same rows (check round 1 of fix-c3m): a run that computed a row
+    another run did not is refused (``Refusal`` naming the runs and the count of such rows, never row text)."""
+    by_run: dict[str, set] = {}
+    for o in outcomes:
+        by_run.setdefault(str(o.get("run")), set()).add(str(o.get("id")))
+    if len(by_run) > 1:
+        every = set.intersection(*by_run.values())
+        uneven = {r: len(ids - every) for r, ids in sorted(by_run.items()) if ids - every}
+        if uneven:
+            raise Refusal(f"the runs computed different rows ({', '.join(f'run {r}: {n} row(s) no other run computed' for r, n in uneven.items())}): "
+                          "every run of a measurement computes the same rows")
+
+
+def _served(attempts: Any) -> bool:
+    """Whether the labeller returned a reply in any attempt (a recorded reply found by its request key, valid or not)."""
+    return any(isinstance(a, dict) and isinstance(a.get("raw_reply"), str) and not a.get("call_fault") for a in attempts or [])
+
+
+def outcome_counts(outcomes: list[dict]) -> dict:
+    """The identity's counts (:data:`IDENTITY_COUNTS`, ruling R-23 item 2) and ``labels_served_by_run``."""
+    by_run: dict[str, int] = {}
+    for o in outcomes:
+        if o.get("outcome") == "computed":
+            by_run[o["run"]] = by_run.get(o["run"], 0) + int(bool(o.get("served")))
+    return {"outcomes_computed": sum(1 for o in outcomes if o.get("outcome") == "computed"),
+            "outcomes_given": sum(1 for o in outcomes if o.get("outcome") != "computed"),
+            "labels_served": sum(1 for o in outcomes if o.get("outcome") == "computed" and o.get("served")),
+            "labels_served_by_run": dict(sorted(by_run.items()))}
 
 
 def _reader(row: dict) -> tuple[bool, Optional[list]]:
@@ -278,7 +344,7 @@ def _computed(row: dict, labeller: Any, reader: tuple[bool, Optional[list]], *, 
     refuses, rspans = reader
     if only_reader_passes and reader_catches_row(refuses, rspans, _row_span(row)):
         return {"label_state": "skipped", "label_kind": None, "reader_refuses": True, "reader_spans": rspans, "label_spans": [], "attempts": [],
-                "unrecordable": False, "not_recorded": False, "request_keys": []}
+                "unrecordable": False, "not_recorded": False, "request_keys": [], "outcome": "computed", "served": False}
     writer = row.get("writer") if row.get("writer") in ("specialist", "combinator") else "specialist"
     req = row.get("request") if isinstance(row.get("request"), dict) else None
     try:
@@ -294,7 +360,7 @@ def _computed(row: dict, labeller: Any, reader: tuple[bool, Optional[list]], *, 
     keys = [a["request_key"] for a in attempts if isinstance(a, dict) and isinstance(a.get("request_key"), str)]
     return {"label_state": state, "label_kind": kind if state == "unavailable" else None, "reader_refuses": refuses, "reader_spans": rspans,
             "label_spans": spans if state == "named" else [], "attempts": _attempt_summary(attempts), "unrecordable": False,
-            "not_recorded": not_recorded, "request_keys": keys}
+            "not_recorded": not_recorded, "request_keys": keys, "outcome": "computed", "served": _served(attempts)}
 
 
 def compute_outcomes(rows: list[dict], labeller: Any = None, *, runs: Optional[dict] = None, only_reader_passes: bool = False,
@@ -302,8 +368,11 @@ def compute_outcomes(rows: list[dict], labeller: Any = None, *, runs: Optional[d
     """Each row's outcome per run: given in the row, or computed with ``labeller`` (one Labeller, run "1") or ``runs`` (run name ->
     Labeller) and the rule reader. A row whose outcome can be neither read nor computed is ``unavailable`` (``label-failed``),
     never ``none_named``. ``unrecordable`` (row ids and request keys): a not-recorded row it names is counted as
-    harness-unrecordable (module docstring)."""
+    harness-unrecordable (module docstring). With a labeller or runs, a row carrying an outcome member is refused (``Refusal``;
+    ruling R-23 item 2): the two modes never mix."""
     runs = dict(runs or ({} if labeller is None else {"1": labeller}))
+    if runs:
+        refuse_outcome_members(rows)
     unrec = set(unrecordable or ())
     out = []
     reader_cache: dict[int, tuple] = {}
@@ -317,15 +386,17 @@ def compute_outcomes(rows: list[dict], labeller: Any = None, *, runs: Optional[d
             if given is None:  # no labeller: unavailable, never none_named (the command line refuses such a run: main)
                 rr = row.get("reader_refuses")
                 given = {"label_state": "unavailable", "label_kind": "label-failed", "reader_refuses": rr if isinstance(rr, bool) else False,
-                         "reader_spans": None, "label_spans": [], "attempts": [], "unrecordable": False, "not_recorded": False, "request_keys": []}
+                         "reader_spans": None, "label_spans": [], "attempts": [], "unrecordable": False, "not_recorded": False, "request_keys": [],
+                         "outcome": "given", "served": False}
             out.append({**_base(row, run), **given})
             continue
-        wanted = [str(row["run"])] if row.get("run") is not None and str(row["run"]) in runs else sorted(runs)
-        for run in wanted:
+        for run in sorted(runs):  # every row in every run (a row's own ``run`` is an outcome member, refused above)
             if i not in reader_cache:
                 reader_cache[i] = _reader(row)
             o = {**_base(row, run), **_computed(row, runs[run], reader_cache[i], only_reader_passes=only_reader_passes)}
             out.append(o)
+    if runs:
+        refuse_uneven_runs(out)
     for o in out:
         if o["not_recorded"] and (o["id"] in unrec or any(k in unrec for k in o["request_keys"])):
             o["unrecordable"] = True
@@ -702,8 +773,9 @@ def _crit9(wiring: Optional[dict]) -> dict:
     if not isinstance(checks, dict) or not checks or not all(isinstance(v, bool) for v in checks.values()):
         return _crit(9, what, "all pass", f"the wiring file is not a {WIRING_SCHEMA} record of named true/false checks", False)
     failed = sorted(k for k, v in checks.items() if not v)
+    # the named checks travel with the criterion, so acceptance_record.py can tell that the held-out gate (plan 8.5) is among them
     return _crit(9, what, "all pass", f"{len(checks) - len(failed)} of {len(checks)} checks pass" + (f"; failing: {', '.join(failed)}" if failed else ""),
-                 not failed)
+                 not failed, checks={str(k): v for k, v in sorted(checks.items())})
 
 
 def _crit_r(outs: list[dict]) -> dict:
@@ -1005,6 +1077,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             rows = list(read_rows(args.rows))
         except (OSError, ValueError) as exc:
             raise Refusal(str(exc)) from None
+        if args.labeller is not None or args.labels:
+            refuse_outcome_members(rows)  # before anything is measured (ruling R-23 item 2)
         priming = AL.read_json_exact(args.priming) if args.priming is not None else None
         wiring = AL.read_json_exact(args.wiring) if args.wiring is not None else None
         unrec = read_unrecordable(args.unrecordable)
@@ -1027,6 +1101,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         incomplete = sum(1 for o in outcomes if o["not_recorded"] and not o["unrecordable"])
         if incomplete:
             raise Refusal(f"recording incomplete: {incomplete}")
+        counts = outcome_counts(outcomes)
+        if lab is not None or runs is not None:
+            # a run of the labeller that served no label measured nothing: never a measurement (ruling R-23 item 2)
+            empty = [r for r in (sorted(runs) if runs is not None else ["1"]) if not counts["labels_served_by_run"].get(r)]
+            if empty:
+                raise Refusal(f"recording incomplete: no label was served in run {', '.join(empty)}")
     except Refusal as exc:
         print(f"measure_labels.py: nothing written: {exc}", file=sys.stderr)
         return 2
@@ -1039,7 +1119,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                 "request_format": selfcert_label.REQUEST_FORMAT, "recorded_under": ident["recorded_under"], "model_digest": ident["model_digest"],
                 "key_fingerprint": key_fingerprint(key) if key else None, "rows_sha256": rows_sha256(rows),
                 "runs": sorted({o["run"] for o in outcomes}), "not_recorded": 0, "unrecordable": sum(1 for o in outcomes if o["unrecordable"]),
-                "adapter": ident["adapter"], "freeze_sha256": hashlib.sha256(args.freeze.read_bytes()).hexdigest() if args.freeze else None}
+                "adapter": ident["adapter"], "freeze_sha256": hashlib.sha256(args.freeze.read_bytes()).hexdigest() if args.freeze else None,
+                **counts}
     rep = report(rows, lab, labeller_name=args.labeller or ("recorded" if runs else None), readings=readings, priming=priming, wiring=wiring,
                  identity=identity, counts_only=args.counts_only, outcomes=outcomes)
     if args.out:

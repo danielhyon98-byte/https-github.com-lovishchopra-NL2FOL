@@ -406,7 +406,9 @@ def run_mode(T: Tree, case: dict, mode: dict, cfg) -> dict:
             text = " ".join(c.text for c in s_claims)
             syn = T.Synthesis(synthesis_id=f"syn-{case['id']}", request_id=plan.request_id, task_id=task, combinator_agent_id=COMB, source_report_ids=[delivered.report_id],
                               claims=s_claims, ledger=[], text=text, text_sha256=T.sha256_text(text), created_at=now())
-            ms, syn_receipt = ch.relay(COMB, T.AgentRole.COMBINATOR, "router", T.AgentRole.ROUTER, syn)
+            # this runner is the synthesis's caller: it builds the envelope (the synthesis id among it) as the service does
+            # (``integration.combinator_port.synthesis_payload``), so it states the id it gave (stage 2b, ruling R-38 item 1)
+            ms, syn_receipt = ch.relay(COMB, T.AgentRole.COMBINATOR, "router", T.AgentRole.ROUTER, syn, stated_synthesis_id=syn.synthesis_id)
             ssig, _ = receipt_signals(syn_receipt, "synthesis", claim_text)
             signals.extend(ssig)
             rec["synthesis_status"] = syn_receipt.status.value

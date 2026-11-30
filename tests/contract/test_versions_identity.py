@@ -16,7 +16,7 @@ from epinoic_logic.version import ARG_RULES_VERSION, ENGINE_VERSION, IR_VERSION,
 def test_the_versions_of_this_release():
     # ported onto the integrated translator: the four component versions stay as this tree and its integration kit pin them
     # (docs/ARGUMENT_DIAGNOSTICS.md, section 20); the argument rules and the release policy are the feature's own. The pins stay exact
-    assert (IR_VERSION, ENGINE_VERSION, POLICY_VERSION, TRANSLATOR_VERSION) == ("1.0", "0.4.0", "2026.11-v10", "0.4.0")  # pin moved: c3l, 2026.11-v9 to 2026.11-v10 (the meaning label selfcert-label-3 in the policy identity; rules selfcert-5 unchanged). Earlier: POLICY_VERSION 2026.11-v9 (rules selfcert-5 and the meaning label selfcert-label-2 in the policy identity, c3k; was 2026.11-v8)
+    assert (IR_VERSION, ENGINE_VERSION, POLICY_VERSION, TRANSLATOR_VERSION) == ("1.0", "0.4.0", "2026.11-v11", "0.4.0")  # pin moved: c3m, 2026.11-v10 to 2026.11-v11 (the meaning label selfcert-label-4 in the policy identity; rules selfcert-5 unchanged). Earlier: pin moved: c3l, 2026.11-v9 to 2026.11-v10 (the meaning label selfcert-label-3 in the policy identity; rules selfcert-5 unchanged). Earlier: POLICY_VERSION 2026.11-v9 (rules selfcert-5 and the meaning label selfcert-label-2 in the policy identity, c3k; was 2026.11-v8)
     assert ARG_RULES_VERSION == EXPORTED == "argdiag-2" and RELEASE_POLICY == "release-v1"   # ported: the label stays with the versions
     assert ReleaseAssessment.model_fields["policy"].default == "release-v1"
     v = compute_versions()

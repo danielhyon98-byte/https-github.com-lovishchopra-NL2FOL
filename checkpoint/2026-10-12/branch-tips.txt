@@ -1,6 +1,5 @@
-refs/checkpoint/2026-10-12/c1-metanote-staged 073e15994fec57cd5f861a08c8cf3218b8dac932
-refs/checkpoint/2026-10-12/main-staged a6bff9a3f809ead229585be635b6b2e821e8ba56
-refs/checkpoint/2026-10-12/probe-staged 4fb6073f6540c908beb2c85f577dce8654e1fa55
+refs/checkpoint/2026-10-12/c1-metanote-staged d448f492226bc6e804f35de763523e98785aa4da
+refs/checkpoint/2026-10-12/probe-staged 7a4d5717fffb9d25ec691ffd43582eccff4a3809
 refs/heads/argdiag-a 72173b92749880801cad4a709b402695af6fc7f4
 refs/heads/argdiag-accfix-before 4267cb3c6b99f833ec7fa0ac84c6351a563e0d8c
 refs/heads/argdiag-b b3c66f399fa6b4905820a04d1b050aeb00c1633d
@@ -14,7 +13,7 @@ refs/heads/argdiag-port e521e94f1bb8594452878ae59778fec883ba9698
 refs/heads/argdiag-r6-snapshot ac7df9f6ff0278cda8ce04a17467eecd721aad86
 refs/heads/c1-land2 402276daceb8d59f795407aa90328b1841e26005
 refs/heads/c1-metanote-fix f2329df8193a2307dfba94e398ea9a74a65ca729
-refs/heads/claude/z3-verification-engine-plan-nk3luq 48a0fd8eb5a64840242708a020c6464393a9c4f2
+refs/heads/claude/z3-verification-engine-plan-nk3luq 289dd42a6f1dbb517bf563c98cd3402759439cfc
 refs/heads/contained-fix 6947c2d421a85ceb1d17b9658a5a2810757f2570
 refs/heads/docs/final-z3-handoff e88a7934ceaeea1bc355621365ea7ea96efdf534
 refs/heads/e2e-fix-channel 0d28ebad1a9b70416de69428ada2b1da4fbc2aa9

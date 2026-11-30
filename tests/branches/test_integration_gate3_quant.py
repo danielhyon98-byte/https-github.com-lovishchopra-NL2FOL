@@ -242,13 +242,20 @@ def test_the_re_referenced_corpus_texts_differ_by_the_self_certification_rule_al
     reproduces byte for byte the digest the code before c3b gave it with its CORE-SELF findings removed (recorded as
     ``sha256_c3b_without_self_certification``), so nothing but the self-certification rule changed."""
     gate3 = [item for item in REFERENCE["items"] if "sha256_before_gate3" in item]
+
+    # Restated for stage 2b, ruling R-30 (rulings R-31 and R-32): the two reference items that carry ``sha256_before_r30`` ('Fixtures
+    # built from Example 1 ...' and 'Fixtures showing the translator serving ...') lost one CORE-SELF-001 the CorePack drew by reading
+    # the generic parser's own demoted-sentence note, a duplicate of the response's own paragraph finding. Every count below is the
+    # parent commit's, compared through the digest before R-30 (``parent``), and the two items are pinned by name after them.
+    def parent(item: dict) -> str:
+        return item.get("sha256_before_r30", item["sha256"])
     # (one of the six reads under c3b as it read before gate 3, so its current digest equals its gate-3 "before" digest again;
     # the record of the six is kept as data)
     assert len(gate3) == 6 and all(len(item["sha256_before_gate3"]) == 64 for item in gate3)
     # (rewritten for attack round 3 of c3b, stricter: that one, the fixture docstring of the translator's subjects, now names the bare
     # engine status of its table of expected displays again, so it is compared through its digest before attack round 3)
-    assert sum(item["sha256_before_gate3"] == item.get("sha256_before_attack3", item["sha256"]) for item in gate3) == 1
-    assert sum(item["sha256_before_gate3"] == item["sha256"] for item in gate3) == 0
+    assert sum(item["sha256_before_gate3"] == item.get("sha256_before_attack3", parent(item)) for item in gate3) == 1
+    assert sum(item["sha256_before_gate3"] == parent(item) for item in gate3) == 0
     changed = [item for item in REFERENCE["items"] if "sha256_before_c3b" in item]
     assert len(changed) == 29
     # Rewritten for the stabilisation of c3b (the reader settled by meaning; stricter on status labels, never weaker): four of
@@ -258,8 +265,8 @@ def test_the_re_referenced_corpus_texts_differ_by_the_self_certification_rule_al
     # ``sha256_before_c3b``; every other c3b text, the fourth ('Expected: INCONSISTENT_PREMISES', now a status label) included,
     # still differs from its digest before c3b.
     restab = [item for item in REFERENCE["items"] if "sha256_before_stab2" in item]
-    assert len(restab) == 4 and all("sha256_before_c3b" in item and item["sha256_before_stab2"] != item["sha256"] for item in restab)
-    as_before_c3b = sorted(item["text"][:60] for item in changed if item["sha256_before_c3b"] == item["sha256"])
+    assert len(restab) == 4 and all("sha256_before_c3b" in item and item["sha256_before_stab2"] != parent(item) for item in restab)
+    as_before_c3b = sorted(item["text"][:60] for item in changed if item["sha256_before_c3b"] == parent(item))
     # Rewritten for attack round 1 of c3b (stricter: the list names every text, one more by name): the docstring on two-claim
     # contradictions draws no self-certification under the sentence meaning layer and reads again as it read before c3b; it carries
     # its stabilised digest as ``sha256_before_attack1``.
@@ -278,7 +285,18 @@ def test_the_re_referenced_corpus_texts_differ_by_the_self_certification_rule_al
     assert sorted(item["text"][:60] for item in attack3 if item["sha256_before_attack3"] == item["sha256_before_c3b"]) == [
         "Fixtures built from Example 1 of the English specialist's kn"]
     assert all("sha256_before_stab2" in item or "sha256_before_attack1" in item or "sha256_before_attack3" in item
-               for item in changed if item["sha256_before_c3b"] == item["sha256"])
+               for item in changed if item["sha256_before_c3b"] == parent(item))
+    # (R-30, the two restated items by name: without the parser's own note read, the fixture docstring of Example 1 reads again as it
+    # read before c3b, and the fixture docstring of the translator's subjects as it read before gate 3; both still differ from their
+    # parent digests, and no other item carries ``sha256_before_r30``)
+    r30 = {item["text"][:60]: item for item in REFERENCE["items"] if "sha256_before_r30" in item}
+    assert sorted(r30) == ["Fixtures built from Example 1 of the English specialist's kn",
+                           "Fixtures showing the translator serving several IB subjects,"]
+    assert r30["Fixtures built from Example 1 of the English specialist's kn"]["sha256"] == \
+        r30["Fixtures built from Example 1 of the English specialist's kn"]["sha256_before_c3b"]
+    assert r30["Fixtures showing the translator serving several IB subjects,"]["sha256"] == \
+        r30["Fixtures showing the translator serving several IB subjects,"]["sha256_before_gate3"]
+    assert all(item["sha256_before_r30"] != item["sha256"] for item in r30.values())
     assert [item["text"][:60] for item in REFERENCE["items"] if "sha256_before_attack1" in item] == [
         "A claim consistent on its own (its own distance gives its ow"]
     assert [item["text"][:80] for item in changed

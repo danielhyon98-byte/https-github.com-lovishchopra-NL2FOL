@@ -399,6 +399,38 @@ def _shadow_labeller(ctx: CheckContext, view: Any) -> Any:
     return jl
 
 
+def _answer_form(t: Transfer, report: Any) -> dict:
+    """The keyword arguments that replay a journaled answer transfer ``t`` in the form the audited channel delivered it (stage 2b,
+    ruling R-26 item 1), so the shadow's label text, and the label record its journal labeller finds, are the delivered ones:
+
+    * a raw text the hub parsed as prose (``respond_text`` whose delivered report's response IS the raw text received): the hub's
+      parse of that prose, ``prose=`` (its report id and claim ids are the hub's own);
+    * a report sent as JSON text or as a mapping through ``respond_text`` (the delivered response is not the raw text, or there was
+      none): a structured report, with the report id the hub's caller stated (``stated_report_id=``; none when the hub took it from
+      the payload, ``report_id_from_payload``: ruling R-33 item 3), never the prose form, whose label text
+      would bind the claim ids the specialist wrote (OVS-RCPT-008 on every audited structured answer);
+    * a ``respond`` call: its own journaled ``prose`` and ``stated_report_id``.
+    Anything unreadable: a structured replay with no stated id (every member is read; a difference is then named by the audit)."""
+    try:
+        call = t.call if isinstance(t.call, dict) else {}
+        if t.kind == "response_text":
+            raw = t.raw_text
+            if isinstance(raw, str) and raw and report.original_response == raw:
+                return {"prose": raw}
+            if call.get("report_id_from_payload", False) is not False:
+                return {}  # a report id the hub took from the payload: stated by no caller, bound by no reader (ruling R-33 item 3)
+            stated = call.get("report_id")
+            return {"stated_report_id": stated} if isinstance(stated, str) else {}
+        out: dict = {}
+        if isinstance(call.get("prose"), str):
+            out["prose"] = call["prose"]
+        if isinstance(call.get("stated_report_id"), str):
+            out["stated_report_id"] = call["stated_report_id"]
+        return out
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def _undecided(items, allowed=None) -> bool:
     """True when any captured run is undecided (TIMEOUT or UNKNOWN) under a configuration the channel runs under
     (``allowed``: the pinned configuration, and the same with unsat cores on; None accepts any). An undecided run under
@@ -525,18 +557,20 @@ def run_shadow(ctx: CheckContext) -> str:
                 elif t.kind == "response_text" and t.withheld is not None:
                     texts = [faithful(SuppliedText, s) for s in call["supplied_texts"]] if call.get("supplied_texts") is not None else None
                     msg, rc = shadow.respond_text(m(call.get("request_message_id")), t.raw_text or "", agent_id=call.get("agent_id") or t.withheld.get("agent_id"),
-                                                  report_id=call.get("report_id") or t.withheld.get("report_id"), supplied_texts=texts, agent_version=call.get("agent_version"))
+                                                  report_id=call.get("report_id") or t.withheld.get("report_id"), supplied_texts=texts, agent_version=call.get("agent_version"),
+                                                  report_id_from_payload=call.get("report_id_from_payload", False) is not False)
                 elif t.kind in ("response", "response_text"):
                     report = faithful(SpecialistReport, t.payload)
                     sender = call.get("sender_agent_id") if t.kind == "response" else call.get("agent_id")
-                    # a parsed raw text is replayed as the hub's parse of that prose: its label reads the prose form, as the
-                    # audited channel's did (a report's claims are read beside its response only when the specialist wrote them)
-                    prose = {"prose": report.original_response} if t.kind == "response_text" else {}
-                    msg, rc = shadow.respond(m(call.get("request_message_id") or t.in_reply_to), report, sender_agent_id=sender, **prose)
+                    msg, rc = shadow.respond(m(call.get("request_message_id") or t.in_reply_to), report, sender_agent_id=sender, **_answer_form(t, report))
                 elif t.kind in ("relay_forward", "relay_report", "relay_synthesis"):
                     obj: Any = faithful(Synthesis, t.payload) if t.kind == "relay_synthesis" else faithful(SpecialistReport, t.payload)
+                    # the synthesis id the relay's caller stated, as journaled (stage 2b, ruling R-38 item 1): the shadow binds exactly
+                    # what the channel bound; anything but a journaled string is no statement (the id is read)
+                    stated_syn = call.get("stated_synthesis_id") if t.kind == "relay_synthesis" else None
                     msg, rc = shadow.relay(call.get("from_agent_id"), AgentRole(call.get("from_role")), call.get("to_agent_id"), AgentRole(call.get("to_role")), obj,
-                                           in_reply_to=m(call.get("in_reply_to")))
+                                           in_reply_to=m(call.get("in_reply_to")),
+                                           **({"stated_synthesis_id": stated_syn} if isinstance(stated_syn, str) else {}))
                 else:
                     continue
         except Exception as exc:

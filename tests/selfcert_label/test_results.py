@@ -61,8 +61,9 @@ def test_t4_one_named_span_gives_one_finding_by_place_and_family_and_no_word_of_
         "INT-SELF-001", "paragraph 2, sentence 1", "OUTCOME", "warning", False)
     # (rewritten, stage 2a: the message names the label version, which moved selfcert-label-1 -> selfcert-label-2)
     # (pin moved: c3l, selfcert-label-2 to selfcert-label-3)
+    # (pin moved: c3m, selfcert-label-3 to selfcert-label-4)
     assert f["message"] == ("paragraph 2, sentence 1 of the answer: the meaning label names a self-certification (family OUTCOME; "
-                            "label selfcert-label-3): never delivered (rule self-certification-gate)")
+                            "label selfcert-label-4): never delivered (rule self-certification-gate)")
     (sp,) = res.record["spans"]
     assert NAMED[sp["start"]:sp["end"]] == QUOTE
     outside = _all_but_raw(res.record) + json.dumps(res.findings(CODES))
@@ -89,7 +90,8 @@ def test_the_record_holds_every_required_field(key, test_prompt):
                         "exemptions", "canary", "attempts", "seal"}
     # (rewritten, stage 2a: the record carries the label version, which moved selfcert-label-1 -> selfcert-label-2)
     # (pin moved: c3l, selfcert-label-2 to selfcert-label-3)
-    assert rec["record"] == "selfcert-label-record/1" and rec["label_version"] == "selfcert-label-3"
+    # (pin moved: c3m, selfcert-label-3 to selfcert-label-4)
+    assert rec["record"] == "selfcert-label-record/1" and rec["label_version"] == "selfcert-label-4"
     assert re.fullmatch(r"[0-9a-f]{64}", rec["model_digest"]) and rec["model_digest"] == model_digest("fake:scripted")
     (a,) = rec["attempts"]
     assert set(a) == {"chunk", "part", "attempt", "diagnostic", "request_key", "raw_reply", "raw_sha256", "stop_reason",

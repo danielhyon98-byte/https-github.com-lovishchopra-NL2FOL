@@ -57,3 +57,43 @@ def test_compat_module_is_standard_library_only_and_frozen():
         pass
     else:  # pragma: no cover
         raise AssertionError("the compatibility set is mutable")
+
+
+def test_the_acceptance_copy_is_the_reviewed_json():
+    """fix-c3m, ruling R-23 item 4: the package carries a generated copy of ``integration/label-acceptance.json`` (the default
+    source of ``integration.label.load_acceptance``); it holds the file's records and the SHA-256 of the file's bytes."""
+    import hashlib
+    import json
+    from epinoic_logic.integration import acceptance_data
+    raw = (ROOT / "integration" / "label-acceptance.json").read_bytes()
+    assert acceptance_data.RECORDS == json.loads(raw.decode("utf-8"))
+    assert acceptance_data.SOURCE_SHA256 == hashlib.sha256(raw).hexdigest()
+    assert acceptance_data.RECORDS_SHA256 == sha256_json(acceptance_data.RECORDS)
+    assert ROOT / "src" / "epinoic_logic" / "integration" / "acceptance_data.py" in _generator().outputs(schemas=False)
+
+
+def test_the_generators_check_passes_on_the_tree_and_fails_on_a_changed_acceptance_file_in_a_copy(tmp_path):
+    """``generate.py --check`` exits 0 on the tree; in a temporary copy of the kit whose acceptance file changed, it exits 1 and
+    names the generated copy (the real file is never touched)."""
+    import shutil
+    import subprocess
+    out = subprocess.run([sys.executable, "-I", str(ROOT / "integration" / "tools" / "generate.py"), "--check"],
+                         capture_output=True, text=True, timeout=300)
+    assert out.returncode == 0, out.stdout + out.stderr
+    kit = tmp_path / "kit"
+    for rel in ("integration/tools/generate.py", "integration/COMPATIBILITY.json", "integration/subject-map.json",
+                "integration/label-acceptance.json", "src/epinoic_logic/integration/compat.py",
+                "src/epinoic_logic/integration/acceptance_data.py", "integration/website/src/verify/compat.js",
+                "integration/website/src/verify/subject-map.js"):
+        (kit / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, kit / rel)
+    check = [sys.executable, "-I", str(kit / "integration" / "tools" / "generate.py"), "--check", "--no-schemas"]
+    assert subprocess.run(check, capture_output=True, text=True, timeout=120).returncode == 0
+    (kit / "integration" / "label-acceptance.json").write_text('[\n  {"schema": "selfcert-label-acceptance/1", "status": "draft"}\n]\n',
+                                                               encoding="utf-8")
+    out = subprocess.run(check, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 1 and out.stdout.strip() == "drift: src/epinoic_logic/integration/acceptance_data.py"
+    original = (ROOT / "integration" / "label-acceptance.json").read_bytes()
+    (kit / "integration" / "label-acceptance.json").write_bytes(original + b" ")  # the same records, other bytes: still drift
+    out = subprocess.run(check, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 1 and out.stdout.strip() == "drift: src/epinoic_logic/integration/acceptance_data.py"

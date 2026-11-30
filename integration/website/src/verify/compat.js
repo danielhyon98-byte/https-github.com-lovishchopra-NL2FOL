@@ -51,7 +51,7 @@ export const COMPATIBILITY = deepFreeze({
   "build_identity": "recorded in every capabilities response and verdict, never required to match: every source change alters build_id",
   "components": {
     "contract": [
-      "0.11"
+      "0.12"
     ],
     "engine": [
       "0.4.0"
@@ -60,7 +60,7 @@ export const COMPATIBILITY = deepFreeze({
       "1.0"
     ],
     "policy": [
-      "2026.11-v10"
+      "2026.11-v11"
     ],
     "translator": [
       "0.4.0"
@@ -191,4 +191,4 @@ export const COMPATIBILITY = deepFreeze({
   }
 });
 
-export const COMPATIBILITY_SHA256 = "8b4d550d3044d3d01b6151044ae8b3125ba615561c10c3de2d56a5a30d8f7fa2";
+export const COMPATIBILITY_SHA256 = "5c80cffd4bf551268f4a1a35dc7d40fd390d1780e8b43d759d91f181cd50b61f";

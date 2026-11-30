@@ -100,12 +100,13 @@ import heapq
 import inspect
 import itertools
 import re
+import threading
 import time
 import uuid
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Callable, Mapping, Optional, Sequence, Union, get_args
+from typing import Any, Callable, Iterable, Mapping, Optional, Sequence, Union, get_args
 
 from pydantic import BaseModel, ValidationError
 
@@ -1028,20 +1029,36 @@ def _observed(method):
     """The observer hook of one entry point (private). With no observer: a straight call. With observers: the
     outermost call goes through ``observe_call`` (capture, event, guarded notification); a nested call (an entry point
     called while an observed call is in progress) is a straight call, so one router call emits one event. The method
-    body is never edited and its return value is returned as it is."""
+    body is never edited and its return value is returned as it is.
+
+    Every entry point of one channel runs under the channel's own transfer lock (:func:`_transfer_lock`; stage 2b, ruling R-35
+    item 2): one transfer at a time, from its first step to its receipt and its event, so nothing one transfer leaves on the
+    channel while it is in progress (the observation's call depth and event counter, the pre-call snapshot its event is the
+    difference from, a receipt or a log entry not yet journaled) can be read by another transfer on another thread. The lock is
+    re-entrant: a nested call on the same thread (``respond_text`` -> ``respond``) proceeds."""
     name = method.__name__
 
     @functools.wraps(method)
     def entry(self, *args, **kwargs):
-        observers = getattr(self, "_observers", None)
-        if not observers:
-            return method(self, *args, **kwargs)
-        state = self._observation
-        if state.depth:
-            return method(self, *args, **kwargs)
-        return observe_call(self, name, args, kwargs, observers, state=state)
+        with _transfer_lock(self):
+            observers = getattr(self, "_observers", None)
+            if not observers:
+                return method(self, *args, **kwargs)
+            state = self._observation
+            if state.depth:
+                return method(self, *args, **kwargs)
+            return observe_call(self, name, args, kwargs, observers, state=state)
 
     return entry
+
+
+def _transfer_lock(channel: Any) -> "threading.RLock":
+    """The channel's own re-entrant transfer lock (:func:`_observed`), made with the channel (``TranslatorChannel.__init__``) or, for
+    a channel object built without it, once, atomically (``dict.setdefault``)."""
+    lock = channel.__dict__.get("_transfer_lock_obj")
+    if lock is None:
+        lock = channel.__dict__.setdefault("_transfer_lock_obj", threading.RLock())
+    return lock
 
 
 #: The record of a request whose text is not a string or is empty (the contract needs one character at least).
@@ -1884,64 +1901,103 @@ def _flat(text: str) -> str:
     return _WS_RE.sub(" ", text or "").strip().casefold()
 
 
-def answer_label_text(report: SpecialistReport, prose: Optional[str] = None) -> str:
-    """The text the meaning label reads for a specialist's answer: exactly the text that is delivered as the answer.
+def label_platform_ids(req: Any, report: Optional[SpecialistReport] = None, prose: Optional[str] = None,
+                       report_id: Optional[str] = None) -> frozenset:
+    """The values the platform itself issued or received for an answer, from sources the specialist cannot write (stage 2b, ruling
+    R-23 item 1 and its addendum), as platform values ``(kind, value)`` (``selfcert.pieces.PLATFORM_KINDS``; ruling R-29 item 2: a
+    member is bound only to a value of its own kind): what the router's request ``req`` states (``selfcert.pieces.request_platform``:
+    its request id, task id, addressed agent, subject and task type, and its supplied texts' document ids, titles, authors and
+    provenance), and ``("report_id", report_id)`` for the report id the hub stated for the answer (``respond_text``'s, ``respond``'s
+    ``stated_report_id``) when the report carries it. A member of the report (``selfcert.pieces.report_texts``) is left unread only
+    when it holds the value of its own kind; with no request only the hub's own value is the platform's. The hub's own parse of a
+    prose answer needs no values: the record that the platform made it (``prose``; ruling R-30) makes every member of it the
+    platform's (``prose`` is accepted for the callers' sake). Anything unreadable gives the empty set (every member is then read)."""
+    from ..selfcert.pieces import platform_value, request_platform
+    out: set = set()
+    try:
+        if req is not None:
+            out.update(request_platform(req)[0])
+        if report is not None and isinstance(report_id, str) and report_id and report.report_id == report_id:
+            out.add(("report_id", report_id))
+    except Exception:  # noqa: BLE001 - nothing is the platform's: every member is read
+        return frozenset()
+    return frozenset(x for x in out if x is not None and platform_value(*x) is not None)
 
-    An answer that arrived as prose (``respond_text``) and a structured report (a report object or a JSON report) are read
-    alike (stage 2b, ruling R-2.b(i), interface I19): the response, then each of the report's own texts that travel in the
-    delivered payload beyond the response, as a paragraph of its own, in report order, a repeated one once
-    (``selfcert.pieces.report_texts``: its assumptions and unresolved issues, each claim's assumptions, assessment criteria and
-    locators, and the hub-given ``agent_version`` of the report and of each claim; a platform note's own shape and a field
-    whose words are a bare copy of the response are left out). The label therefore reads what a reader of the delivered answer
-    reads, the version string the hub states for a prose answer included (the review of 73fee733: stage 2a labelled the prose
-    alone, so a self-certification in that string was delivered under a ``none_named`` record). ``prose`` (the text as it
-    arrived) is accepted for the callers' sake and changes nothing: the parsed report's response is that text. The service's
-    step 4 reads the same text through :meth:`TranslatorChannel.answer_label_text_for`, so both render byte-identical label
-    requests and share one call.
 
-    A STRUCTURED report (``prose`` None: a report object, a mapping or a report sent as JSON) carries claims the specialist
-    wrote itself, which travel in the delivered payload: each claim text that is not part of the response (its letters and
-    digits are not a run of the response's) is read too, as a paragraph of its own after the report's texts, in report order
-    (check fixer: a self-certification placed in a claim of a structured report beyond its response was delivered unlabelled).
-    The claims of a prose answer are the hub's own parse of that prose (``prose`` given), so they add nothing.
+def label_platform_texts(req: Any) -> tuple[str, ...]:
+    """The words of the supplied texts the router sent with ``req`` (``selfcert.pieces.request_platform``): an excerpt they hold
+    word for word is the platform's (stage 2b, check round 1 of fix-c3m). Unreadable: none."""
+    from ..selfcert.pieces import request_platform
+    try:
+        return request_platform(req)[1]
+    except Exception:  # noqa: BLE001 - every excerpt is then read
+        return ()
+
+
+def _label_text_for(report: SpecialistReport, prose: Optional[str], req: Any, report_id: Optional[str] = None) -> str:
+    """:func:`answer_label_text` of ``report`` with the values the platform holds for it against the router's request ``req``
+    (``report_id``: the report id the hub stated)."""
+    return answer_label_text(report, prose, label_platform_ids(req, report, prose, report_id), label_platform_texts(req))
+
+
+def answer_label_text(report: SpecialistReport, prose: Optional[str] = None, platform_ids: Optional[frozenset] = None,
+                      platform_texts: Optional[tuple[str, ...]] = None) -> str:
+    """The text the meaning label reads for a specialist's answer: exactly the specialist's text that is delivered as the answer,
+    as the specialist wrote it (stage 2b, rulings R-30 and R-33 item 5), each text as a paragraph of its own, a repeated one once
+    (``selfcert.pieces.report_texts``).
+
+    * An answer that arrived as PROSE (``respond_text``; ``prose``, the text as it arrived, is the platform's record that ``report``
+      is the hub's own parse of it): the response, then the agent version the transfer stated (the hub copies it into the report
+      and its claims; the review of 73fee733: stage 2a labelled the prose alone, so a self-certification in that string was
+      delivered under a ``none_named`` record), any non-blank value of it. Never the members of the hub's parse (its claims, ids,
+      notes, demoted items, statuses): they are the platform's, and the specialist's words in them are read in the response.
+    * A STRUCTURED report (``prose`` None: a report object, a mapping or a report sent as JSON) is the specialist's as received,
+      every member of it: the response, then each member's text in report order, the claim texts last (ruling R-29 item 3), any
+      non-blank value, whatever its content (a value with no letter included: ruling R-33 item 2). A member is left out only when it
+      is bound to the platform value of its own kind (ruling R-29 item 2), and a report id binds only when the hub's caller stated
+      it (never one the hub took from the payload: ruling R-33 item 3), or under the copy rule (ruling R-29 item 1): whole sentences
+      of the response standing outside its quotations and equal, as written, to the response's own text there (markup and marks
+      included: ruling R-33 item 1), or a quotation note naming one of the response's own quotations word for word. A text shaped
+      like one of the platform's notes exempts nothing (ruling R-30).
+
+    The service's step 4 reads the same text through :meth:`TranslatorChannel.answer_label_text_for`, so both render
+    byte-identical label requests and share one call.
+
+    ``platform_ids`` (:func:`label_platform_ids`; stage 2b, ruling R-23 item 1 and its addendum, ruling R-29 item 2) are the platform
+    values ``(kind, value)`` provided for this answer (without them, every member is read); ``platform_texts``
+    (:func:`label_platform_texts`) the router's supplied texts, which make an excerpt located in them the platform's.
 
     Raises on a report it cannot read: the caller turns that into an unavailable label (``label-failed``), never into no label."""
     response = report.original_response
-    from ..selfcert.pieces import report_texts
-    notes = _hub_parser_notes()
-    extra = [t for _where, _cid, t in report_texts(report) if isinstance(t, str) and t.strip() and " ".join(t.split()) not in notes]
-    if prose is None:
-        held = _alnum_index(response)[0]
-        for c in report.claims:
-            t = c.claim_text
-            if isinstance(t, str) and t.strip():
-                letters = _alnum_index(t)[0]
-                if letters and letters not in held:
-                    extra.append(t)
+    from ..selfcert.pieces import CLAIM_TEXT_WHERE, report_texts
+    fields = [(w, t) for w, _cid, t in report_texts(report, frozenset(platform_ids or ()), platform_texts, prose=prose is not None)
+              if isinstance(t, str) and t.strip()]
+    # the report's own texts first, then the claim texts, each in report order (the order the label text has had since check round 1)
+    extra = [t for w, t in fields if w != CLAIM_TEXT_WHERE] + [t for w, t in fields if w == CLAIM_TEXT_WHERE]
     if not extra:
         return response
     return "\n\n".join([response] + list(dict.fromkeys(extra)))
 
 
-def _hub_parser_notes() -> frozenset[str]:
-    """The fixed notes the platform's parsers write into a report's own fields: the one list ``selfcert.pieces.parser_notes``
-    builds from every parser's note constants (stage 2b, ruling R-20 item 6). ``report_texts`` already leaves an exact copy of
-    one out (so the rule reader does not read it either); this filter keeps the label text's rule stated where it is applied
-    (check fixer: the English parser's note on an unbalanced quotation mark, which the rule reader refuses for its word "mark",
-    turned three of r1-adv's quotation mutations from ``none_named`` to ``skipped``). Only an exact copy of a note is left out."""
-    from ..selfcert.pieces import parser_notes
-    return parser_notes()
+def synthesis_label_text(synthesis: Synthesis, platform_texts: Iterable[str] = (), platform_ids: Iterable[Any] = ()) -> str:
+    """The text the meaning label reads for a combined answer (``writer='combinator'``): the synthesis's student-facing text, then
+    every other text of the synthesis that the combinator writes and that travels in the delivered payload
+    (``selfcert.pieces.synthesis_texts``): its ids, each synthesized claim that is not a copy of the text, each evidence reference's
+    document id, locator and excerpt, each formal conclusion's strings, each ledger entry's reason and ids, each conflict's id,
+    claim ids, description and basis. Every id and name is read in one paragraph, first (as written and spelled, in payload order:
+    a phrase split over several ids is read whole, and the ids of a long synthesis take one unit of the label's input); every
+    other text is a paragraph of its own, in payload order, a repeated one once. The label therefore
+    reads what a reader of the delivered synthesis reads, as :func:`answer_label_text` does for a structured report's own fields
+    (check round of stage 2a: a self-certification in a ledger reason or a conflict was delivered unlabelled).
 
-
-def synthesis_label_text(synthesis: Synthesis) -> str:
-    """The text the meaning label reads for a combined answer (``writer='combinator'``): the synthesis's student-facing text,
-    then each synthesized claim whose words the text does not already carry, then every other free text of the synthesis that
-    travels in the delivered payload and that the rule reader reads there (INT-LEDGER-029, the release paths'
-    ``payload_self_reports``): each ledger entry's reason, each conflict's description and basis, and each evidence reference's
-    locator that holds a letter. Each is a paragraph of its own, in payload order, a repeated one once. The label therefore reads
-    what a reader of the delivered synthesis reads, as :func:`answer_label_text` does for a structured report's own fields (check
-    round of stage 2a: a self-certification in a ledger reason or a conflict was delivered unlabelled)."""
-    text, pieces = synthesis_label_pieces(synthesis)
+    Stage 2b, ruling R-34 item 1 (rulings R-29, R-30 and R-33 applied to the combinator's text): no member is left out for its
+    content (an evidence locator with no letter, "✅✅✅", is read: the letter test is gone), and a synthesized claim is left out only
+    when it is one or more WHOLE sentences of the text standing outside its quotations and equal, as written, to the text there
+    (``selfcert.pieces._is_copy``; before, a claim whose words appeared anywhere inside the text, inside a negation or a quotation
+    included, was left out). ``platform_texts`` are the router's supplied texts on the channel: an excerpt located in one of them
+    word for word is the router's text (none given: every excerpt is read); ``platform_ids`` the platform values an id of the
+    synthesis is bound to by its kind (``TranslatorChannel._synthesis_platform_ids``; none given: every id is read)."""
+    text, pieces = synthesis_label_pieces(synthesis, platform_texts, platform_ids)
     return "\n\n".join([text] + [t for t, _fields in pieces]) if pieces else text
 
 
@@ -1950,30 +2006,20 @@ def synthesis_label_text(synthesis: Synthesis) -> str:
 LabelField = tuple[str, str]
 
 
-def synthesis_label_pieces(synthesis: Synthesis) -> tuple[str, list[tuple[str, list[LabelField]]]]:
+def synthesis_label_pieces(synthesis: Synthesis, platform_texts: Iterable[str] = (),
+                           platform_ids: Iterable[Any] = ()) -> tuple[str, list[tuple[str, list[LabelField]]]]:
     """The parts :func:`synthesis_label_text` joins: the synthesis text, then each further paragraph (in payload order, a
     repeated one once) with the recorded fields whose words it is (a ledger entry's reason, a conflict's description or basis;
-    none for a claim or a locator). The channel locates a named span's paragraph with it (interface I20)."""
+    none for any other member). The channel locates a named span's paragraph with it (interface I20)."""
+    from ..selfcert.pieces import synthesis_texts
     text = synthesis.text
-    flat = _flat(text)
-    extra: list[tuple[str, Optional[LabelField]]] = [(c.text, None) for c in synthesis.claims if c.text.strip() and _flat(c.text) not in flat]
-    for c in synthesis.claims:
-        for ref in c.evidence_refs:
-            loc = getattr(ref, "locator", None)
-            if isinstance(loc, str) and any(ch.isalpha() for ch in loc):
-                extra.append((loc, None))
-    for k, e in enumerate(synthesis.ledger):
-        if isinstance(e.reason, str) and e.reason.strip():
-            extra.append((e.reason, ("reason", f"ledger entry {k}")))
-    for conf in synthesis.conflicts:
-        for which, t in (("description", conf.description), ("basis", conf.basis)):
-            if isinstance(t, str) and t.strip():
-                extra.append((t, (which, f"conflict record {conf.conflict_id}")))
     pieces: dict[str, list[LabelField]] = {}
-    for t, field in extra:
+    for _where, record, t in synthesis_texts(synthesis, tuple(platform_texts or ()), ids_together=True, platform_ids=platform_ids):
         held = pieces.setdefault(t, [])
-        if field is not None and field not in held:
-            held.append(field)
+        if record is not None and "|" in record:
+            which, rec = record.split("|", 1)
+            if (which, rec) not in held:
+                held.append((which, rec))
     return text, list(pieces.items())
 
 
@@ -2026,7 +2072,8 @@ def _named_field_quote(message: str, text: str) -> Optional[int]:
     return min(found) if found else None
 
 
-def unquote_named_fields(findings: list[IntegrityFinding], synthesis: Synthesis, labelled_text: str, spans) -> list[IntegrityFinding]:
+def unquote_named_fields(findings: list[IntegrityFinding], synthesis: Synthesis, labelled_text: str, spans,
+                         platform_texts: Iterable[str] = (), platform_ids: Iterable[Any] = ()) -> list[IntegrityFinding]:
     """The receipt findings of a synthesis whose meaning label is ``named``, with no INT-LEDGER-019 or INT-LEDGER-029 message
     quoting a recorded field the label names a sentence in (stage 2b, ruling R-2.c, interface I20). A field is named when a
     named span of the label lies in its paragraph of :func:`synthesis_label_text` (``labelled_text``, the text the label read).
@@ -2042,7 +2089,7 @@ def unquote_named_fields(findings: list[IntegrityFinding], synthesis: Synthesis,
     "[a sentence the meaning label names (<place>)]", and a message that still holds one is replaced by "<code>: a sentence of the
     synthesis is not quoted (the meaning label names it: <place>; INT-SELF-001)" (INT-LEDGER-019 quoting a reason whose words
     are also a sentence of the text, INT-LEDGER-031 quoting the text's sentence). Every other finding is returned unchanged."""
-    text, pieces = synthesis_label_pieces(synthesis)
+    text, pieces = synthesis_label_pieces(synthesis, platform_texts, platform_ids)
     if "\n\n".join([text] + [t for t, _f in pieces]) != labelled_text:
         raise ValueError("the labelled text is not this synthesis's label text")
     return _unquote_named_sentences(_unquote_named_field_quotes(findings, text, pieces, spans), labelled_text, spans)
@@ -2228,10 +2275,16 @@ class TranslatorChannel:
         #: L3, at most two label calls per answer per turn; stage 2b, ruling R-2.a, interface I18). A failure is kept here only
         #: for this channel's carries of the same answer, never cached by the labeller.
         self._answer_results: dict[str, Any] = {}
+        #: report id -> the claim ids of the hub's own parse of a prose answer delivered on this channel (empty for a structured report
+        #: delivered under a caller-stated id): the platform's record of what it made, which binds a synthesis's ids by kind
+        #: (``_synthesis_platform_ids``; stage 2b, ruling R-34 item 1). A report id taken from a payload has no entry.
+        self._platform_reports: dict[str, frozenset] = {}
         # Observation (optional, never part of the channel's checks): the observers, and the per-instance state that owns
         # the channel uid, the event counter, the call depth and the bounded observer failures.
         self._observers: tuple[ChannelObserver, ...] = tuple(_check_observer(o) for o in observers)
         self._observation = ObservationState()
+        #: one transfer at a time on this channel (:func:`_observed`; stage 2b, ruling R-35 item 2)
+        self._transfer_lock_obj = threading.RLock()
         if registry is None:
             from ..branches import default_registry
             registry = default_registry()
@@ -2466,8 +2519,13 @@ class TranslatorChannel:
     # ----------------------------------------------------------------- responses
     @_observed
     def respond_text(self, request_message_id: str, text: str, *, agent_id: str, report_id: str, supplied_texts: Optional[list[SuppliedText]] = None,
-                     agent_version: Optional[str] = None) -> tuple[Optional[AgentMessage], TransmissionReceipt]:
+                     agent_version: Optional[str] = None, report_id_from_payload: bool = False) -> tuple[Optional[AgentMessage], TransmissionReceipt]:
         """Parse a specialist's raw text with the branch's adapter, then run ``respond``.
+
+        ``report_id_from_payload``: the caller (the hub) took ``report_id`` from the payload's own member because its own caller stated
+        none (stage 2b, ruling R-33 item 3). Such an id is the specialist's member, never a value the platform supplies: no reader
+        binds it (the stated report id of :func:`label_platform_ids` is then none), and the call record the journal keeps carries the
+        flag, so the Overseer's gate binds it neither.
 
         The hub-stated ``agent_id`` is checked against the request's addressee and the plan
         BEFORE parsing (INT-REQ-001 / INT-HANDOFF-002, REJECTED), so identity never depends
@@ -2476,13 +2534,13 @@ class TranslatorChannel:
         a valid report (empty, over the contract limits, malformed) yields a REJECTED receipt
         with INT-REQ-009; nothing raises."""
         if not isinstance(text, str):  # a structured payload (a JSON object as received) or nothing: never parsed as text
-            return self._respond_payload(request_message_id, text, agent_id=agent_id, report_id=report_id)
+            return self._respond_payload(request_message_id, text, agent_id=agent_id, report_id=report_id, report_id_from_payload=report_id_from_payload)
         agent_id, report_id = _scrub(agent_id), _scrub(report_id)
         step, got = self._text_prelude(request_message_id, text, agent_id=agent_id, report_id=report_id, supplied_texts=supplied_texts)
         if step == "withheld":
             return got
         if step == "payload":  # a report sent as JSON text: validated against the contract like a report received as a mapping
-            return self._respond_payload(request_message_id, got, agent_id=agent_id, report_id=report_id)
+            return self._respond_payload(request_message_id, got, agent_id=agent_id, report_id=report_id, report_id_from_payload=report_id_from_payload)
         branch, req, texts, agent_id, report_id = got
         parser = branch.parser()
         try:
@@ -2496,11 +2554,10 @@ class TranslatorChannel:
         except Exception as exc:  # adapter and contract errors become a rejection, never an exception out of the hub
             return self._withheld_text(request_message_id, text, agent_id=agent_id, report_id=report_id, branch_key=branch.key, findings=[
                 IntegrityFinding(code="INT-REQ-009", severity="error", message=f"response could not be parsed into a report by branch {branch.key}: {type(exc).__name__}: {_shape_reason(exc)}", report_ids=[report_id], agent_ids=[agent_id])])
-        self._prose_answer = text  # the answer as it arrived (the label reads the report's own texts beside it: ``answer_label_text``)
-        try:
-            return self.respond(request_message_id, report, sender_agent_id=agent_id)
-        finally:
-            self._prose_answer = None
+        # ``prose``: the record that ``report`` is the platform's own parse of this text (ruling R-30), passed WITH the transfer it
+        # belongs to (stage 2b, ruling R-35 item 1): never kept on the channel, so no other transfer (a concurrent answer, or a
+        # direct ``respond`` call made while this one is in progress) can take it
+        return self.respond(request_message_id, report, sender_agent_id=agent_id, prose=text)
 
     def _text_prelude(self, request_message_id: str, text: str, *, agent_id: str, report_id: str,
                       supplied_texts: Optional[list[SuppliedText]] = None) -> tuple[str, Any]:
@@ -2559,7 +2616,7 @@ class TranslatorChannel:
                                      agent_version=agent_version, agent_id=agent_id, **extra)
 
     def answer_label_text_for(self, request_message_id: str, payload: Any, *, agent_id: str, report_id: str,
-                              agent_version: Optional[str] = None) -> Optional[str]:
+                              agent_version: Optional[str] = None, report_id_from_payload: bool = False) -> Optional[str]:
         """The text this channel's meaning label would read if :meth:`respond_text` were called with the same arguments
         (stage 2b, ruling R-2.b(i), interface I19), or None where it would refuse before labelling: the refusals it makes on
         raw text before parsing (:meth:`_text_prelude`), then its parse (the claim-id qualification is not repeated: it changes
@@ -2568,7 +2625,8 @@ class TranslatorChannel:
         returns :func:`answer_label_text` of the report as delivered: the response, then the report's own texts the response
         does not already hold (the hub-given agent version included). The service's step 4 submits this text, so its label
         request equals the hub's and the in-flight call is shared. It journals nothing, issues no receipt and changes no
-        state; anything it cannot read gives None (the hub then labels on its own)."""
+        state; anything it cannot read gives None (the hub then labels on its own). ``report_id_from_payload`` as for
+        :meth:`respond_text`: a report id taken from the payload binds nothing (stage 2b, ruling R-33 item 3)."""
         try:
             report, prose = self._report_for_label(request_message_id, payload, agent_id=agent_id, report_id=report_id, agent_version=agent_version)
             if report is None:
@@ -2576,7 +2634,9 @@ class TranslatorChannel:
             if self._refused_before_label(request_message_id, report, _scrub(str(agent_id or "")) or None):
                 return None  # respond would REJECT the report before its label is asked (check fixer, I19)
             report = self._as_delivered(report, report.model_dump(mode="json", exclude_none=True))
-            text = answer_label_text(report, prose)
+            rid, _problem = _message_id_given(request_message_id)
+            req = self.requests.get(rid) if rid is not None else None
+            text = _label_text_for(report, prose, req, None if report_id_from_payload else (_scrub(str(report_id or "")) or None))
             return text if isinstance(text, str) else None
         except Exception:  # noqa: BLE001 - nothing is shared, nothing is shown: the hub labels the answer when it arrives
             return None
@@ -2640,14 +2700,20 @@ class TranslatorChannel:
                 return None, None
         return None, None
 
-    def _respond_payload(self, request_message_id: str, payload, *, agent_id: str, report_id: str) -> tuple[Optional[AgentMessage], TransmissionReceipt]:
+    def _respond_payload(self, request_message_id: str, payload, *, agent_id: str, report_id: str,
+                         report_id_from_payload: bool = False) -> tuple[Optional[AgentMessage], TransmissionReceipt]:
         """A response handed over as something other than text: a mapping (a report as JSON received over the wire) is
         validated against the specialist_report contract and then checked like any report, its sender being the agent
-        the hub states; anything else, or a mapping that does not validate, is REJECTED with INT-REQ-009. Nothing raises."""
+        the hub states; anything else, or a mapping that does not validate, is REJECTED with INT-REQ-009. Nothing raises.
+        ``report_id_from_payload``: ``report_id`` is the payload's own member, so it is no stated report id (it binds nothing:
+        stage 2b, ruling R-33 item 3)."""
         agent_id, report_id = _scrub(str(agent_id)), _scrub(str(report_id))
+        stated = None if report_id_from_payload else report_id
         branch, _profile = self._branch_for(agent_id)
         if isinstance(payload, SpecialistReport):
-            return self.respond(request_message_id, payload, sender_agent_id=agent_id)
+            # the report id the hub stated is the platform's, as for a mapping (stage 2b, check round 2 of fix-c3m: the label text
+            # of ``answer_label_text_for`` and the Overseer's replay bind it for a report object too)
+            return self.respond(request_message_id, payload, sender_agent_id=agent_id, stated_report_id=stated)
         if isinstance(payload, Mapping):
             provenance = _raw_claim_provenance(payload)
             if provenance:  # a claim of another report inside this one: named as such, never a bare contract value error
@@ -2657,7 +2723,7 @@ class TranslatorChannel:
             except (ValidationError, TypeError, ValueError) as exc:
                 why = f"a mapping that does not validate against the specialist_report contract: {_shape_reason(exc)}"
             else:
-                return self.respond(request_message_id, report, sender_agent_id=agent_id)
+                return self.respond(request_message_id, report, sender_agent_id=agent_id, stated_report_id=stated)
         else:
             why = f"a payload of type {type(payload).__name__}, which is neither response text nor a specialist report"
         return self._withheld_payload(request_message_id, payload, agent_id=agent_id, report_id=report_id, branch_key=branch.key,
@@ -2813,17 +2879,30 @@ class TranslatorChannel:
         changed = sorted(k for k in held_content.keys() | new_content.keys() if held_content.get(k) != new_content.get(k))
         return [IntegrityFinding(code="INT-HANDOFF-015", severity="error", message=f"report id {report.report_id!r} reused with a DIFFERENT payload ({changed} differ): a report of agent {held.agent_id!r} was already transmitted under this id; the first delivery is kept and this transmission is not delivered (a revised report needs a new report id)", **ids)]
 
-    def _branch_checks(self, report: SpecialistReport, req: Optional[TaskRequest], findings: list[IntegrityFinding], covered: frozenset[str] = frozenset(), form_covered: frozenset[str] = frozenset()) -> tuple[list[StructuralFinding], list[ConstraintResult], list[str]]:
+    def _branch_checks(self, report: SpecialistReport, req: Optional[TaskRequest], findings: list[IntegrityFinding], covered: frozenset[str] = frozenset(), form_covered: frozenset[str] = frozenset(),
+                       *, prose: Optional[str] = None, report_id: Optional[str] = None) -> tuple[list[StructuralFinding], list[ConstraintResult], list[str]]:
         """Run the branch's integrity packs. ``covered`` names the claims whose excerpt the
         channel already reported (INT-REQ-003 not found, INT-REQ-010 form differs): the
         packs' own grounding errors for those claims are kept out of the receipt's structural
         findings and not escalated again, so one excerpt yields one finding with one severity.
         ``form_covered`` (the INT-REQ-010 subset) also removes every branch ``-SRC-001`` error
         for those claims from the receipt: the hub has said the words occur, so no pack may
-        call the same excerpt an invented quotation on the same receipt."""
+        call the same excerpt an invented quotation on the same receipt.
+
+        The packs read the report with the values the platform holds for it against the router's request
+        (``selfcert.pieces.platform_scope``, the label text's own: :func:`label_platform_ids`; ``prose`` is the text a prose answer
+        arrived as, whose parse ``report`` is then the platform's record, ruling R-30), so the rule reader (CORE-SELF-001) leaves out
+        a member the platform provided or made exactly as the label does (stage 2b, check round 1 of fix-c3m: a genuine answer citing
+        the router's supplied text "fact-checked-edition" was refused by the packs alone). With no request nothing is the
+        platform's."""
+        from ..selfcert.pieces import platform_scope
         branch, _profile = self._branch_for(report.agent_id)
         try:
-            structural, formal = branch.run_packs(report, req.user_input if req else None)
+            # ``parse``: the platform's record that the report is its own parse of the prose (ruling R-30), so the packs' rule reader
+            # reads the specialist's text exactly as the label text does
+            with platform_scope(label_platform_ids(req, report, prose, report_id), label_platform_texts(req) if req is not None else (),
+                                parse=report if prose is not None else None):
+                structural, formal = branch.run_packs(report, req.user_input if req else None)
         except Exception as exc:  # a pack that fails never takes the transmission down; the router is told what was not checked
             findings.append(IntegrityFinding(code="INT-INTERNAL-001", severity="error", message=f"the integrity packs of branch {branch.key} failed internally ({type(exc).__name__}); their subject findings and the report's own formal checks are missing from this receipt",
                                              report_ids=[report.report_id], agent_ids=[report.agent_id]))
@@ -2984,7 +3063,7 @@ class TranslatorChannel:
 
     @_observed
     def respond(self, request_message_id: str, report: SpecialistReport, *, sender_agent_id: Optional[str] = None,
-                prose: Optional[str] = None) -> tuple[Optional[AgentMessage], TransmissionReceipt]:
+                prose: Optional[str] = None, stated_report_id: Optional[str] = None) -> tuple[Optional[AgentMessage], TransmissionReceipt]:
         """Check a specialist's report against the request it answers and deliver it with a receipt.
 
         ``sender_agent_id`` is the agent the hub says sent the report (raw text arriving
@@ -2997,8 +3076,18 @@ class TranslatorChannel:
         request_message_id, id_problem = _message_id_given(request_message_id)
         req = self.requests.get(request_message_id) if request_message_id is not None else None
         # ``prose``: the report is the hub's parse of that prose (``respond_text``; an audit's replay of such an answer states it),
-        # so the label reads it in the prose form (:func:`answer_label_text`)
-        prose, self._prose_answer = (prose if isinstance(prose, str) else self.__dict__.get("_prose_answer")), None
+        # so the label reads it in the prose form (:func:`answer_label_text`). It comes ONLY from this call's own argument (stage 2b,
+        # ruling R-35 item 1): no state of the channel carries a parse record from one transfer to another
+        prose = prose if isinstance(prose, str) else None
+        if prose is not None:
+            # the record names the parse of exactly this prose (ruling R-30): a report whose response is not that prose is not the
+            # platform's parse of it, so every member of it is read as the specialist's (fail closed)
+            try:
+                if getattr(report, "original_response", None) != prose:
+                    prose = None
+            except Exception:  # noqa: BLE001
+                prose = None
+        stated_report_id = _scrub(stated_report_id) if isinstance(stated_report_id, str) else None  # as ``respond_text`` scrubs it
         findings: list[IntegrityFinding] = []
         try:
             sender = sender_agent_id or report.agent_id
@@ -3098,9 +3187,9 @@ class TranslatorChannel:
             if item.level == 3 and item.command_term in LEVEL3_VERDICT_TERMS and not (justified if item.command_term == "justify" else verdict_present):
                 findings.append(IntegrityFinding(code="INT-REQ-008", severity="warning", message=f"item {item.item_id} uses the command term {item.command_term!r}, which requires a judgement or position on degree; no judgement/point claim was found (command terms C6)", claim_ids=[]))
         constraint_results, formal_ids = self._guarded("request constraints (INT-REQ-005)", findings, lambda: self._constraints(req, report, view=view), ([], []), **rid)
-        structural, branch_formal, branch_ids = self._branch_checks(report, req, findings, frozenset(covered), frozenset(form_covered))
+        structural, branch_formal, branch_ids = self._branch_checks(report, req, findings, frozenset(covered), frozenset(form_covered), prose=prose, report_id=stated_report_id)
         # the meaning label (design 2.5.1 item 2): asked after the branch checks, collected immediately before the receipt
-        label = self._label_begin(lambda: answer_label_text(report, prose), lambda: req, writer="specialist")
+        label = self._label_begin(lambda: _label_text_for(report, prose, req, stated_report_id), lambda: req, writer="specialist")
         # a quotation refuted against the supplied texts is not also "unverifiable"; with no text supplied, a quotation the
         # request alone refutes keeps the pack's CORE-SRC-003 beside the error (no supplied text holds it either)
         refuted = {cid for f in uncredited if supplied for cid in f.claim_ids}
@@ -3135,6 +3224,14 @@ class TranslatorChannel:
         if not _is_blocking(findings):  # delivered <=> transmitted: a synthesis may cite any report the router received
             self.transmitted_reports.setdefault(report.report_id, report)
             self.report_deliveries.setdefault(report.report_id, set()).add(msg.message_id)
+            # the platform's own record of this delivery, keyed by its report id (a later synthesis citing it binds these values:
+            # ``_synthesis_platform_ids``): the report id when the hub's caller stated it (a prose answer's, whose parse the hub made
+            # under the stated id, or ``stated_report_id``), with the claim ids of the hub's own parse of a prose answer
+            if report.report_id not in self._platform_reports:
+                if prose is not None:
+                    self._platform_reports[report.report_id] = frozenset(c.claim_id for c in report.claims)
+                elif stated_report_id is not None and stated_report_id == report.report_id:
+                    self._platform_reports[report.report_id] = frozenset()
             if label.text is not None and report.report_id not in self._answer_labels:
                 self._answer_labels[report.report_id] = (label.text, req, label.request_json)
                 if label.collected is not None:
@@ -3145,15 +3242,24 @@ class TranslatorChannel:
     # --------------------------------------------------------------- agent relay
     @_observed
     def relay(self, from_agent_id: str, from_role: AgentRole, to_agent_id: str, to_role: AgentRole,
-              payload_obj: Union[SpecialistReport, Synthesis], in_reply_to: Optional[str] = None) -> tuple[Optional[AgentMessage], TransmissionReceipt]:
+              payload_obj: Union[SpecialistReport, Synthesis], in_reply_to: Optional[str] = None,
+              stated_synthesis_id: Optional[str] = None) -> tuple[Optional[AgentMessage], TransmissionReceipt]:
         """Carry a report or a synthesis between agents. A payload handed over as a mapping (JSON as received) is validated
         against the contract its shape names (``synthesis_id``: synthesis/1.0, ``report_id``: specialist_report/1.0) first;
         anything else, or a mapping that does not validate, is REJECTED with INT-REQ-009 and nothing raises. A synthesis
         that fails on a value outside one of the contract's closed vocabularies (a transformation written as free text,
         say) is also named with INT-SYNTH-014; a synthesis object built around validation is re-validated and refused the
-        same way (``_revalidate_synthesis``)."""
+        same way (``_revalidate_synthesis``).
+
+        ``stated_synthesis_id``: the synthesis id the CALLER gave the synthesis it relays (the caller builds the synthesis envelope,
+        as the service does with ``integration.combinator_port.synthesis_payload(..., synthesis_id=...)``; the combinator writes only
+        its output). When the delivered synthesis carries it, it is a platform value of its own kind, ``("synthesis_id", ...)``, and
+        its readers leave the synthesis id unread, as a report id the hub's caller stated is (stage 2b, ruling R-38 item 1). Not
+        stated, or stated and different from the delivered synthesis's id, the synthesis id is the combinator's text and is read
+        (fail closed): a synthesis id is never taken from the payload as the platform's."""
         # a role given as its value ("router") is that role, as the envelope reads it; anything else is left as given
         from_role, to_role = _as_role(from_role), _as_role(to_role)
+        stated_synthesis_id = _scrub(stated_synthesis_id) if isinstance(stated_synthesis_id, str) else None  # as ``respond`` scrubs a stated id
         if not isinstance(payload_obj, (SpecialistReport, Synthesis)):
             provenance = _raw_claim_provenance(payload_obj) if isinstance(payload_obj, Mapping) and "report_id" in payload_obj and "synthesis_id" not in payload_obj else []
             if provenance:  # decided on the payload as received, before contract validation (never a bare value error)
@@ -3287,9 +3393,19 @@ class TranslatorChannel:
             findings = self._state_synthesis_checks(findings, checked)
             findings += self._guarded("unchecked paraphrases (INT-SYNTH-012)", findings, lambda: self._unchecked_paraphrases(payload_obj, scope, checked), [], **sid)
             synthesis = payload_obj
-            synth_label = self._label_begin(lambda: synthesis_label_text(synthesis), self._synthesis_request, writer="combinator")
+            # the router's supplied texts on this channel: an evidence excerpt located in one of them is the router's text (a value
+            # this transfer's own code takes from the channel's requests and passes on, never kept for another transfer)
+            router_texts = tuple(self._request_documents().values())
+            # the platform values an id of the synthesis is bound to, by kind (built here for this transfer, never kept)
+            router_ids = self._synthesis_platform_ids(from_agent_id, stated_synthesis_id if stated_synthesis_id == synthesis.synthesis_id else None)
+            # the members of the synthesis the ledger's INT-LEDGER-029 does not read (its ids, evidence references, formal
+            # conclusions and any other member): read by the same reader here, so the rule reader names them as it names a claim,
+            # the text and a recorded field (stage 2b, ruling R-34 item 1)
+            findings += self._guarded("synthesis members (INT-LEDGER-029)", findings,
+                                      lambda: self._synthesis_member_self_reports(synthesis, router_texts, router_ids), [], **sid)
+            synth_label = self._label_begin(lambda: synthesis_label_text(synthesis, router_texts, router_ids), self._synthesis_request, writer="combinator")
             self._label_end(synth_label, msg, findings, [], synthesis=synthesis, agent_ids=[synthesis.combinator_agent_id])
-            findings = self._unquote_named(findings, synthesis, synth_label)
+            findings = self._unquote_named(findings, synthesis, synth_label, router_texts, router_ids)
             if not _is_blocking(findings):
                 self.syntheses.setdefault(payload_obj.synthesis_id, payload_obj)
         return self._finish(msg, "agent_to_agent", findings, [], [], outcomes, branch_ids, structural=structural, branch_formal=branch_formal, branch_key=bk,
@@ -3534,8 +3650,60 @@ class TranslatorChannel:
             out["user_input"] = reqs[0].user_input
         return out
 
+    def _synthesis_platform_ids(self, combinator_agent_id: Any, stated_synthesis_id: Optional[str] = None) -> frozenset:
+        """The platform values an id of a synthesis relayed on this channel is bound to, by its kind (stage 2b, ruling R-29 item 2,
+        applied to the combinator's ids by ruling R-34 item 1): the plan's request id and task id, the combinator the relay's caller
+        named (``relay``'s ``from_agent_id``), the document ids of the supplied texts the router sent, the report ids the hub's
+        callers stated for the reports delivered on this channel and the claim ids of the hub's own parses of prose answers
+        delivered here (``_platform_reports``; a report id taken from a payload, or a claim id a structured report wrote, binds
+        nothing), and the synthesis id the relay's caller stated when the delivered synthesis carries it (``relay``'s
+        ``stated_synthesis_id``, ruling R-38 item 1; one taken from the payload binds nothing). Unreadable: none (every id is read)."""
+        from ..selfcert.pieces import platform_value
+        try:
+            out = {platform_value("request_id", self.plan.request_id), platform_value("task_id", self.plan.task_id),
+                   platform_value("agent_id", combinator_agent_id if isinstance(combinator_agent_id, str) else None),
+                   platform_value("synthesis_id", stated_synthesis_id if isinstance(stated_synthesis_id, str) else None)}
+            out.update(platform_value("document_id", d) for d in self._request_documents())
+            for rid, cids in self._platform_reports.items():
+                out.add(platform_value("report_id", rid))
+                out.update(platform_value("claim_id", c) for c in cids)
+            return frozenset(x for x in out if x is not None)
+        except Exception:  # noqa: BLE001 - nothing is the platform's: every id is read
+            return frozenset()
+
+    def _synthesis_member_self_reports(self, synthesis: Synthesis, router_texts: tuple, router_ids: frozenset = frozenset()) -> list[IntegrityFinding]:
+        """INT-LEDGER-029 for the members of a synthesis that the ledger's own INT-LEDGER-029 does not read and that state a check
+        result (stage 2b, ruling R-34 item 1): its ids, each evidence reference's document id, locator and excerpt, each formal
+        conclusion's strings and every other member the combinator writes (``selfcert.pieces.synthesis_texts``, every non-blank
+        value whatever its content), read by the one reader with the combinator as the writer and the router's record as context.
+        The message names each place by kind and count, never its words or the ids the combinator wrote (an id may be the
+        self-report); the synthesized claims concerned are in ``claim_ids``. Advisory, as every self-report is."""
+        from .. import selfcert
+        from ..selfcert.pieces import SYNTHESIZED_CLAIM_WHERE, synthesis_texts
+        try:
+            ctx = selfcert.context_for(self._synthesis_request(), writer="combinator")
+        except Exception:  # noqa: BLE001 - the strict default
+            ctx = selfcert.Context(writer="combinator")
+        places: dict[str, int] = {}
+        cids: list[str] = []
+        for where, record, t in synthesis_texts(synthesis, router_texts, platform_ids=router_ids):
+            if where == SYNTHESIZED_CLAIM_WHERE or (record is not None and "|" in record):
+                continue  # a claim's text and a recorded field: the ledger's INT-LEDGER-029 reads them (``integrity.ledger``)
+            if selfcert.read(t, ctx).refuses():
+                places[where] = places.get(where, 0) + 1
+                if record is not None and record not in cids:
+                    cids.append(record)
+        if not places:
+            return []
+        named = "; ".join(f"{w} ({n})" if n > 1 else w for w, n in places.items())
+        return [IntegrityFinding(code="INT-LEDGER-029", severity="warning", message=(
+            f"members of the synthesis state a verification status of the answer: {named}: a self-report of the combinator, advisory "
+            "only; no check in this process stands behind it, so it is no evidence that anything was checked (only a signed engine "
+            "result is)"), claim_ids=[synthesis.synthesis_id] + cids[:16], agent_ids=[synthesis.combinator_agent_id])]
+
     @staticmethod
-    def _unquote_named(findings: list[IntegrityFinding], synthesis: Synthesis, pending: "_LabelPending") -> list[IntegrityFinding]:
+    def _unquote_named(findings: list[IntegrityFinding], synthesis: Synthesis, pending: "_LabelPending",
+                       router_texts: tuple = (), router_ids: frozenset = frozenset()) -> list[IntegrityFinding]:
         """A named synthesis's receipt never re-emits a sentence its label names in a ledger reason or a conflict record
         (:func:`unquote_named_fields`; interface I20). A synthesis the label does not name keeps the ledger's messages. When the
         rewrite itself fails, every INT-LEDGER-019 and INT-LEDGER-029 message of the named synthesis quotes nothing (fail closed)."""
@@ -3543,7 +3711,7 @@ class TranslatorChannel:
         if result is None or getattr(result, "state", None) != "named":
             return findings
         try:
-            return unquote_named_fields(findings, synthesis, pending.text, result.spans)
+            return unquote_named_fields(findings, synthesis, pending.text, result.spans, router_texts, router_ids)
         except Exception:  # noqa: BLE001 - quote nothing rather than a sentence the label names
             return [f.model_copy(update={"message": f"{f.code}: a recorded reason of the synthesis is not quoted (the meaning label names a sentence in it)"})
                     if f.code in LEDGER_QUOTING_CODES or str(f.code).startswith("INT-LEDGER-") else f for f in findings]
@@ -3558,10 +3726,22 @@ class TranslatorChannel:
         carry's record and findings are the delivery's (an unavailable label withholds the carry as it withheld the delivery)."""
         held = self._answer_labels.get(report.report_id)
         kept = self._answer_results.get(report.report_id)
+
+        def forms() -> tuple[str, ...]:
+            # the delivery's forms against its request: structured, and prose (the hub's parse of it), each with the ids the platform
+            # provided for that delivery (ruling R-23 item 1). The prose form reads none of the parse's members (ruling R-30), so it
+            # is a form of the carried report only when that report IS the delivered parse, member for member: any other report
+            # carried under the delivery's id is read as the specialist's, every member of it
+            req = held[1] if held is not None else None
+            out = (_label_text_for(report, None, req), _label_text_for(report, None, req, report.report_id))
+            delivered = self.transmitted_reports.get(report.report_id)
+            if delivered is not None and delivered == report:
+                out += (_label_text_for(report, report.original_response, req),)
+            return out
         if held is not None and kept is not None:
             try:
                 # a delivery that arrived as prose was labelled in the prose form (its claims are the hub's parse of it)
-                same = held[0] in (answer_label_text(report), answer_label_text(report, report.original_response))
+                same = held[0] in forms()
             except Exception:  # noqa: BLE001 - the label path below fails closed on a report it cannot read
                 same = False
             if same:
@@ -3573,7 +3753,7 @@ class TranslatorChannel:
                 return pending
 
         def delivery() -> tuple[str, Any]:
-            if held is not None and held[0] in (answer_label_text(report), answer_label_text(report, report.original_response)):
+            if held is not None and held[0] in forms():
                 return held[0], held[1]
             return answer_label_text(report), None
         got: list = []

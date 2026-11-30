@@ -32,7 +32,13 @@ def _digest(text: str) -> str:
         out["core"] = repr(type(exc).__name__)
         return hashlib.sha256(json.dumps(out, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     pack = CorePack()
-    out["core_checks"] = [f.model_dump(mode="json") for f in pack.checks(rep, "Explain the figures.")]
+    # (stage 2b, ruling R-30: the readers tell the platform's own text from the specialist's by the platform's record of what it made,
+    # never by a text's shape; this direct call over the platform's own parse of a prose text passes that record, as the hub's prose
+    # path does, so that the pack reads the specialist's text alone; without it every member of the parse would be read as the
+    # specialist's, fail closed)
+    from epinoic_logic.selfcert.pieces import platform_scope
+    with platform_scope(parse=rep):
+        out["core_checks"] = [f.model_dump(mode="json") for f in pack.checks(rep, "Explain the figures.")]
     out["core_formal"] = [[fc.check_id, fc.kind, fc.description, fc.problem.model_dump(mode="json"), fc.expected_if_sound] for fc in pack.formal_checks(rep)]
     return hashlib.sha256(json.dumps(out, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
@@ -233,3 +239,14 @@ def test_core_si_undecided_arithmetic_names_the_stem_claim():
               dict(claim_id="s1.2", claim_text="The mass rose from 2 kg to 3 m, a rise of 50 per cent.", claim_role="quantitative")]
     found = [f for f in CorePack(reading=SI_READING).checks(_report(text, claims=claims)) if f.code == "CORE-QNT-001"]
     assert len(found) == 1 and found[0].claim_ids == ["s1.2"] and "different dimensions" in found[0].message
+
+
+def test_ruling_r30_restated_exactly_the_two_reference_items():
+    """Stage 2b, rulings R-30, R-31 and R-32: exactly two reference items were restated, each because the CorePack's reading read the
+    generic parser's own demoted-sentence note (a CORE-SELF-001 on an unresolved issue of the parse that duplicated the response's own
+    paragraph finding); each keeps its earlier digest as ``sha256_before_r30`` and names the reason. No other item moved."""
+    restated = [item for item in REFERENCE["items"] if "sha256_before_r30" in item]
+    assert sorted(item["text"][:60] for item in restated) == [
+        "Fixtures built from Example 1 of the English specialist's kn",
+        "Fixtures showing the translator serving several IB subjects,"]
+    assert all(item["sha256_before_r30"] != item["sha256"] and item["r30_reason"].startswith("R-30") for item in restated)

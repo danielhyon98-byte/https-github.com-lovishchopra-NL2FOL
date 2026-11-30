@@ -859,14 +859,93 @@ SELF_REPORT_CLAIM_CODES: frozenset = frozenset({"CORE-SELF-001", "INT-REQ-014", 
 
 def _reading_context(view: Any, t: Transfer) -> Any:
     """The self-certification reader's context for ``t``, built from the ROUTER's journaled request ``t`` answers
-    (``selfcert.context_for``: marking only when the router's plan task type is a marking task; the supplied texts as known sources).
+    (``selfcert.context_for``: marking only when the router's plan task type is a marking task; the supplied texts as known sources),
+    with the report id the hub stated for the answer (:func:`_stated_platform_ids`) and, for an answer the hub parsed from prose, the
+    platform's record that the journaled report is its own parse (``platform_parse``; :func:`_parsed_from_prose`; stage 2b, ruling
+    R-30: only the specialist's text, the answer as written, is then read).
     Missing or unreadable: the strict default context (round-10 hold remedy c3b; an agent never relaxes its own reading)."""
     from epinoic_logic.api.adapters import selfcert_context_for
     try:
         rt = view.by_seq.get(t.request_seq) if (view is not None and t.request_seq is not None) else None
-        return selfcert_context_for(rt.request if rt is not None else None)
+        ctx = selfcert_context_for(rt.request if rt is not None else None)
     except Exception:  # noqa: BLE001 - the strict default
         return selfcert_context_for(None)
+    stated = _stated_platform_ids(t)
+    parsed = _parsed_from_prose(t)
+    if stated or parsed:
+        try:
+            import dataclasses
+            ctx = dataclasses.replace(ctx, platform_ids=frozenset(getattr(ctx, "platform_ids", frozenset()) or frozenset()) | stated,
+                                      platform_parse=parsed)
+        except Exception:  # noqa: BLE001 - the request's values alone: every other member is read (withholds, never releases)
+            pass
+    return ctx
+
+
+def _parsed_from_prose(t: Any) -> bool:
+    """Whether the journaled answer transfer ``t`` is a raw text the hub itself parsed as prose (stage 2b, ruling R-30): its journaled
+    report is then the platform's own parse, every member of which is the platform's (the channel reads it so: ``respond_text``'s
+    prose record). Known by where the hub made the report, from its journal: a ``respond_text`` call whose delivered report's response
+    IS the raw text the hub received (a report sent as JSON text never is: its response is a member of that text), or a ``respond``
+    call that states the prose its report was parsed from, that report's response. Anything else, or anything unreadable, is no
+    such record (every member is read as the specialist's)."""
+    try:
+        if t is None or t.kind not in ("response", "response_text"):
+            return False
+        payload = t.payload if isinstance(t.payload, dict) else {}
+        call = t.call if isinstance(t.call, dict) else {}
+        written = payload.get("original_response")
+        if not isinstance(written, str) or not written:
+            return False
+        prose = t.raw_text if t.kind == "response_text" else call.get("prose")
+        return isinstance(prose, str) and prose == written
+    except Exception:  # noqa: BLE001 - no record: every member is read
+        return False
+
+
+def _stated_platform_ids(t: Any) -> frozenset:
+    """The ids the HUB itself gave a journaled answer transfer ``t``, from its call record (sources the specialist cannot write;
+    stage 2b, ruling R-26 item 2), as platform values ``(kind, value)`` (ruling R-29 item 2: each binds only a member of its own kind):
+    ``("report_id", ...)`` for the report id the hub stated for the answer (``respond_text``'s ``report_id``, ``respond``'s
+    ``stated_report_id``) when the delivered report carries it. The channel binds exactly these for the label text and its packs
+    (``channel.bus.label_platform_ids``), so the Overseer's self-certification gate reads the same members as the channel's readers.
+    A report id the hub took from the payload's own member (the call record's ``report_id_from_payload``: its caller stated none) is
+    the specialist's and binds nothing (stage 2b, ruling R-33 item 3: only a caller-stated id binds).
+    For a journaled synthesis (``relay_synthesis``): ``("synthesis_id", ...)`` for the synthesis id the relay's caller stated
+    (``relay``'s ``stated_synthesis_id``) when the delivered synthesis carries it (stage 2b, ruling R-38 item 1: the caller supplies
+    the envelope; :func:`stated_synthesis_ids`); nothing else of a synthesis binds here.
+    Anything unreadable: none (every member is read)."""
+    try:
+        if t is not None and t.kind == "relay_synthesis":
+            return stated_synthesis_ids(t.call, t.payload)
+        if t is None or t.kind not in ("response", "response_text"):
+            return frozenset()
+        payload = t.payload if isinstance(t.payload, dict) else {}
+        call = t.call if isinstance(t.call, dict) else {}
+        if call.get("report_id_from_payload", False) is not False:
+            return frozenset()  # (any value but an absent or false flag: not shown to be caller-stated, so it binds nothing)
+        rid = payload.get("report_id")
+        stated = call.get("report_id") if t.kind == "response_text" else call.get("stated_report_id")
+        if isinstance(stated, str) and stated and rid == stated:
+            return frozenset({("report_id", stated)})
+        return frozenset()
+    except Exception:  # noqa: BLE001 - nothing is the hub's: every member is read
+        return frozenset()
+
+
+def stated_synthesis_ids(call: Any, payload: Any) -> frozenset:
+    """``{("synthesis_id", id)}`` when the journaled call record ``call`` of a synthesis relay states the synthesis id
+    (``stated_synthesis_id``, set by the relay's caller, never by the combinator) and the journaled ``payload`` carries that very
+    id (stage 2b, ruling R-38 item 1); else none (the synthesis id is the combinator's text and is read). Anything unreadable:
+    none (fail closed)."""
+    try:
+        stated = call.get("stated_synthesis_id") if isinstance(call, dict) else None
+        sid = payload.get("synthesis_id") if isinstance(payload, dict) else None
+        if isinstance(stated, str) and stated and sid == stated:
+            return frozenset({("synthesis_id", stated)})
+        return frozenset()
+    except Exception:  # noqa: BLE001 - nothing is the caller's: the id is read
+        return frozenset()
 
 
 def _self_reporting_claim(c: Any, report: Any = None, receipt: Any = None, ctx: Any = None) -> bool:
@@ -908,7 +987,7 @@ def _self_certification_refusals(t: Transfer, ctx: Any = None) -> list[str]:
     if t.report is None:
         return ["the answer as a whole (no journaled report)"]
     out = list(self_certifying_sentences(getattr(t.report, "original_response", None), ctx))
-    out += [f"claim {cid} (a self-reported verification status)" for cid in self_reported_statuses(t.report)]
+    out += [f"claim {cid} (a self-reported verification status)" for cid in self_reported_statuses(t.report, ctx)]
     out += report_field_refusals(t.report, ctx)  # the specialist's own fields beside the response
     return out
 

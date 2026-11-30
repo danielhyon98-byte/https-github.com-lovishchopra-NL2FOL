@@ -39,8 +39,10 @@ PROTOCOL_HEADER = "integration.v1"
 #: The translator's integration contract version this protocol belongs to (``docs/integration-contract.md``); 0.10 since
 #: the meaning label (meaning-check stage 2a: refusal ``selfcert_label_unavailable``, KIT-DL-014, ``ports.selfcert_label``);
 #: 0.11 since policy 2026.11-v10 (stage 2b's tooling and fix round: the meaning label selfcert-label-3; the result fields and
-#: status meanings are unchanged).
-INTEGRATION_CONTRACT_VERSION = "0.11"
+#: status meanings are unchanged); 0.12 since policy 2026.11-v11 (stage 2b's second tooling round: the meaning label
+#: selfcert-label-4, whose readers read every specialist-writable part of a report, also inside a platform note's shape; the
+#: members, result fields and status meanings are unchanged).
+INTEGRATION_CONTRACT_VERSION = "0.12"
 
 #: The engine scope statement (``engine.statuses.SCOPE_STATEMENT``), carried verbatim by every verdict.
 SCOPE_STATEMENT = (

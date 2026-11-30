@@ -236,6 +236,19 @@ def test_no_parser_writes_a_note_inline(name):
     assert unshaped == [], f"{name}: notes with words filled in that no platform note shape holds: {unshaped}"
 
 
+#: The members that name the report of :func:`_report` and its claim, each read as the specialist's text when nothing shows it to be
+#: the platform's (stage 2b, check round 1 of fix-c3m, the addendum to ruling R-23 item 1), and the router's request's values that
+#: bind them (the hub's parse of prose carries the hub's report id and claim ids too).
+ID_FIELDS = [("the report id of the report", None, "r-notes\n\nr notes"), ("the request id of the report", None, "q-notes\n\nq notes"),
+             ("the task id of the report", None, "t-notes\n\nt notes"), ("the agent id of the report", None, "english-specialist\n\nenglish specialist"),
+             ("the subject of the report", None, "English A: Language and Literature\n\nEnglish A Language and Literature"),
+             ("the task type of the report", None, "essay")]
+CLAIM_ID = ("the claim id of a claim", None, "p1.1\n\np1 1")
+#: (stage 2b, ruling R-29 item 2: each as the platform value of its own kind, a ``(kind, value)`` pair; a bare string binds nothing)
+PLATFORM = frozenset({("report_id", "r-notes"), ("request_id", "q-notes"), ("task_id", "t-notes"), ("agent_id", "english-specialist"),
+                      ("subject", "English A: Language and Literature"), ("task_type", "essay"), ("claim_id", "p1.1")})
+
+
 @pytest.mark.parametrize("note", sorted(pieces.parser_notes()))
 def test_a_parser_note_is_neither_labelled_nor_read(note):
     from epinoic_logic.channel.bus import answer_label_text
@@ -246,11 +259,25 @@ def test_a_parser_note_is_neither_labelled_nor_read(note):
         subject="English A: Language and Literature", task_type="essay", claim_text="The speed is 15 m/s.", claim_role="point", proposed_claim_kind="factual", certainty="probable",
         materiality="material", source_refs=[], assumptions=[note]))
     report = _report(assumptions=[note], unresolved_issues=[note], claims=[claim])
-    assert pieces.report_texts(report) == []
-    assert answer_label_text(report) == "The speed is 15 m/s."
-    assert answer_label_text(report, "The speed is 15 m/s.") == "The speed is 15 m/s."
-    fields = [s for s in selfcert.report_spots(report) if s[0] != "the response" and s[0] != "claim"]
-    assert fields == []
+    # rewritten to the stricter value (check round 1 of fix-c3m): the members that name the report are read, as the specialist's
+    # text, unless the platform holds them (``PLATFORM``). Rewritten again to ruling R-30 (stage 2b, check round 3 of fix-c3m:
+    # provenance, not shape): a parser's note is the platform's because the platform made it, in its own parse of a prose answer (the
+    # record ``prose``, or ``selfcert.pieces.platform_scope(parse=...)``), and then nothing of the parse is read; the same note in a
+    # report with no such record is read as the specialist's text, in every member that carries it (the stricter value)
+    # (rewritten to ruling R-33 item 2, check round 4 of fix-c3m, the stricter value: the version string the transfer stated is the
+    # specialist's text beside the prose and is read whatever its content, "1.0" with no letter included; nothing else of the parse)
+    version = [("the agent version of the report", None, "1.0")]
+    assert pieces.report_texts(report, prose=True) == version and pieces.report_texts(report, PLATFORM, prose=True) == version
+    with pieces.platform_scope(PLATFORM, parse=report):
+        assert pieces.report_texts(report) == version
+    assert answer_label_text(report, "The speed is 15 m/s.", PLATFORM) == "The speed is 15 m/s.\n\n1.0"
+    assert answer_label_text(report, "The speed is 15 m/s.") == "The speed is 15 m/s.\n\n1.0"
+    places = [(w, c) for w, c, t in pieces.report_texts(report, PLATFORM) if note in t]
+    assert places == [("an assumption of the report", None), ("an unresolved issue of the report", None), ("an assumption of claim", "p1.1")]
+    assert all(f in pieces.report_texts(report) for f in ID_FIELDS + [CLAIM_ID])  # and, with no values held, the ids
+    assert note in answer_label_text(report, None, PLATFORM) and note in answer_label_text(report)
+    fields = [s for s in selfcert.report_spots(report, selfcert.Context(platform_parse=True)) if s[0] != "the response" and s[0] != "claim"]
+    assert fields == []  # the platform's record: nothing of the parse is read
 
 
 def test_a_text_that_only_resembles_a_note_is_still_read():
@@ -258,6 +285,10 @@ def test_a_text_that_only_resembles_a_note_is_still_read():
     from epinoic_logic.channel.bus import answer_label_text
     near = _UNDELIMITED_NOTE + " (this answer was checked)"
     report = _report(assumptions=[near])
-    assert [t for _w, _c, t in pieces.report_texts(report)] == [near]
-    assert answer_label_text(report) == "The speed is 15 m/s.\n\n" + near
+    # (rewritten to ruling R-33 item 2, check round 4 of fix-c3m, the stricter value: the agent version "1.0", which holds no letter,
+    # is read as the specialist's text like every other non-blank member)
+    assert [t for _w, _c, t in pieces.report_texts(report, PLATFORM)] == [near, "1.0"]
+    assert answer_label_text(report, None, PLATFORM) == "The speed is 15 m/s.\n\n" + near + "\n\n1.0"
+    # (check round 1 of fix-c3m: with no platform values, the report's ids are read beside it)
+    assert [t for _w, _c, t in pieces.report_texts(report)] == [near, "1.0"] + [t for _w, _c, t in ID_FIELDS]
     assert any(s[0] == "an assumption of the report" for s in selfcert.report_spots(report))
