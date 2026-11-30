@@ -3146,3 +3146,9 @@ Measured results only.
   acceptance records ship in the package; meaning label selfcert-label-4, policy 2026.11-v11, contract 0.12. Verified on the
   full suite (54,145 passed, 1 skipped, 1 expected failure) and on the faithful harness of all 11 rounds (equal to the tooling
   commit's line). No label is recorded or measured yet; nothing new is uploaded.
+
+### Progress, 13:00 UTC (30 November)
+- No code change since 12:00. The checks after the stage 2b commit are running: the freeze record of the measurement inputs
+  was written again at that commit and checked, and the regression set was rebuilt with the fixed tool (3,112 rows: 2,446
+  that must be gated and 666 that must stay free; every polarity-marked item of the probe sets is now read). Nothing new is
+  uploaded.
