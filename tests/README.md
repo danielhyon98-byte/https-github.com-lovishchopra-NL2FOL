@@ -3186,3 +3186,9 @@ Measured results only.
 - No code change since 18:00. The dry run of the recording chain and its independent check agree (1,257 label pairs equal;
   the replay of the 211 development rows asks for nothing missing; a misfiled reply is refused), and the key scan found no
   exposure in 11 scans. An independent review of the next stage's runbook is running. Nothing new is uploaded.
+
+### Progress, 20:00 UTC (30 November)
+- No code change since 19:00. A review of the next stage's runbook raised 11 distinct issues; all 11 were confirmed and
+  fixed in the runbook and its 17 step prompts. One is a changed figure: at the stage commit one round lists 43 label
+  requests, 42 of them first parts (42 were planned as 43). The corrected runbook awaits an independent re-review.
+  Nothing new is uploaded.
