@@ -3200,3 +3200,8 @@ Measured results only.
 ### Progress, 22:00 UTC (30 November)
 - No change since 21:00. The next stage waits for the independent re-review of its corrected runbook. Nothing new is
   uploaded.
+
+### Progress, 23:00 UTC (30 November)
+- No code change since 22:00. An independent re-review of the next stage's corrected runbook re-measured every corrected
+  figure and found them right; it raised 11 further minor points, all fixed (one adds a check that a step's agent never
+  leaves a command running in the background, with a passing self-test: 13 of 13). Nothing new is uploaded.
