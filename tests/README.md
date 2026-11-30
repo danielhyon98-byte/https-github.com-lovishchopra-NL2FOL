@@ -3164,3 +3164,9 @@ Measured results only.
   the scan for the measurement key in every working transcript (not found) hold; the scratch measurement tools are in their
   third fix round (a guard against measuring a combined answer on a request the hub never sends), and the dry run of the
   recording chain follows. Nothing new is uploaded.
+
+### Progress, 16:00 UTC (30 November)
+- No code change since 15:00. The scratch measurement tools now refuse, before anything is recorded, a listing that holds a
+  combined answer's request built from its text alone, and report such rows as not measured (330 scratch tests pass, up
+  from 326); their fourth review found more to settle, and the fix is in progress before the dry run of the recording chain.
+  Nothing new is uploaded.
