@@ -3230,3 +3230,6 @@ Measured results only.
 
 ### Progress, 07:00 UTC (1 December)
 - No change since 06:00. The next stage is prepared and waits to start. Nothing new is uploaded.
+
+### Progress, 08:00 UTC (1 December)
+- No change since 07:00. The next stage is prepared and waits to start. Nothing new is uploaded.
