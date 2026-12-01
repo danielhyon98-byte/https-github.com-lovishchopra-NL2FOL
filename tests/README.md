@@ -3242,3 +3242,8 @@ Measured results only.
 ### Progress, 10:00 UTC (1 December)
 - No code change since 09:00. The request-capture tool for the measurement stage is still being written and tested (its
   design note is written; its first review follows). Nothing new is uploaded.
+
+### Progress, 11:00 UTC (1 December)
+- No code change since 10:00. The request-capture tool's first independent review found 2 major and 4 minor points (one
+  binding was optional where it must be mandatory; an older tool still read a key itself); a fix round is answering all 6
+  before the next review. Nothing new is uploaded.
