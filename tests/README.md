@@ -3256,3 +3256,8 @@ Measured results only.
 - No code change since 12:00. The request-capture tool's second review found 1 major and 2 minor points (the proof could not
   see a missing request for a combined answer's report); a second fix round is answering them before a final review.
   Nothing new is uploaded.
+
+### Progress, 14:00 UTC (1 December)
+- No code change since 13:00. The request-capture tool for the measurement stage is built (17 new scratch tests; the full
+  scratch suite passes) and was reviewed three times; 10 of 13 review points are fixed. The last 3 points, one fix round,
+  a review and the proof run on the 6 development rows follow later this week. Nothing new is uploaded.
