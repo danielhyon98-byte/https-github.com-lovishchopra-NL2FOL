@@ -3261,3 +3261,7 @@ Measured results only.
 - No code change since 13:00. The request-capture tool for the measurement stage is built (17 new scratch tests; the full
   scratch suite passes) and was reviewed three times; 10 of 13 review points are fixed. The last 3 points, one fix round,
   a review and the proof run on the 6 development rows follow later this week. Nothing new is uploaded.
+
+### Progress, 15:00 UTC (1 December)
+- No code change since 14:00. The request-capture tool still stands at 10 of 13 review points fixed; the last fix round,
+  a review and the proof run on the 6 development rows follow later this week. Nothing new is uploaded.
