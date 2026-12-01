@@ -3233,3 +3233,8 @@ Measured results only.
 
 ### Progress, 08:00 UTC (1 December)
 - No change since 07:00. The next stage is prepared and waits to start. Nothing new is uploaded.
+
+### Progress, 09:00 UTC (1 December)
+- No code change since 08:00. A scratch tool for the measurement stage is being built and reviewed: it captures the exact
+  labelling requests the gate scripts send for answers written by the combiner, so those rows can be measured instead of
+  set aside. Nothing new is uploaded.
