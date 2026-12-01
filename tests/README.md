@@ -3209,3 +3209,6 @@ Measured results only.
 ### Progress, 00:00 UTC (1 December)
 - No change since 23:00. The next stage is prepared (runbook corrected and re-reviewed; a key scan of the review runs found
   nothing) and waits to start. Nothing new is uploaded.
+
+### Progress, 01:00 UTC (1 December)
+- No change since 00:00. The next stage is prepared and waits to start. Nothing new is uploaded.
