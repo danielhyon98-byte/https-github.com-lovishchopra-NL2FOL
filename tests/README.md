@@ -3409,3 +3409,7 @@ Measured results only.
 ### Progress, 03:00 UTC (3 December)
 - No code change since 02:00. The request-capture tool still stands at 10 of 13 review points fixed; the last fix round,
   a review and the proof run on the 6 development rows follow later this week. Nothing new is uploaded.
+
+### Progress, 04:00 UTC (3 December)
+- No code change since 03:00. The working machine restarted again at about 03:40; nothing was lost and no run needed
+  resuming. The request-capture tool still stands at 10 of 13 review points fixed. Nothing new is uploaded.
