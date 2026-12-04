@@ -3569,3 +3569,9 @@ Measured results only.
 - The request-capture tool's last run (started 16:00 UTC) is in progress: its third fix round has rerun the full
   scratch suite and the new tests; a review and the proof run on the 6 development rows follow. No code change in this
   repository since 17:00. Nothing new is uploaded.
+
+### Progress, 19:00 UTC (4 December)
+- Request-capture tool: the third fix round ended with the scratch suite at 373 passed, 0 failed (24 new test items,
+  each failing before the fix). The review after it found 1 major problem (one command could open a file named inside a
+  listing before applying the sealed-path refusal), so the proof run did not start. A fourth fix round for that problem
+  started at 18:53 UTC, followed by a review and the proof run on the 6 development rows. Nothing new is uploaded.
