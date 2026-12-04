@@ -3559,3 +3559,8 @@ Measured results only.
 - No code change since 15:00. The request-capture tool stands at 10 of 13 review points fixed; its last fix round, a
   review and the proof run on the 6 development rows start once the usage reset at 16:00 UTC is confirmed. Nothing new is
   uploaded.
+
+### Progress, 17:00 UTC (4 December)
+- The usage reset at 16:00 UTC was confirmed and the request-capture tool's last run started at 16:00: its third fix round
+  is in progress (10 of 13 review points fixed before it; a review and the proof run on the 6 development rows follow).
+  No code change in this repository since 16:00. Nothing new is uploaded.
