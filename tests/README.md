@@ -3591,3 +3591,9 @@ Measured results only.
 - Request-capture tool: the fifth fix round (started 20:29 UTC), which repairs the shared sealed-path check at its root,
   is in progress; a review, then the proof run on the 6 development rows and its independent check, follow. No code
   change in this repository since 21:00. Nothing new is uploaded.
+
+### Progress, 23:00 UTC (4 December)
+- Request-capture tool: the fifth fix round ended with the scratch suite at 489 passed, 0 failed (64 new test items,
+  each failing before the fix). The review after it found no blocking or major problem (3 minor points, held for the
+  next small fix round), so the proof run on the 6 development rows started at 22:22 UTC; its independent check
+  follows. No code change in this repository since 22:00. Nothing new is uploaded.
