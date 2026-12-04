@@ -3580,3 +3580,9 @@ Measured results only.
 - Request-capture tool: the fourth fix round (started 18:53 UTC) is in progress; it makes every command of the tool
   refuse sealed or held-out-looking paths named inside the files it reads, before any read. A review and the proof run on
   the 6 development rows follow. No code change in this repository since 19:00. Nothing new is uploaded.
+
+### Progress, 21:00 UTC (4 December)
+- Request-capture tool: the fourth fix round ended with the scratch suite at 425 passed, 0 failed (52 new test items,
+  each failing before the fix). The review after it found 1 major and 1 minor gap in the sealed-path check (a path
+  through a link followed by "..", and a path holding a NUL), so the proof run did not start. A fifth fix round, which
+  repairs the shared path check at its root, started at 20:29 UTC. No code change in this repository since 20:00.
