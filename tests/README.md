@@ -3586,3 +3586,8 @@ Measured results only.
   each failing before the fix). The review after it found 1 major and 1 minor gap in the sealed-path check (a path
   through a link followed by "..", and a path holding a NUL), so the proof run did not start. A fifth fix round, which
   repairs the shared path check at its root, started at 20:29 UTC. No code change in this repository since 20:00.
+
+### Progress, 22:00 UTC (4 December)
+- Request-capture tool: the fifth fix round (started 20:29 UTC), which repairs the shared sealed-path check at its root,
+  is in progress; a review, then the proof run on the 6 development rows and its independent check, follow. No code
+  change in this repository since 21:00. Nothing new is uploaded.
