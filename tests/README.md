@@ -3575,3 +3575,8 @@ Measured results only.
   each failing before the fix). The review after it found 1 major problem (one command could open a file named inside a
   listing before applying the sealed-path refusal), so the proof run did not start. A fourth fix round for that problem
   started at 18:53 UTC, followed by a review and the proof run on the 6 development rows. Nothing new is uploaded.
+
+### Progress, 20:00 UTC (4 December)
+- Request-capture tool: the fourth fix round (started 18:53 UTC) is in progress; it makes every command of the tool
+  refuse sealed or held-out-looking paths named inside the files it reads, before any read. A review and the proof run on
+  the 6 development rows follow. No code change in this repository since 19:00. Nothing new is uploaded.
