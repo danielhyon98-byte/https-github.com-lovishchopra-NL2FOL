@@ -1,5 +1,5 @@
-refs/checkpoint/2026-10-12/c1-metanote-staged cfb07b334dcc48e9323ff8df721dc3afa4ff5c50
-refs/checkpoint/2026-10-12/probe-staged d43ea565acb3153ea2faf223cae96da40ceea805
+refs/checkpoint/2026-10-12/c1-metanote-staged e1f0917c2d6791493617e84172d099a7f1bf2a38
+refs/checkpoint/2026-10-12/probe-staged 6cd4a44e1d2f3525a71b6b7ee48a9a2ff70469a1
 refs/heads/argdiag-a 72173b92749880801cad4a709b402695af6fc7f4
 refs/heads/argdiag-accfix-before 4267cb3c6b99f833ec7fa0ac84c6351a563e0d8c
 refs/heads/argdiag-b b3c66f399fa6b4905820a04d1b050aeb00c1633d
@@ -13,7 +13,7 @@ refs/heads/argdiag-port e521e94f1bb8594452878ae59778fec883ba9698
 refs/heads/argdiag-r6-snapshot ac7df9f6ff0278cda8ce04a17467eecd721aad86
 refs/heads/c1-land2 402276daceb8d59f795407aa90328b1841e26005
 refs/heads/c1-metanote-fix f2329df8193a2307dfba94e398ea9a74a65ca729
-refs/heads/claude/z3-verification-engine-plan-nk3luq 9e2639816a1fd8876f2e442bf6a001882dc39c7b
+refs/heads/claude/z3-verification-engine-plan-nk3luq 88aafdc0a28dea273edb64b93ba7d3b700607d1f
 refs/heads/contained-fix 6947c2d421a85ceb1d17b9658a5a2810757f2570
 refs/heads/docs/final-z3-handoff e88a7934ceaeea1bc355621365ea7ea96efdf534
 refs/heads/e2e-fix-channel 0d28ebad1a9b70416de69428ada2b1da4fbc2aa9
