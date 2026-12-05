@@ -3603,3 +3603,9 @@ Measured results only.
   figure (0 rows unrecorded on any path; recorded and expected runs equal on 1,271 and 2,513 row-path pairs). The
   recording pilot has started: its first step, the pilot tool and its tests, is being written. No code change in this
   repository since 23:00. Nothing new is uploaded.
+
+### Progress, 01:00 UTC (5 December)
+- Recording pilot: its first step wrote the pilot tool and 136 tests (16 of 16 planted defects caught), then stopped
+  correctly on a fault it did not make: the full scratch suite, run in one pass, had 38 errors from a test snapshot that
+  follows dangling links. A small fix round for that fault started at 00:43 UTC; the pilot's review follows it.
+  No code change in this repository since 00:00. Nothing new is uploaded.
