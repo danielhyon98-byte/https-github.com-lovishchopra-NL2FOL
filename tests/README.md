@@ -3628,3 +3628,8 @@ Measured results only.
 ### Progress, 05:00 UTC (5 December)
 - S6-01 pilot tool: fix round 2 fixed all 4 earlier findings (679 tests pass, 22 of 22 planted defects caught); review round 2 passed with 0 blocking or major findings; one of its 4 minor findings was raised to major (a gate count read too few records), and the last allowed fix round is running.
 - Read-only audit of every outward push path is running.
+
+### Progress, 06:00 UTC (5 December)
+- S6-01 pilot tool done: review round 3 passed with no finding of any severity (687 tests pass in one run; 16 of 16 planted defects caught). The tool and its tests are now pinned by hash.
+- Read-only audit of every outward push path finished: 30 of 35 findings confirmed. The hourly backup push stays held until a decision is made; the packaging script was fixed and test-built.
+- S6-02 preflight (read-only checks before the first recording) is running. No code change in this repository since 05:00. Nothing new is uploaded.
