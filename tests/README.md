@@ -3639,3 +3639,8 @@ Measured results only.
 - The probe completion ran 4 recording calls (4 of 4 returned) and stopped for a decision: 3 of the 4 replies came back as plain text instead of through the delivery call. A read-only investigation (3 reviewers) found the reply bytes identical in both forms; as the plan provides, plain text is now accepted as a second reply form under strict checks. The tools are being adapted and reviewed, and a 12-call probe will measure the rate before the pilot.
 - The update publisher's leak checks now match the stricter ones of the second publisher, plus scans of carried notes, file names and links, all failing closed; reviewed twice independently.
 - No code change in this repository since 06:00. No new code is uploaded.
+
+### Progress, 08:00 UTC (5 December)
+- Recording tools adapted to accept plain-text replies under strict checks: 51 new tests (each failing before the change); the tool suite gives 738 passed, 0 failed, 0 errors; re-reading the two earlier probe runs gives 0 deviations (3 plain, 1 delivery call, 1 both). An independent review is running.
+- Update publisher leak checks, third round: model names with underscores or glued versions, and the vendor-version-name order, are now rewritten or stopped; reviewed independently, with a property test over all 371 recorded commit messages (0 hits after cleaning).
+- No code change in this repository since 07:00. No new code is uploaded.
