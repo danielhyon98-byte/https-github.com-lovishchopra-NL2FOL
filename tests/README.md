@@ -3609,3 +3609,8 @@ Measured results only.
   correctly on a fault it did not make: the full scratch suite, run in one pass, had 38 errors from a test snapshot that
   follows dangling links. A small fix round for that fault started at 00:43 UTC; the pilot's review follows it.
   No code change in this repository since 00:00. Nothing new is uploaded.
+
+### Progress, 02:00 UTC (5 December)
+- The small fix round for the test-suite fault (a test snapshot that followed dangling links, 38 errors) and three
+  earlier path-handling points is in progress (started 00:43 UTC); its independent review and the recording
+  pilot's own review follow. No code change in this repository since 01:00. Nothing new is uploaded.
