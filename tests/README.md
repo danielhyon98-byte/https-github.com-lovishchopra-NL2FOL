@@ -3666,3 +3666,10 @@ Measured results only.
 - Usage: the pilot's 50 calls used about 420,000 tokens (about 8,400 per call); the weekly reading stayed at 20%.
 - Update publisher leak checks: round 4b ran at 11:00; round 4c (line breaks, Unicode dashes, look-alike letters) starts after the 12:00 run and targets 13:00.
 - No code change in this repository since 11:00. No new code is uploaded.
+
+### Progress, 13:00 UTC (5 December)
+- The concurrency probe ran: 30 of 30 requests answered in about 20 seconds (three workflows launched together); all 30 replies usable, no tool used besides the reply tool, machine load at most 0.14. The independent checks of the pilot's and the probe's records passed every item.
+- Usage measured: the probe's 30 calls used about 219,000 tokens (about 7,300 per call); the five-hour reading moved 1 point over the probe's window, which gives the first five-hour rate; the weekly reading stayed at 20%.
+- The 70 genuine replies are bound to their rounds and independently checked: 65 pass validation on the first attempt, the other 5 were cut off at the length limit; no synthetic reply was bound. The gate computation follows.
+- Update publisher leak checks: round 4b ran at 12:00; round 4c (line breaks, Unicode dashes, look-alike letters) starts after the 13:00 run and targets 14:00.
+- No code change in this repository since 12:00. No new code is uploaded.
