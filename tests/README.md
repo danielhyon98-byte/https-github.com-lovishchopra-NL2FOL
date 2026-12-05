@@ -3619,3 +3619,8 @@ Measured results only.
 - The small fix round's writer is done: the scratch suite, run in one pass, now ends 669 passed, 0 failed, 0 errors
   (before it: 587 passed, 38 errors), with 44 new test items that each fail on the old tools. Its independent review is
   in progress; the recording pilot's own review follows. No code change in this repository since 02:00.
+
+### Progress, 04:00 UTC (5 December)
+- Glue round c3n done: the suite defect is fixed (38 errors to 0); the scratch suite gives 669 passed, 0 failed, 0 errors in one invocation; its independent review is clean (0 blocking or major, 6 minor carried).
+- S6-01 pilot tool, review round 1: 136 of 136 tool tests pass and 16 of 17 planted defects are caught; 2 major findings (one gate criterion read one report per agent; one refusal had no test); the fix round is running.
+- Checkpoint packaging now skips sealed and key folders and refuses any archive that holds one.
