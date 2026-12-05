@@ -3633,3 +3633,9 @@ Measured results only.
 - S6-01 pilot tool done: review round 3 passed with no finding of any severity (687 tests pass in one run; 16 of 16 planted defects caught). The tool and its tests are now pinned by hash.
 - Read-only audit of every outward push path finished: 30 of 35 findings confirmed. The hourly backup push stays held until a decision is made; the packaging script was fixed and test-built.
 - S6-02 preflight (read-only checks before the first recording) is running. No code change in this repository since 05:00. Nothing new is uploaded.
+
+### Progress, 07:00 UTC (5 December)
+- Recording pilot: the preflight (687 tool tests pass, all 120 pinned files unchanged) and the round copies and listings (8 rounds copied with 0 differences, 121 label requests listed, every count as planned) passed their independent checks.
+- The probe completion ran 4 recording calls (4 of 4 returned) and stopped for a decision: 3 of the 4 replies came back as plain text instead of through the delivery call. A read-only investigation (3 reviewers) found the reply bytes identical in both forms; as the plan provides, plain text is now accepted as a second reply form under strict checks. The tools are being adapted and reviewed, and a 12-call probe will measure the rate before the pilot.
+- The update publisher's leak checks now match the stricter ones of the second publisher, plus scans of carried notes, file names and links, all failing closed; reviewed twice independently.
+- No code change in this repository since 06:00. No new code is uploaded.
