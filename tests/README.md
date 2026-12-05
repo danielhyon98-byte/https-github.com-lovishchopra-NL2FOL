@@ -3673,3 +3673,11 @@ Measured results only.
 - The 70 genuine replies are bound to their rounds and independently checked: 65 pass validation on the first attempt, the other 5 were cut off at the length limit; no synthetic reply was bound. The gate computation follows.
 - Update publisher leak checks: round 4b ran at 12:00; round 4c (line breaks, Unicode dashes, look-alike letters) starts after the 13:00 run and targets 14:00.
 - No code change in this repository since 12:00. No new code is uploaded.
+
+### Progress, 14:00 UTC (5 December)
+- The pilot gate passed on all five criteria: usable replies 70 of 70, first-attempt validity 65 of 70, the probe ran at 3.98 times the pilot's rate with machine load at most 0.15, and the usage files were written and checked. The main recording may run three workflows at a time. Projected label availability: 99.49% (95% interval 97.55% to 99.90%).
+- The gate's first independent check found two record gaps (an earlier review workflow without its end line, and one name missing from the reserve file); both were corrected and recorded, and a second check passed every item.
+- The weekly usage projection for the rest of the stage is an upper bound from two small samples; the reserve will be decided before each recording wave on better data.
+- The glue round before the main recording started: path-safety fixes, build records, the recording-record writer and the corpus listing union, each with a test that fails before the change.
+- Update publisher leak checks, round 4c: eleven gaps were closed, but two independent reviews found that a version written after a closing bracket now survived, so the round was not adopted; the reviewed round 4b stays in use and round 4d will fix it.
+- No code change in this repository since 13:00. No new code is uploaded.
