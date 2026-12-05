@@ -3681,3 +3681,9 @@ Measured results only.
 - The glue round before the main recording started: path-safety fixes, build records, the recording-record writer and the corpus listing union, each with a test that fails before the change.
 - Update publisher leak checks, round 4c: eleven gaps were closed, but two independent reviews found that a version written after a closing bracket now survived, so the round was not adopted; the reviewed round 4b stays in use and round 4d will fix it.
 - No code change in this repository since 13:00. No new code is uploaded.
+
+### Progress, 15:00 UTC (5 December)
+- Glue round before the main recording: the writer's first pass made the nine ordered changes, each with tests that fail before it (65 new test items); the full scratch suite passed (804 tests) and a replay of the pilot's records gave the same figures. The independent review found two major gaps (one batch tool still follows symbolic links in its batch and input folders; the recording record leaves out most of the items the plan lists) and seven minor ones; a second pass is fixing them, and a second review follows.
+- The runbook for the main recording (step S7) is being written in the pilot runbook's form; an independent review follows before any recording starts.
+- The weekly reserve rule for each recording wave is set: a wave starts only if the weekly usage, with the wave's own projected cost and its checking agents, stays at or below 70%; a wave that does not fit waits for the weekly reset.
+- No code change in this repository since 14:00. No new code is uploaded.
