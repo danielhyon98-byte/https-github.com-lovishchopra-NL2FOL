@@ -3644,3 +3644,8 @@ Measured results only.
 - Recording tools adapted to accept plain-text replies under strict checks: 51 new tests (each failing before the change); the tool suite gives 738 passed, 0 failed, 0 errors; re-reading the two earlier probe runs gives 0 deviations (3 plain, 1 delivery call, 1 both). An independent review is running.
 - Update publisher leak checks, third round: model names with underscores or glued versions, and the vendor-version-name order, are now rewritten or stopped; reviewed independently, with a property test over all 371 recorded commit messages (0 hits after cleaning).
 - No code change in this repository since 07:00. No new code is uploaded.
+
+### Progress, 09:00 UTC (5 December)
+- The independent review of the plain-text reply change finished with no blocking or major finding and three minor ones, each covered by an interim safeguard until the next round; the reviewed tool suite gave 742 passed, 0 failed, 0 errors.
+- The recording pilot restarted from its preflight with the reviewed tools pinned (123 files, every one verified). The preflight passed every check (tool suite 742 passed, 0 failed, 0 errors; helper self-test 13 passed); its independent check is running.
+- No code change in this repository since 08:00. No new code is uploaded.
