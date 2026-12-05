@@ -3687,3 +3687,9 @@ Measured results only.
 - The runbook for the main recording (step S7) is being written in the pilot runbook's form; an independent review follows before any recording starts.
 - The weekly reserve rule for each recording wave is set: a wave starts only if the weekly usage, with the wave's own projected cost and its checking agents, stays at or below 70%; a wave that does not fit waits for the weekly reset.
 - No code change in this repository since 14:00. No new code is uploaded.
+
+### Progress, 16:00 UTC (5 December)
+- Glue round before the main recording finished in two passes: the second pass fixed the first review's two major and seven minor findings (41 more test items, each failing before its fix); the full scratch suite passes (845 tests); a replay of the pilot's records gives the same figures; the second independent review found no blocking or major problem (four minor ones are recorded and left open). The tools are pinned (94 files hashed).
+- The runbook for the main recording (step S7) is written with its 15 prompt files and measured wave sizes (run 1's rest 150 requests, runs 2 and 3 219 each, the adversarial round 56, the kit corpus 39; the self-certification mutation listings are empty in all 11 rounds); its independent review starts now.
+- The usage events carry a weekly warning status since 14:55 at 25%; the launch rules read the per-window statuses (both allowed), and every launch keeps the weekly usage at or below 70%.
+- No code change in this repository since 15:00. No new code is uploaded.
