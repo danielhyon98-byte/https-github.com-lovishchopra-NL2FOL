@@ -3660,3 +3660,9 @@ Measured results only.
 - The recording pilot's preparation is complete and independently checked: the 12-call channel probe (12 of 12 replies, 0 deviations, 7 plain-text replies), the 10 synthetic test texts, and the pilot and probe batches (50 and 30 requests). A dry run with faithful replies validated 70 of 70 requests, and a deliberately misfiled request was refused as designed. The pilot runs next.
 - Update publisher leak checks, round 4b: three older gaps closed (unusual space characters between a name and its version, punctuation after the vendor word, and a commit-list read that passed when git failed); two independent reviews found nothing weakened. Three more older gaps (line breaks, Unicode dashes, look-alike letters) go into the next round.
 - No code change in this repository since 10:00. No new code is uploaded.
+
+### Progress, 12:00 UTC (5 December)
+- The recording pilot ran: 50 of 50 requests answered in about 2 minutes (one workflow, two agents at a time). No agent used any tool besides the reply tool; 12 replied through the hand-back tool and 38 as plain text, both accepted forms. 49 replies were usable at once; the 50th was a deliberately misfiled request, caught as designed, asked again and answered, so 50 of 50 are usable. The independent check of the pilot's records runs next.
+- Usage: the pilot's 50 calls used about 420,000 tokens (about 8,400 per call); the weekly reading stayed at 20%.
+- Update publisher leak checks: round 4b ran at 11:00; round 4c (line breaks, Unicode dashes, look-alike letters) starts after the 12:00 run and targets 13:00.
+- No code change in this repository since 11:00. No new code is uploaded.
