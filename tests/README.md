@@ -3597,3 +3597,9 @@ Measured results only.
   each failing before the fix). The review after it found no blocking or major problem (3 minor points, held for the
   next small fix round), so the proof run on the 6 development rows started at 22:22 UTC; its independent check
   follows. No code change in this repository since 22:00. Nothing new is uploaded.
+
+### Progress, 00:00 UTC (5 December)
+- Request-capture tool done: its proof on the 6 development rows passed and an independent check confirmed every
+  figure (0 rows unrecorded on any path; recorded and expected runs equal on 1,271 and 2,513 row-path pairs). The
+  recording pilot has started: its first step, the pilot tool and its tests, is being written. No code change in this
+  repository since 23:00. Nothing new is uploaded.
