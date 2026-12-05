@@ -3693,3 +3693,9 @@ Measured results only.
 - The runbook for the main recording (step S7) is written with its 15 prompt files and measured wave sizes (run 1's rest 150 requests, runs 2 and 3 219 each, the adversarial round 56, the kit corpus 39; the self-certification mutation listings are empty in all 11 rounds); its independent review starts now.
 - The usage events carry a weekly warning status since 14:55 at 25%; the launch rules read the per-window statuses (both allowed), and every launch keeps the weekly usage at or below 70%.
 - No code change in this repository since 15:00. No new code is uploaded.
+
+### Progress, 17:00 UTC (5 December)
+- The main recording's runbook passed its independent review: three reviews found 26 issues (3 blocking, 12 major, 11 minor), mostly from the runbook having been written before the shared tools' final state; separate verifiers confirmed 25 and refuted 1; all 25 were fixed and measured on copies, and a re-review left 2 minor points, settled by ruling. The runbook and its 15 prompt files are pinned (28 files hashed).
+- The main recording (step S7) has started: its go/no-go checks passed (the pilot gate, both pins, a clean checkout, disk and processes), and its first step, the preflight (checkout state, freeze, agent definitions, pins, the full scratch suite), is running.
+- Usage gate for the first recording wave, provisional: the weekly figure with the wave's projected cost and its six checking agents comes to 35.3%, under the 70% line.
+- No code change in this repository since 16:00. No new code is uploaded.
