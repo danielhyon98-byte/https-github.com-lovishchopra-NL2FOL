@@ -3655,3 +3655,8 @@ Measured results only.
 - The 12-call channel probe ran: 12 of 12 replies returned and readable, 0 deviations, one harness build; 7 of 12 replies came back as plain text, 3 as plain text with the delivery call, 2 through the delivery call only. Its independent check follows.
 - Update publisher leak checks, fourth round: nine remaining gaps closed (more separator forms, digits from other scripts, glued aliases, date tails, two checks that passed when git failed, late-committed progress entries). Three independent reviews found no check weakened; three older gaps they found go into a follow-up round.
 - No code change in this repository since 09:00. No new code is uploaded.
+
+### Progress, 11:00 UTC (5 December)
+- The recording pilot's preparation is complete and independently checked: the 12-call channel probe (12 of 12 replies, 0 deviations, 7 plain-text replies), the 10 synthetic test texts, and the pilot and probe batches (50 and 30 requests). A dry run with faithful replies validated 70 of 70 requests, and a deliberately misfiled request was refused as designed. The pilot runs next.
+- Update publisher leak checks, round 4b: three older gaps closed (unusual space characters between a name and its version, punctuation after the vendor word, and a commit-list read that passed when git failed); two independent reviews found nothing weakened. Three more older gaps (line breaks, Unicode dashes, look-alike letters) go into the next round.
+- No code change in this repository since 10:00. No new code is uploaded.
