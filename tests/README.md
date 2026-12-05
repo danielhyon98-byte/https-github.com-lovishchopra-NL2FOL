@@ -3624,3 +3624,7 @@ Measured results only.
 - Glue round c3n done: the suite defect is fixed (38 errors to 0); the scratch suite gives 669 passed, 0 failed, 0 errors in one invocation; its independent review is clean (0 blocking or major, 6 minor carried).
 - S6-01 pilot tool, review round 1: 136 of 136 tool tests pass and 16 of 17 planted defects are caught; 2 major findings (one gate criterion read one report per agent; one refusal had no test); the fix round is running.
 - Checkpoint packaging now skips sealed and key folders and refuses any archive that holds one.
+
+### Progress, 05:00 UTC (5 December)
+- S6-01 pilot tool: fix round 2 fixed all 4 earlier findings (679 tests pass, 22 of 22 planted defects caught); review round 2 passed with 0 blocking or major findings; one of its 4 minor findings was raised to major (a gate count read too few records), and the last allowed fix round is running.
+- Read-only audit of every outward push path is running.
