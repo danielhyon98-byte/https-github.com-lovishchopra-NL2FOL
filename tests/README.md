@@ -3649,3 +3649,9 @@ Measured results only.
 - The independent review of the plain-text reply change finished with no blocking or major finding and three minor ones, each covered by an interim safeguard until the next round; the reviewed tool suite gave 742 passed, 0 failed, 0 errors.
 - The recording pilot restarted from its preflight with the reviewed tools pinned (123 files, every one verified). The preflight passed every check (tool suite 742 passed, 0 failed, 0 errors; helper self-test 13 passed); its independent check is running.
 - No code change in this repository since 08:00. No new code is uploaded.
+
+### Progress, 10:00 UTC (5 December)
+- The recording pilot's preflight check passed every item (tool suite 742 passed, 0 failed, 0 errors). The earlier probe runs were re-read under the new reply rules and checked: 5 recordings, 0 deviations (3 plain-text replies, 1 delivery call, 1 both).
+- The 12-call channel probe ran: 12 of 12 replies returned and readable, 0 deviations, one harness build; 7 of 12 replies came back as plain text, 3 as plain text with the delivery call, 2 through the delivery call only. Its independent check follows.
+- Update publisher leak checks, fourth round: nine remaining gaps closed (more separator forms, digits from other scripts, glued aliases, date tails, two checks that passed when git failed, late-committed progress entries). Three independent reviews found no check weakened; three older gaps they found go into a follow-up round.
+- No code change in this repository since 09:00. No new code is uploaded.
