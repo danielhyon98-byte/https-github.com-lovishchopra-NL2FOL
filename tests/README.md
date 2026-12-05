@@ -3614,3 +3614,8 @@ Measured results only.
 - The small fix round for the test-suite fault (a test snapshot that followed dangling links, 38 errors) and three
   earlier path-handling points is in progress (started 00:43 UTC); its independent review and the recording
   pilot's own review follow. No code change in this repository since 01:00. Nothing new is uploaded.
+
+### Progress, 03:00 UTC (5 December)
+- The small fix round's writer is done: the scratch suite, run in one pass, now ends 669 passed, 0 failed, 0 errors
+  (before it: 587 passed, 38 errors), with 44 new test items that each fail on the old tools. Its independent review is
+  in progress; the recording pilot's own review follows. No code change in this repository since 02:00.
