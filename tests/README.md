@@ -3803,3 +3803,8 @@ Measured results only.
 - The set-recording procedure's first review is complete: 48 items in all; of the 24 checked independently, all 24 held up (2 blocking, 21 major, 1 minor) and none was refuted. The fixes, and the rulings that procedure still needs, are scheduled for just before the step runs, since they depend on the embedding step's figures.
 - Preparatory work is paused to keep this week's remaining usage allowance for the measurement steps themselves, which wait for the owner's decisions.
 - No code change in this repository since 11:00. No new code is uploaded.
+
+### Progress, 13:00 UTC (6 December)
+- No new work ran this hour: the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; free disk space was kept above its floor by removing redundant backup copies.
+- No code change in this repository since 12:00. No new code is uploaded.
