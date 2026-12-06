@@ -3798,3 +3798,8 @@ Measured results only.
 ### Progress, 11:00 UTC (6 December)
 - The set-recording step's procedure was planned (12 steps) and drafted (a 990-line runbook with 15 agent prompts and its argument builder), without running anything. Its review is under way: the first two of three reviews raised 30 items, 3 of them blocking (a replay round that would re-batch requests already marked unrecordable, a batch-naming rule that holds in one case only, and a checksum check missing before some batch calls); independent checkers are confirming or refuting each blocking and major item before any fix.
 - No code change in this repository since 10:00. No new code is uploaded.
+
+### Progress, 12:00 UTC (6 December)
+- The set-recording procedure's first review is complete: 48 items in all; of the 24 checked independently, all 24 held up (2 blocking, 21 major, 1 minor) and none was refuted. The fixes, and the rulings that procedure still needs, are scheduled for just before the step runs, since they depend on the embedding step's figures.
+- Preparatory work is paused to keep this week's remaining usage allowance for the measurement steps themselves, which wait for the owner's decisions.
+- No code change in this repository since 11:00. No new code is uploaded.
