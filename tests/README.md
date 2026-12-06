@@ -3770,3 +3770,8 @@ Measured results only.
 - The procedure of the step after next in the meaning check (embedding the test rows into the qualified host answers) was drafted and reviewed, without running it. The draft found that the four test sets are five files holding 1,120 rows, which the embedding tool takes as they are. The review (26 agents) raised 24 items; 21 of the 22 it checked were confirmed, 3 of them blocking (all the same problem: a permission check that would have walked into the test suite's scratch folders). They are being fixed and will then be checked again.
 - The next step's procedure stays pinned and waits for the owner's decision on how long answers are labelled.
 - No code change in this repository since 04:00. No new code is uploaded.
+
+### Progress, 06:00 UTC (6 December)
+- The procedure of the step after next in the meaning check (embedding the 1,120 test rows into the qualified host answers) is now reviewed and pinned: after the first review's 24 items, two fix passes and their checks (5 agents) resolved every confirmed item, and a final check found 1 more, also fixed. Two records were written with it: the step's review, and the permission that lets the embedding tool read the measurement key at that step only.
+- An analysis started of the one measurement question an earlier record requires before that step: how the measurement should count a combined answer that the rule reader withholds before any label request, which the measurement tool currently refuses as an incomplete recording.
+- Both upcoming steps wait for the owner's decisions (how long answers are labelled; the held-out exposure). No code change in this repository since 05:00. No new code is uploaded.
