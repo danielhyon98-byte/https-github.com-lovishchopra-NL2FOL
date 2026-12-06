@@ -3794,3 +3794,7 @@ Measured results only.
 - The staged tooling change passed its final check: the fixes for all 4 confirmed major items are in, the new test file holds 137 tests (the 21 that test code fixes fail on the pre-fix copy), and the whole tooling suite passes (982 tests). It stays staged, separate from the pinned tools, until the embedding step has run.
 - Preparation of the next procedure began: the set-recording step's runbook is being planned, drafted and reviewed, with placeholders for every value that depends on earlier steps or on the owner's pending decisions. Nothing of that step runs.
 - No code change in this repository since 09:00. No new code is uploaded.
+
+### Progress, 11:00 UTC (6 December)
+- The set-recording step's procedure was planned (12 steps) and drafted (a 990-line runbook with 15 agent prompts and its argument builder), without running anything. Its review is under way: the first two of three reviews raised 30 items, 3 of them blocking (a replay round that would re-batch requests already marked unrecordable, a batch-naming rule that holds in one case only, and a checksum check missing before some batch calls); independent checkers are confirming or refuting each blocking and major item before any fix.
+- No code change in this repository since 10:00. No new code is uploaded.
