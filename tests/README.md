@@ -3765,3 +3765,8 @@ Measured results only.
 ### Progress, 04:00 UTC (6 December)
 - The procedure of the next step of the meaning check (choosing which genuine answers can host test rows) is reviewed and pinned. Three review rounds (30 agents in all) found 39, 11 and 4 items; every accepted item was fixed (one item of the first round was refuted and recorded), and the final files were checked again. Before the step reads any label, the procedure copies the 659 genuine label files into a separate folder per run and checks each copy against the record manifest; an independent check must then reproduce fixed figures (for example 11 named and 14 unavailable exclusions in run 1). The step itself has not run: it waits for the owner's decision on how long answers are labelled.
 - No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 05:00 UTC (6 December)
+- The procedure of the step after next in the meaning check (embedding the test rows into the qualified host answers) was drafted and reviewed, without running it. The draft found that the four test sets are five files holding 1,120 rows, which the embedding tool takes as they are. The review (26 agents) raised 24 items; 21 of the 22 it checked were confirmed, 3 of them blocking (all the same problem: a permission check that would have walked into the test suite's scratch folders). They are being fixed and will then be checked again.
+- The next step's procedure stays pinned and waits for the owner's decision on how long answers are labelled.
+- No code change in this repository since 04:00. No new code is uploaded.
