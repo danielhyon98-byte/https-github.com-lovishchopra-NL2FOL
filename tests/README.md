@@ -3789,3 +3789,8 @@ Measured results only.
 ### Progress, 09:00 UTC (6 December)
 - The staged tooling change was reviewed from three angles (fidelity to the record, correctness and tests, path and key safety). The reviews raised 26 items, none blocking. Independent checkers tried to refute each of the 4 major ones and confirmed all 4: two test gaps (a test that could not tell exact row bytes from rewritten ones, or file order from sorted order), one real defect (two of the command's path checks compared paths as written, not as resolved), and untested refusals. A fixer is applying them, with tests that fail before each fix; a final check follows.
 - No code change in this repository since 08:00. No new code is uploaded.
+
+### Progress, 10:00 UTC (6 December)
+- The staged tooling change passed its final check: the fixes for all 4 confirmed major items are in, the new test file holds 137 tests (the 21 that test code fixes fail on the pre-fix copy), and the whole tooling suite passes (982 tests). It stays staged, separate from the pinned tools, until the embedding step has run.
+- Preparation of the next procedure began: the set-recording step's runbook is being planned, drafted and reviewed, with placeholders for every value that depends on earlier steps or on the owner's pending decisions. Nothing of that step runs.
+- No code change in this repository since 09:00. No new code is uploaded.
