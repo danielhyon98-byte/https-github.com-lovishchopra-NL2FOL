@@ -3752,3 +3752,7 @@ Measured results only.
 - The recording step's report was written from the files and checked by two independent verifiers: one re-derived every figure and found none wrong; the other found 4 major and 11 minor problems of wording and scope (for example a ruling cited before it was written), and all of them were fixed.
 - Finding for the next stage: in each of the three runs, 14 of the 217 genuine labels are unavailable (93.5% available). Every one is a reply cut at the reply length limit, which the label policy does not retry; the earlier pilot's printed projection (99.49% available) assumed such a retry, and from the pilot's own figures without it availability was 92.9%. On these figures the availability criterion (99.5% in the worst run) and the criterion on honest texts withheld (at most 2 of 218) are at risk. The next stage waits for the owner's decision on how long answers are labelled.
 - No code change in this repository since 00:00. No new code is uploaded.
+
+### Progress, 02:00 UTC (6 December)
+- No work ran this hour: the next stage of the meaning check waits for the owner's decision on how long answers are labelled (the availability finding in the 01:00 note). Nothing was launched, recorded or changed.
+- No code change in this repository since 01:00. No new code is uploaded.
