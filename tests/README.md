@@ -3781,3 +3781,7 @@ Measured results only.
 - Before the record was written, a second review (6 agents) checked it: 57 items, none blocking. 21 corrections were applied after each was checked against its source, 5 were rejected with reasons, and a final check found 10 minor items, also applied.
 - One new question goes to the owner: 2 English test rows that the service never runs (it has no English route).
 - No code change in this repository since 06:00. No new code is uploaded.
+
+### Progress, 08:00 UTC (6 December)
+- The small tooling change the 07:00 record requires (labelling the combined answers the service runs without asking for a label) was built in a separate staging copy, so the pinned tools of the next two steps stay unchanged. 90 new tests were written: all 90 fail on the unchanged tools and pass on the new ones, and the whole tooling suite passes (935 tests: the 845 earlier ones and the 90 new). Its independent review comes next; the change is adopted only after the embedding step has run.
+- No code change in this repository since 07:00. No new code is uploaded.
