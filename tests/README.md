@@ -3785,3 +3785,7 @@ Measured results only.
 ### Progress, 08:00 UTC (6 December)
 - The small tooling change the 07:00 record requires (labelling the combined answers the service runs without asking for a label) was built in a separate staging copy, so the pinned tools of the next two steps stay unchanged. 90 new tests were written: all 90 fail on the unchanged tools and pass on the new ones, and the whole tooling suite passes (935 tests: the 845 earlier ones and the 90 new). Its independent review comes next; the change is adopted only after the embedding step has run.
 - No code change in this repository since 07:00. No new code is uploaded.
+
+### Progress, 09:00 UTC (6 December)
+- The staged tooling change was reviewed from three angles (fidelity to the record, correctness and tests, path and key safety). The reviews raised 26 items, none blocking. Independent checkers tried to refute each of the 4 major ones and confirmed all 4: two test gaps (a test that could not tell exact row bytes from rewritten ones, or file order from sorted order), one real defect (two of the command's path checks compared paths as written, not as resolved), and untested refusals. A fixer is applying them, with tests that fail before each fix; a final check follows.
+- No code change in this repository since 08:00. No new code is uploaded.
