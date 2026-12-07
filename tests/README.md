@@ -3908,3 +3908,8 @@ Measured results only.
 - No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
 - The 08:00 publication to the owner's repository was held: the pre-publication name check exceeded its 60-second limit once after the machine restart and, as designed, held both publishers. Run on its own afterwards, the check passed in 12 seconds with no sealed names.
 - No code change in this repository since 08:00. No new code is uploaded.
+
+### Progress, 10:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; publication to the owner's repository resumed normally at 09:00.
+- No code change in this repository since 09:00. No new code is uploaded.
