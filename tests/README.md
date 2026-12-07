@@ -3878,3 +3878,8 @@ Measured results only.
 - No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
 - The hourly checks ran as planned; no new findings.
 - No code change in this repository since 02:00. No new code is uploaded.
+
+### Progress, 04:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 03:00. No new code is uploaded.
