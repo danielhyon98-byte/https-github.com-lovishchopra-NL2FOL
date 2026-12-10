@@ -4246,3 +4246,7 @@ Measured results only.
 ### Progress, 04:00 UTC (10 December)
 - The working machine was replaced at 03:57 UTC. The repository branches are intact; the working files kept outside the repository were not carried over, so the hourly publishing to the translator branch is stopped until the owner decides how to restore it.
 - No new work ran this hour. No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 05:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
