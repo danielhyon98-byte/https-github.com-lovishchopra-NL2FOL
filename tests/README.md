@@ -4802,3 +4802,7 @@ Measured results only.
 ### Progress, 23:00 UTC (15 December)
 - No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
 - No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 00:00 UTC (16 December)
+- The owner approved restoring the working files from the 5 December checkpoint. The scripts and tools are restored, with the held-out and key folders left out, and the upload scripts passed a dry run; hourly publishing to the translator branch is set to resume at 00:00 UTC.
+- Next: the meaning-check measurement restarts with new measurement sets, a new held-out set and a 2,200-token label limit. No code change in this repository since 03:00 UTC on 10 December.
