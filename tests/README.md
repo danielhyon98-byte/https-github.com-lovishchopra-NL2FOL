@@ -4847,3 +4847,8 @@ Measured results only.
 - Third wave (labels merge, usage fit, held-out step, report, combinator rows) has started, beside a small fix to the second wave's seen-text check found in its last review; 2 writers are working.
 - Work started to add the rebuilt tools to the hourly backup behind a check that no file there holds a test row, a recorded reply or a key; the backup script stays unchanged until that work passes its reviews.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 13:00 UTC (16 December)
+- Third wave of the rebuilt measurement tools: the writer's first version passes its own check (1,041 tests in one run; 76 of 76 planted defects caught); its three reviews found problems that the first fix round is now addressing. The small fix to the second wave's seen-text check is still being written.
+- Adding the rebuilt tools to the hourly backup: the first version was built and all three reviews found blocking problems, which the first fix round is addressing; the backup script stays unchanged until the reviews pass.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
