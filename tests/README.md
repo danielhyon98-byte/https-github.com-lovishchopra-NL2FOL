@@ -4872,3 +4872,8 @@ Measured results only.
 - Third wave of the rebuilt measurement tools, extra fix round: the three tool files with a held-out spelling in their names now carry their new names; the check that the test and planted-defect counts are equal before and after is running, then the third wave's fixes follow.
 - Checked backup route for the rebuilt tools: its third reviews found no blocking way for private material to get out; the fourth and last fix round is done and its reviews are running.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 18:00 UTC (16 December)
+- Rebuilt measurement tools: the three tool files with a held-out spelling in their names were renamed with no change in behaviour: the whole scratch suite gave 1,911 passed and 1 expected failure both before and after, every planted-defect run gave the same count, and the rename review found nothing. The third wave's extra fix round (all 72 review findings answered one by one) is now running.
+- Checked backup route: on the real tool folder a test build wrote the new archive with all 100 files, the content check found nothing in 1.67 seconds, and a restore reproduced all 100 files exactly. One last gap in matching judged files to their recorded judge replies is being fixed before the hourly backup switches to the new route.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
