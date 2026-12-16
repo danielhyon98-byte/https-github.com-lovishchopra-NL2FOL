@@ -27,6 +27,114 @@ wf/phase2/c3l/tools/tests/ (from the scratchpad). Three files are not in the cop
 spelling (renamed by R-88 item 1); rebuild them from GLUE-REBUILD.md W2b and W3. The work order, rulings and plan are in
 wf-reports.tar.xz. The older report folders of wf/phase2/c3l are in checkpoint commit 9960bff2 and earlier.
 
+
+## Restoring the measurement glue (glue.tar.xz; rulings R-82 item 5 and R-88)
+
+A checkpoint built by the script with the glue step may hold `checkpoint/<TAG>/glue.tar.xz`: the regular files directly
+in `C/tools`, `C/tools/tests` and `C/s6`, and the top-level files of `C/rebuild` (the work order and surveys, R-88 item
+2; its subfolders are not in the tier) (`C = $S/wf/phase2/c3l`), stored relative to `$S` (`wf/phase2/c3l/tools/...`).
+It is there only when `glue_tier_check.py` passed: no sealed or key name, link or odd entry; every member plain UTF-8
+text (a compressed, archive or other binary file is refused, so `glue.tar.xz` holds no nested archive); and no row,
+reply or key in any of those files. A build that left it out printed `glue tier left out: <class>`, and then the latest
+checkpoint holding the file is the one to take it from (the block below finds it). Listing its member names is safe:
+each is a plain text file whose name passed the guard and holds no control character or line separator (so each name
+is one line), and none is an archive with members of its own. Since 16 Dec (R-88 item 2) nothing else of
+C is in any pushed archive: `wf-reports.tar.xz` takes nothing under `wf/phase2/c3l` (deny by default), so a checkpoint
+without `glue.tar.xz` holds no file of C. The report folders of C that step 6 pushed before stay in public history
+(checkpoint 9960bff2 of 16 Dec 13:02 and earlier). The checker, its tests and these notes come back with
+`tools.tar.xz` (`glue_tier_check.py` at the top of `$S`; `ckpt-glue/NOTES.md`, `ckpt-glue/RESUME-glue.md`,
+`ckpt-glue/tests/*.py`).
+
+Interim (R-88 item 3), until the staged script with the checked tier is promoted: the orchestrator copies the files
+directly in C/tools and C/tools/tests (names failing make_checkpoint.sh's guard, s0b_common's sealed list or D13 left
+out; links and non-regular files skipped) each hour before the build into `wf-scripts/glue-snapshot/`, which
+`tools.tar.xz` carries, only while the flag `C/rebuild/NO-PROTECTED-DATA` exists. A checkpoint of that interval has no
+`glue.tar.xz`; its glue comes back from those copies as the section "Interim backup of the rebuilt measurement glue"
+above says. The live script's step 6 still pushes C/s6 and C/rebuild's small files during the interim; from the
+promoted script on they are in `glue.tar.xz` only. So the work order and surveys (`C/rebuild/*.md`) come back from
+`glue.tar.xz`, no longer from `wf-reports.tar.xz`; the rulings and the plan (`wf/phase2/meaning-check/`, outside C)
+stay in `wf-reports.tar.xz`.
+
+After section 1's fetch into `$OUT` (where `sha256sum -c SHA256SUMS` already covers `glue.tar.xz` when present):
+
+```bash
+cd "$OUT"
+if [ ! -f glue.tar.xz ]; then                           # this hour left the tier out: take the latest checkpoint holding it
+  G=$(git -C "$R" log -1 --diff-filter=AM --format=%H "$C" -- checkpoint/2026-10-12/glue.tar.xz)
+  if [ -n "$G" ]; then                                    # that commit's own SHA256SUMS checks it
+    mkdir -p "$OUT/glue-from-$G" && cd "$OUT/glue-from-$G"
+    for f in glue.tar.xz SHA256SUMS; do git -C "$R" show "$G:checkpoint/2026-10-12/$f" > "$f"; done
+  else
+    echo "no checkpoint holds glue.tar.xz"
+  fi
+fi
+if [ -f glue.tar.xz ]; then
+  if grep '  glue.tar.xz$' SHA256SUMS | sha256sum -c -; then     # prints "glue.tar.xz: OK"
+    tar -C "$S" -xJf glue.tar.xz --wildcards --ignore-case --exclude='*heldout*' --exclude='*held-out*' \
+      --exclude='*held_out*' --exclude='*holdout*' --exclude='*hold-out*' --exclude='*hold_out*' --exclude='*sealed*' \
+      --exclude='*secret*' --exclude=keys --exclude=key --exclude=NO-PROTECTED-DATA
+  else
+    echo "glue.tar.xz does not match SHA256SUMS: not extracted"
+  fi
+fi
+```
+
+`$R` and `$C` are section 1's checkout and fetched commit. The extraction runs only after the checksum line passes; a
+checkpoint whose build printed `glue tier left out: <class>` has no `glue.tar.xz`, and then the latest commit of the
+branch that wrote one (`--diff-filter=AM`: a later hour without it removes it from the tree) is used, checked against
+that commit's own `SHA256SUMS`.
+
+The last exclusion keeps out R-88 item 3's flag `C/rebuild/NO-PROTECTED-DATA` when a build archived it with the other
+top-level files of C/rebuild: it states that the machine it was made on held no protected data, which a restored
+machine must not inherit (it would switch the interim copy back on); only the orchestrator makes it again.
+
+Then, if `$S` is the old path, check the tools against the waves' pins (the pins name absolute paths):
+`sha256sum -c --quiet --ignore-missing "$S"/wf/phase2/c3l/tools/PINS-W*.sha256` prints a line only for a file that
+differs from its pin. `--ignore-missing` prints nothing for a pinned file that is absent, and some always are: the
+pinned files in C/rebuild's subfolders are in no pushed archive (the tier takes C/rebuild's top-level files only, R-88
+item 2), so in build 81's restore into a fresh S 44 of the 119 pin entries never came back (PINS-W1 32, W2a 1, W2b 11).
+Count the absent ones with `sha256sum -c "$S"/wf/phase2/c3l/tools/PINS-W*.sha256 2>/dev/null | grep -c 'FAILED open
+or read'` (a count only; whether those files need a backup is the orchestrator's ruling, NOTES Findings 10). If `$S`
+differs, rewrite the old path in the restored tools as section 1
+step 5 says before running them. Nothing of `C/keys`, `C/sets*`, `C/ho-sealed`, the replies, labels or recordings is
+in the archive: keys, sets and recordings are made again by their steps (plan 2.1, GLUE-REBUILD section 3).
+
+Launch records the glue check needs (reviews PD-2, PD-6 to PD-9). The check finds a reply in the tier only if it can
+read that reply, and the agents' raw replies live in the workflow journals, which it reaches only through
+`launched.jsonl` records under C. So every workflow whose replies are not sealed has its launch recorded under C, one
+JSON line per launch with an absolute `transcript_dir` (plan 6.3's form): the S0p probe in
+`C/probe/<name>/launched.jsonl` (the S6 runbook already does this), the S1b writers and S1d judges in
+`C/sets-r80/launches/launched.jsonl`, the S6, S7 and S10 recordings in `C/batches/<set>/run<k>/launched.jsonl` (plan
+6.3), and S12's adjudicators in `C/adjudication/launched.jsonl`. A re-run (a judge re-asked, a run started again after
+a crash) is recorded like the first run. parse_rows.py judges keeps no reason in
+`C/sets-r80/judged/<judge>.<batch>.jsonl`, so a judged file makes the check refuse (`glue tier left out: unreadable`)
+until a recorded journal holds a reply parse_rows could have written it from, as far as the journal shows: an agent
+started with the label `<judge>:<batch>` with exactly one result row in the same journal, whose `toolsUsed` is a list
+holding no tool but `SubagentHandback` (absent or null, parse_rows re-asks; another tool, it re-asks or stops), and no
+failed row (parse_rows takes no reply from an agent answered twice or failed); in a journal parse_rows' read_folder
+accepts and in which every started agent's label ends in two slot names `<judge>:<batch>` (one that does not, an
+unlabelled agent included, makes parse_rows refuse the whole run); and every (id, verdict) of the file on a line of
+that reply that parse_rows may keep (a JSON object of exactly id, verdict and reason with a verdict gated or free and a
+reason of at most 20 words, whatever its id); for an empty judged file, a reply none of whose lines is such a line. Not
+recorded, journal gone, the run cut short before that agent's reply, the agent re-asked in the same run, or the file
+written from an unrecorded re-run (a file line the recorded reply gives only on a line parse_rows drops, an empty file
+beside a recorded reply that keeps a line, or a recorded agent parse_rows re-asks or refuses by its journal alone,
+included): refused. A judges run with another `--out-dir` under `C/sets-r80` is held to the same rule (any `.jsonl`
+there of only `{"id", "verdict"}` lines), so keep the judged files in `judged/` as plan 4.8 says. Two cases are not told
+apart (ruling R-90 item 2, the accepted residue): a recorded agent that parse_rows re-asks or stops for a reason only
+its transcript shows (the check does not read transcripts), and an unrecorded re-run whose verdicts are identical to a
+recorded reply's keepable lines. The S1d runbook step (W5) keeps both empty in practice: record every run and every
+re-run, and write every judged file with parse_rows from a run whose launch record and journal exist. The held-out
+writer and M-HO runs are never read: the check skips every run whose id is in `C/hw-run-ids.txt` (R-82 item 4).
+
+Raw replies kept as files (review round 6, PD-10). Besides the journals, the check searches a reply kept as a file only
+where it reads files as replies: in `C/adjudication` every file, whatever its name (`.json` and `.jsonl` included since
+fix round 7, whatever their shape); under `C/sets-r80` a `.json` or `.jsonl` file that is neither rows only nor judged
+lines only; in `C/replies` a `.txt` file and a `.json` file's `raw_text`; in `C/labels` a `.json` file's `raw_text`.
+So keep an adjudicator's or judge's raw reply in its recorded journal or in `C/adjudication`, never as a `.txt` (or
+another name) under `C/sets-r80` or anywhere else in C, and run parse_rows.py judges with `--out-dir` in
+`C/sets-r80/judged/` (an `--out-dir` outside `C/sets-r80` is not read at all).
+
 # Resume notes (17 Nov 18:0x UTC: WEEKLY LIMIT REACHED (99-100%); resolve-c3b (wf_681da8f2-f04) paused in ATTACK round 3; resume after the reset Fri 20 Nov 16:00 UTC). Older sections below are history.
 
 S = /tmp/claude-0/-home-user/a7c3c8b5-0245-5e75-80f1-83ca77b220e6/scratchpad (absolute paths below use S/ as shorthand only in
