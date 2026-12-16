@@ -4883,3 +4883,8 @@ Measured results only.
 - Fourth wave (the capture of the gate scripts' requests) started at 18:40 UTC; its writer is working.
 - Checked backup route: the sixth fix round is closing the last case of the judged-file rule.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 20:00 UTC (16 December)
+- Fourth wave of the rebuilt measurement tools (the capture of the gate scripts' requests): its writer has been working since 18:40 UTC.
+- Checked backup route: the sixth fix round closed the judged-file rule (296 tests; 162 of 162 planted leaks caught; a real build of 103 files restored exactly). The seventh round fixes a gap in reading the adjudicators' JSON files; the switch to the new route follows a clean review for leak routes and a clean final check.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
