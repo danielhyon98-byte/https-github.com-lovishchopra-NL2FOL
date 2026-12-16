@@ -4823,3 +4823,7 @@ Measured results only.
 ### Progress, 07:00 UTC (16 December)
 - No code change in this repository this hour. The second wave of the rebuilt measurement tools runs with two writers, each followed by independent reviews (keys, the seen list, briefs and overlap; reply extraction under the 2,200-token cap, batches and the sealed held-out parser).
 - Hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 08:00 UTC (16 December)
+- No code change in this repository this hour. Both writers of the second wave of the rebuilt measurement tools fixed what their first independent reviews found; the second reviews follow.
+- Hourly publishing continues with the code verified at the round-8 architecture fixes.
