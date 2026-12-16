@@ -114,10 +114,10 @@
       "version": "2026-11-16.1"
     },
     "versions": {
-      "contract": "0.12",
+      "contract": "0.13",
       "engine": "0.4.0",
       "ir": "1.0",
-      "policy": "2026.11-v11",
+      "policy": "2026.12-v12",
       "translator": "0.4.0",
       "z3": "4.15.0"
     }

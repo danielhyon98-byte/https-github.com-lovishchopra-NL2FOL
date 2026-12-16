@@ -41,8 +41,9 @@ PROTOCOL_HEADER = "integration.v1"
 #: 0.11 since policy 2026.11-v10 (stage 2b's tooling and fix round: the meaning label selfcert-label-3; the result fields and
 #: status meanings are unchanged); 0.12 since policy 2026.11-v11 (stage 2b's second tooling round: the meaning label
 #: selfcert-label-4, whose readers read every specialist-writable part of a report, also inside a platform note's shape; the
-#: members, result fields and status meanings are unchanged).
-INTEGRATION_CONTRACT_VERSION = "0.12"
+#: members, result fields and status meanings are unchanged); 0.13 since policy 2026.12-v12 (stage 2b's cap round: the meaning
+#: label selfcert-label-5, whose request's cap is 2,200 tokens; the members, result fields and status meanings are unchanged).
+INTEGRATION_CONTRACT_VERSION = "0.13"
 
 #: The engine scope statement (``engine.statuses.SCOPE_STATEMENT``), carried verbatim by every verdict.
 SCOPE_STATEMENT = (

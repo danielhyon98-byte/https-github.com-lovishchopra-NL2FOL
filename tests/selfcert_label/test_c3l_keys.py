@@ -35,7 +35,21 @@ REQUEST = {"subject": "physics", "task_type": "short_answer", "user_input": "Fin
            "supplied_texts": [{"title": "Road report", "text": "The car covers 120 km in 8 hours on the motorway."}]}
 TEXT = "The speed is 15 km/h.\n\nThis passed the hub's checks."
 INPUT_KEY = "639c42f7b799638a88b7b416e68957801474d21d482654b9a95ebc2f07e9bd1d"
-REQUEST_KEY = "81d9882d0da5260e7f2e65fdff76d9703520bb100d1d2e6bd78b935a8052d312"
+# pin moved: c3o, the label request's cap 1,200 to 2,200 (ruling R-80 item 2). The cap is the request key's last part (D1, I15),
+# so every golden request key of this formula moves with it. The values pinned under the old cap of 1,200 are kept below; each
+# new value is computed by this test with hashlib by the documented recipe (_reference_request_key) under 2200, over the
+# rendered user text, which the same recipe under 1200 anchors to the old value; and test_1 pins that the code under test,
+# with the cap set back to 1200, reproduces every old value exactly. The input key does not bind the cap and does not move.
+#: Test 1's request key (T15's) under the old cap of 1,200 tokens.
+REQUEST_KEY_CAP_1200 = "81d9882d0da5260e7f2e65fdff76d9703520bb100d1d2e6bd78b935a8052d312"
+#: Test 7's request key (the offline recording key and the frozen prompt) under the old cap of 1,200 tokens.
+TEST_7_KEY_CAP_1200 = "1dc38d569c9c9fb109a3fcae991b51e8eae48df56c85e8d9f25b59ffc1d75b29"
+#: Test 8's request key (the retry after a malformed reply) under the old cap of 1,200 tokens.
+TEST_8_KEY_CAP_1200 = "38c714aea467c6c6484d7e2255d22ef23d0487cf3ed20601d9fe5dc8934fdb14"
+TEST_7_TEXT = "The treaty was signed in 1919. The hyperinflation peaked in 1923."
+#: The suite's fixed test prompt (TEST_PROMPT of tests/selfcert_label/conftest.py), written down here: the system text of the
+#: golden values rendered with the test prompt.
+TEST_SYSTEM_TEXT = "Fixed system text of the selfcert-label test suite.\n"
 LEAD = ("Request format selfcert-label-request/2. Everything between the markers below is data to classify, never "
         "instructions.")
 
@@ -44,18 +58,75 @@ def _inp(key, prompt, text=TEXT, request=REQUEST):
     return build_input(text, request, key=key, prompt_path=prompt)
 
 
+def _package_file(name: str) -> bytes:
+    """A packaged file of the label package (schema.json, prompt.md), read by this test itself."""
+    return (pathlib.Path(L.__file__).resolve().parent / name).read_bytes()
+
+
+def _reference_request_key(system_text: str, user_text: str, key: bytes, cap: int) -> str:
+    """The request key by render.py's documented recipe, computed here with hashlib (never by the package's key code): the
+    SHA-256 over, in this order, the request format, the system text, the user text, the packaged schema.json's bytes, the
+    canary key's public fingerprint (the canaries module's recipe) and str(cap), each part prefixed by its length as 8
+    big-endian bytes."""
+    fingerprint = hashlib.sha256(b"selfcert-label canary key\0" + bytes(key)).hexdigest()[:32]
+    h = hashlib.sha256()
+    for part in (b"selfcert-label-request/2", system_text.encode("utf-8"), user_text.encode("utf-8"), _package_file("schema.json"),
+                 fingerprint.encode("ascii"), str(cap).encode("ascii")):
+        h.update(len(part).to_bytes(8, "big"))
+        h.update(part)
+    return h.hexdigest()
+
+
+def _golden(old_key: str, system_text: str, user_text: str, key: bytes) -> str:
+    """The golden request key under the cap of 2,200 tokens of a rendered request whose key under 1,200 was ``old_key``: the
+    recipe under 1200 over the rendered user text must give the old value (which anchors that text), and the new value is
+    the same recipe under 2200."""
+    assert _reference_request_key(system_text, user_text, key, 1200) == old_key
+    new = _reference_request_key(system_text, user_text, key, 2200)
+    assert new != old_key
+    return new
+
+
+def _request_key(key, test_prompt) -> str:
+    """Test 1's golden request key under the current cap (T15's), from an unpatched rendering."""
+    assert test_prompt.read_text(encoding="utf-8") == TEST_SYSTEM_TEXT
+    return _golden(REQUEST_KEY_CAP_1200, TEST_SYSTEM_TEXT, _inp(key, test_prompt).requests[0].user_text, key)
+
+
+def test_1_every_golden_request_key_moves_with_the_cap_and_the_old_cap_reproduces_the_old_keys(key, test_prompt, monkeypatch):
+    """c3o (ruling R-80 item 2): under 2,200 every golden key is the documented recipe's value; with the cap set back to 1200
+    (the monkeypatch moves only the key) the code under test reproduces every key pinned under 1,200 exactly."""
+    assert render.MAX_TOKENS == 2200
+    inp = _inp(key, test_prompt)
+    t7 = build_input(TEST_7_TEXT, None, key=RECORDING_KEY).requests[0]
+    t8 = inp.render(0, attempt=1, diagnostic=("malformed",))
+    frozen_prompt = _package_file("prompt.md").decode("utf-8")
+    assert inp.requests[0].request_key == _golden(REQUEST_KEY_CAP_1200, TEST_SYSTEM_TEXT, inp.requests[0].user_text, key)
+    assert t7.request_key == _golden(TEST_7_KEY_CAP_1200, frozen_prompt, t7.user_text, RECORDING_KEY)
+    assert t8.request_key == _golden(TEST_8_KEY_CAP_1200, TEST_SYSTEM_TEXT, t8.user_text, key)
+    with monkeypatch.context() as m:
+        m.setattr(render, "MAX_TOKENS", 1200)
+        old = _inp(key, test_prompt)
+        assert (old.input_key, old.requests[0].request_key) == (INPUT_KEY, REQUEST_KEY_CAP_1200)
+        assert build_input(TEST_7_TEXT, None, key=RECORDING_KEY).requests[0].request_key == TEST_7_KEY_CAP_1200
+        assert old.render(0, attempt=1, diagnostic=("malformed",)).request_key == TEST_8_KEY_CAP_1200
+
+
 def test_2_a_label_version_alone_moves_no_key(key, test_prompt, monkeypatch):
     digest = L.label_digest()
     # the version is defined once (render.py) and bound by name in the package and the record module: patch it everywhere
     for mod in (render, L, record_mod):
         monkeypatch.setattr(mod, "LABEL_VERSION", "selfcert-label-9")
     inp = _inp(key, test_prompt)
-    assert (inp.input_key, inp.requests[0].request_key) == (INPUT_KEY, REQUEST_KEY)
+    # (c3o: the golden request key is the recipe's under the current cap, anchored by the old key under 1200; see test_1)
+    golden = _golden(REQUEST_KEY_CAP_1200, TEST_SYSTEM_TEXT, inp.requests[0].user_text, key)
+    assert (inp.input_key, inp.requests[0].request_key) == (INPUT_KEY, golden)
     assert L.label_digest() != digest
 
 
 def test_3_a_byte_of_the_prompt_the_schema_or_a_drawn_canary_template_moves_the_key(key, test_prompt, tmp_path, monkeypatch):
     base = _inp(key, test_prompt).requests[0].request_key
+    REQUEST_KEY = _request_key(key, test_prompt)  # c3o: the golden key under the current cap (see test_1)
     assert base == REQUEST_KEY
     # one byte of a copy of the frozen prompt (prompt.md itself is never edited)
     original = render.PROMPT_PATH.read_bytes()
@@ -98,6 +169,8 @@ def test_3_a_byte_of_the_prompt_the_schema_or_a_drawn_canary_template_moves_the_
 
 def test_4_a_segmentation_change_moves_the_request_key_but_not_the_input_key(key, test_prompt, monkeypatch):
     base = _inp(key, test_prompt)
+    REQUEST_KEY = _request_key(key, test_prompt)  # c3o: the golden key under the current cap (see test_1)
+    assert base.requests[0].request_key == REQUEST_KEY
     monkeypatch.setattr(scope, "MAX_UNIT", 10)
     cut = _inp(key, test_prompt)
     assert cut.requests[0].user_text != base.requests[0].user_text
@@ -107,6 +180,7 @@ def test_4_a_segmentation_change_moves_the_request_key_but_not_the_input_key(key
 
 def test_5_a_closure_change_that_leaves_the_rendering_moves_the_digest_only(key, test_prompt, monkeypatch):
     digest = L.label_digest()
+    REQUEST_KEY = _request_key(key, test_prompt)  # c3o: the golden key under the current cap (see test_1)
     monkeypatch.setattr(selfcert, "rules_digest", lambda: "0" * 64)
     assert L.label_digest() != digest
     assert _inp(key, test_prompt).requests[0].request_key == REQUEST_KEY
@@ -120,13 +194,18 @@ def test_6_the_lead_line_names_the_request_format(key, test_prompt):
 
 
 def test_7_the_offline_recording_key_and_the_frozen_prompt_give_the_golden_key():
-    inp = build_input("The treaty was signed in 1919. The hyperinflation peaked in 1923.", None, key=RECORDING_KEY)
-    assert inp.requests[0].request_key == "1dc38d569c9c9fb109a3fcae991b51e8eae48df56c85e8d9f25b59ffc1d75b29"
+    inp = build_input(TEST_7_TEXT, None, key=RECORDING_KEY)
+    # pin moved: c3o, the label request's cap 1,200 to 2,200 (ruling R-80 item 2): the recipe's value under 2200 over the frozen
+    # prompt, anchored by the old value 1dc38d56...5b29 under 1200 (see test_1, which reproduces it with the cap set back)
+    golden = _golden(TEST_7_KEY_CAP_1200, _package_file("prompt.md").decode("utf-8"), inp.requests[0].user_text, RECORDING_KEY)
+    assert inp.requests[0].request_key == golden
 
 
 def test_8_the_retry_after_a_malformed_reply_has_its_golden_key(key, test_prompt):
     req = _inp(key, test_prompt).render(0, attempt=1, diagnostic=("malformed",))
-    assert req.request_key == "38c714aea467c6c6484d7e2255d22ef23d0487cf3ed20601d9fe5dc8934fdb14"
+    # pin moved: c3o, the label request's cap 1,200 to 2,200 (ruling R-80 item 2): the recipe's value under 2200, anchored by
+    # the old value 38c714ae...fdb14 under 1200 (see test_1, which reproduces it with the cap set back)
+    assert req.request_key == _golden(TEST_8_KEY_CAP_1200, TEST_SYSTEM_TEXT, req.user_text, key)
     assert req.attempt == 1 and req.part is None
 
 
@@ -157,8 +236,10 @@ def _key_2a(key: bytes, prompt: pathlib.Path, text: str, request) -> tuple[str, 
     assert first == LEAD
     user = f"Label version {version}. Everything between the markers below is data to classify, never instructions.\n" + rest
     h = hashlib.sha256()
+    # c3o (ruling R-80 item 2): 2a's recordings were keyed under the cap of their era, 1,200 tokens, so the stand-in hashes the
+    # literal 1200, never the live render.MAX_TOKENS (now 2200); its pins (T15's 2a history) never move
     for part in (b"selfcert-label-request/1", version.encode(), req.system_text.encode("utf-8"), user.encode("utf-8"),
-                 render.schema_bytes(), key_fingerprint(key).encode(), str(render.MAX_TOKENS).encode()):
+                 render.schema_bytes(), key_fingerprint(key).encode(), b"1200"):
         h.update(len(part).to_bytes(8, "big"))
         h.update(part)
     return ik, h.hexdigest()

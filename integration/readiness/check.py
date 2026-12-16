@@ -80,8 +80,9 @@ PASS, BLOCKER, NOT_RUN, REPORTED = "PASS", "BLOCKER", "NOT RUN", "REPORTED"
 #: handshake member ports.selfcert_label; 0.11 since policy 2026.11-v10, c3l, stage 2b's tooling and fix round: the meaning label
 #: selfcert-label-3, its request keyed on the rendered request, recordings served by key and re-validated, the L3 call cap; 0.12
 #: since policy 2026.11-v11, c3m, stage 2b's second tooling round: the meaning label selfcert-label-4, whose readers read every
-#: specialist-writable part of a platform note). A kit whose line predates it is refused at G1.
-EXPECTED_CONTRACT = "0.12"
+#: specialist-writable part of a platform note; 0.13 since policy 2026.12-v12, c3o, stage 2b's cap round: the meaning label
+#: selfcert-label-5, whose request's cap is 2,200 tokens). A kit whose line predates it is refused at G1.
+EXPECTED_CONTRACT = "0.13"
 
 def row(rows: list, name: str, status: str, detail: str) -> None:
     rows.append((name, status, detail))

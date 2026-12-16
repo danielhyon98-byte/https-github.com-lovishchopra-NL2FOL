@@ -169,10 +169,11 @@ def test_a_record_for_the_current_pair_admits_a_provider_labeller_of_its_model(t
 
 
 def test_a_record_names_the_version_the_kit_step_bumps_to():
-    """The state after the KIT step's bump (stage 2b, R8): the current package is selfcert-label-4, so a record of the current
+    """The state after the KIT step's bump (stage 2b, R8): the current package is selfcert-label-5, so a record of the current
     pair names it. Fails until the KIT step moves the label version (a KIT-owned pin)."""
     # (pin moved: c3m, selfcert-label-3 to selfcert-label-4)
-    assert _record()["label_version"] == "selfcert-label-4"
+    # (pin moved: c3o, selfcert-label-4 to selfcert-label-5)
+    assert _record()["label_version"] == "selfcert-label-5"
 
 
 @pytest.mark.parametrize("what", ["model", "empty", "unreadable", "draft", "not a list", "conditions", "schema"])

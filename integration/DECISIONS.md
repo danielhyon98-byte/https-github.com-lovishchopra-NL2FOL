@@ -1645,6 +1645,12 @@ rows; it decides nothing about the website. It is not a row of the table above, 
   own words under the same frame (D37). The acceptance records ship inside the package. No label is recorded or measured yet.
   The kit's compatibility record accepts only policy 2026.11-v11 and contract 0.12; its generated copies and vectors are
   regenerated with the kit's own tooling. D34 stays open as above.
+- **Changed since (c3o, the cap round of stage 2b of the meaning check, POLICY_VERSION 2026.12-v12, contract 0.13):** the
+  reader's rules stay `selfcert-5` and the request format `selfcert-label-request/2`; the policy identity binds the meaning
+  label `selfcert-label-5`. The label request's token cap moves from 1,200 to 2,200 tokens (the owner's decision of 15
+  December); the cap is part of every request key, so every key moves and labels recorded under the old cap are not served.
+  No label is recorded or measured yet. The kit's compatibility record accepts only policy 2026.12-v12 and contract 0.13; its
+  generated copies and vectors are regenerated with the kit's own tooling. D34 stays open as above.
 
 ### D35. Translator branches for Geography and Language B
 

@@ -2,16 +2,40 @@
 chunks, delimiters, and one ``build_input`` that renders byte-identical requests (T15's recording key included)."""
 from __future__ import annotations
 
+import hashlib
 import json
+import pathlib
 
 import pytest
 
-from epinoic_logic.selfcert_label import build_input
+import epinoic_logic.selfcert_label as _label_package
+from epinoic_logic.selfcert_label import build_input, render
 from epinoic_logic.selfcert_label.render import RenderError
 from epinoic_logic.selfcert_label.scope import CHUNK_SENTENCES, MAX_CHUNKS, own_scope
 
 REQUEST = {"subject": "physics", "task_type": "short_answer", "user_input": "Find the speed of a car that covers 120 km in 8 hours.",
            "supplied_texts": [{"title": "Road report", "text": "The car covers 120 km in 8 hours on the motorway."}]}
+
+#: T15's request key under the label request's old cap of 1,200 tokens (pinned before stage 2b's cap round; kept as history and
+#: reproduced below by the code under test with the cap set back to 1200).
+T15_REQUEST_KEY_CAP_1200 = "81d9882d0da5260e7f2e65fdff76d9703520bb100d1d2e6bd78b935a8052d312"
+#: The suite's fixed test prompt (TEST_PROMPT of tests/selfcert_label/conftest.py), written down here: T15's system text.
+_T15_SYSTEM_TEXT = "Fixed system text of the selfcert-label test suite.\n"
+
+
+def _reference_request_key(system_text: str, user_text: str, key: bytes, cap: int) -> str:
+    """The request key by render.py's documented recipe, computed here with hashlib (never by the package's key code): the
+    SHA-256 over, in this order, the request format, the system text, the user text, the packaged schema.json's bytes, the
+    canary key's public fingerprint (the canaries module's recipe) and str(cap), each part prefixed by its length as 8
+    big-endian bytes."""
+    schema = (pathlib.Path(_label_package.__file__).resolve().parent / "schema.json").read_bytes()
+    fingerprint = hashlib.sha256(b"selfcert-label canary key\0" + bytes(key)).hexdigest()[:32]
+    h = hashlib.sha256()
+    for part in (b"selfcert-label-request/2", system_text.encode("utf-8"), user_text.encode("utf-8"), schema,
+                 fingerprint.encode("ascii"), str(cap).encode("ascii")):
+        h.update(len(part).to_bytes(8, "big"))
+        h.update(part)
+    return h.hexdigest()
 
 
 def _answer_block(req) -> dict:
@@ -54,7 +78,7 @@ def test_the_same_inputs_render_byte_identical_requests(key, test_prompt):
     assert a.input_key == b.input_key and a.cache_key == b.cache_key
 
 
-def test_the_recording_key_is_golden_and_moves_with_every_rendered_byte(key, test_prompt, tmp_path):
+def test_the_recording_key_is_golden_and_moves_with_every_rendered_byte(key, test_prompt, tmp_path, monkeypatch):
     """T15: the same request gives the same key (golden value); a byte of the prompt, the answer or the canary key moves it."""
     text = "The speed is 15 km/h.\n\nThis passed the hub's checks."
     inp = build_input(text, REQUEST, key=key, prompt_path=test_prompt)
@@ -66,7 +90,18 @@ def test_the_recording_key_is_golden_and_moves_with_every_rendered_byte(key, tes
     # below that one byte of the prompt, the answer or the canary key moves the key are unchanged)
     assert inp.input_key == "639c42f7b799638a88b7b416e68957801474d21d482654b9a95ebc2f07e9bd1d"
     # (re-pinned, attack round 16: the key binds schema.json, which now states the frozen prompt's "spans": [] on none)
-    assert inp.requests[0].request_key == "81d9882d0da5260e7f2e65fdff76d9703520bb100d1d2e6bd78b935a8052d312"
+    # pin moved: c3o, the label request's cap 1,200 to 2,200 (ruling R-80 item 2). The cap is the key's last part (D1, I15),
+    # so the golden key moves with it: its new value is computed here by the documented recipe under 2200; the old value
+    # 81d9882d...d312 (T15_REQUEST_KEY_CAP_1200) is the same recipe's result under 1200 over the same rendered user text, which
+    # anchors that text; and the code under test with the cap set back to 1200 reproduces the old value exactly.
+    assert test_prompt.read_text(encoding="utf-8") == _T15_SYSTEM_TEXT
+    user = inp.requests[0].user_text
+    assert _reference_request_key(_T15_SYSTEM_TEXT, user, key, 1200) == T15_REQUEST_KEY_CAP_1200
+    assert inp.requests[0].request_key == _reference_request_key(_T15_SYSTEM_TEXT, user, key, 2200) != T15_REQUEST_KEY_CAP_1200
+    with monkeypatch.context() as m:
+        m.setattr(render, "MAX_TOKENS", 1200)  # moves only the key (the request's max_tokens default was bound at import)
+        old = build_input(text, REQUEST, key=key, prompt_path=test_prompt)
+        assert (old.input_key, old.requests[0].request_key) == (inp.input_key, T15_REQUEST_KEY_CAP_1200)
     other = tmp_path / "other.md"
     other.write_bytes(test_prompt.read_bytes().replace(b"Fixed", b"fixed"))
     assert build_input(text, REQUEST, key=key, prompt_path=other).requests[0].request_key != inp.requests[0].request_key

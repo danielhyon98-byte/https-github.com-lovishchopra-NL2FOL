@@ -65,10 +65,11 @@ def test_the_versions_of_the_c3h_bump():
     # test_policy_v11_stale.py hold the same for 2026.11-v8, 2026.11-v9 and 2026.11-v10
     # (pin moved: c3l, 2026.11-v9 to 2026.11-v10 and contract 0.10 to 0.11; the rules stay selfcert-5)
     # (pin moved: c3m, 2026.11-v10 to 2026.11-v11 and contract 0.11 to 0.12; the rules stay selfcert-5)
-    assert POLICY_VERSION == "2026.11-v11" and INTEGRATION_CONTRACT_VERSION == "0.12" and selfcert.SELFCERT_RULES == "selfcert-5"
+    # (pin moved: c3o, 2026.11-v11 to 2026.12-v12 and contract 0.12 to 0.13; the rules stay selfcert-5)
+    assert POLICY_VERSION == "2026.12-v12" and INTEGRATION_CONTRACT_VERSION == "0.13" and selfcert.SELFCERT_RULES == "selfcert-5"
     compat = json.loads((ROOT / "integration" / "COMPATIBILITY.json").read_text(encoding="utf-8"))
     # decision D8: only the new versions are accepted, never the previous ones beside them
-    assert compat["components"]["policy"] == ["2026.11-v11"] and compat["components"]["contract"] == ["0.12"]
+    assert compat["components"]["policy"] == ["2026.12-v12"] and compat["components"]["contract"] == ["0.13"]
     assert PREVIOUS not in compat["components"]["policy"] and "0.8" not in compat["components"]["contract"]
     assert "2026.11-v8" not in compat["components"]["policy"] and "0.9" not in compat["components"]["contract"]
 

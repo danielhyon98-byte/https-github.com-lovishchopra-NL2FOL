@@ -103,7 +103,8 @@ def _run(rt, name="hi-s1", *, answer=None):
 def test_contract_0_10_names_the_refusal_the_codes_and_the_handshake_member():
     # (pin moved: c3l, 0.10 to 0.11: the members checked here came with 0.10 and are unchanged in 0.11, so the test keeps its name)
     # (pin moved: c3m, 0.11 to 0.12: the members are unchanged in 0.12 too)
-    assert INTEGRATION_CONTRACT_VERSION == "0.12"
+    # (pin moved: c3o, 0.12 to 0.13: the members are unchanged in 0.13 too)
+    assert INTEGRATION_CONTRACT_VERSION == "0.13"
     assert "selfcert_label_unavailable" in OVERSEER_REFUSALS and OVERSEER_REFUSALS[-1] == "selfcert_label_unavailable"
     assert DELIVERY_CODES["KIT-DL-014"] == "selfcert_label_unavailable" and "kit_dl_014" in WORKER_RAW_CODES
     assert [HANDSHAKE_CODES[f"KIT-HS-0{n}"] for n in (17, 18, 19)] == [

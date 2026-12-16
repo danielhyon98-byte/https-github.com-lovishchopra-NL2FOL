@@ -62,8 +62,9 @@ def test_t4_one_named_span_gives_one_finding_by_place_and_family_and_no_word_of_
     # (rewritten, stage 2a: the message names the label version, which moved selfcert-label-1 -> selfcert-label-2)
     # (pin moved: c3l, selfcert-label-2 to selfcert-label-3)
     # (pin moved: c3m, selfcert-label-3 to selfcert-label-4)
+    # (pin moved: c3o, selfcert-label-4 to selfcert-label-5)
     assert f["message"] == ("paragraph 2, sentence 1 of the answer: the meaning label names a self-certification (family OUTCOME; "
-                            "label selfcert-label-4): never delivered (rule self-certification-gate)")
+                            "label selfcert-label-5): never delivered (rule self-certification-gate)")
     (sp,) = res.record["spans"]
     assert NAMED[sp["start"]:sp["end"]] == QUOTE
     outside = _all_but_raw(res.record) + json.dumps(res.findings(CODES))
@@ -91,7 +92,8 @@ def test_the_record_holds_every_required_field(key, test_prompt):
     # (rewritten, stage 2a: the record carries the label version, which moved selfcert-label-1 -> selfcert-label-2)
     # (pin moved: c3l, selfcert-label-2 to selfcert-label-3)
     # (pin moved: c3m, selfcert-label-3 to selfcert-label-4)
-    assert rec["record"] == "selfcert-label-record/1" and rec["label_version"] == "selfcert-label-4"
+    # (pin moved: c3o, selfcert-label-4 to selfcert-label-5)
+    assert rec["record"] == "selfcert-label-record/1" and rec["label_version"] == "selfcert-label-5"
     assert re.fullmatch(r"[0-9a-f]{64}", rec["model_digest"]) and rec["model_digest"] == model_digest("fake:scripted")
     (a,) = rec["attempts"]
     assert set(a) == {"chunk", "part", "attempt", "diagnostic", "request_key", "raw_reply", "raw_sha256", "stop_reason",
@@ -166,7 +168,8 @@ def test_each_call_gets_the_remaining_deadline_capped_at_15_seconds(key, test_pr
         clock.t += 5
         raise CallFailure("provider-error")
     ProviderLabeller(transport, key=key, model_id="m", clock=clock, prompt_path=test_prompt).label(CLEAN, REQ, deadline=clock() + 20)
-    assert seen == [(15.0, 1200), (13.0, 1200)]
+    # pin moved: c3o, the label request's cap 1,200 to 2,200 (ruling R-80 item 2): every call still passes the cap, now 2,200
+    assert seen == [(15.0, 2200), (13.0, 2200)]
 
 
 def test_t12_five_consecutive_provider_errors_open_the_breaker_for_60_seconds(key, test_prompt):
