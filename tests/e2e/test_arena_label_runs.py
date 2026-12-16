@@ -572,7 +572,8 @@ def test_the_report_identity(tmp_path, capsys):
 def test_the_report_identity_names_the_bumped_label_version(tmp_path, capsys):
     """The state after the KIT step's version bump (stage 2b, R8): it waits for the bump."""
     # (pin moved: c3m, selfcert-label-3 to selfcert-label-4)
-    assert _identity_report(tmp_path, capsys)["identity"]["label_version"] == "selfcert-label-4"
+    # (pin moved: c3o, selfcert-label-4 to selfcert-label-5)
+    assert _identity_report(tmp_path, capsys)["identity"]["label_version"] == "selfcert-label-5"
 
 
 def test_measure_refuses_an_adapter_other_than_the_expected_one(tmp_path, capsys):

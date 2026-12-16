@@ -37,8 +37,8 @@ that no miscommunication passes from one agent to the next unnamed. It has five 
    data: it is parsed strictly, validated against a closed schema and never executed. The engine checks consistency
    before entailment, signs every result (HMAC) and lists every premise the proof relied on that no check established.
    The release assessment is a separate record from the formal status. Versions on this tree (`epinoic-logic version`):
-   engine 0.4.0, policy 2026.11-v11, translator 0.4.0, IR 1.0, z3 5.1.0 (contract 0.12; public API 1.5; self-certification
-   rules `selfcert-5`; meaning label `selfcert-label-4`; delivery policy `delivery-v2`; overseer pack 2.3).
+   engine 0.4.0, policy 2026.12-v12, translator 0.4.0, IR 1.0, z3 5.1.0 (contract 0.13; public API 1.5; self-certification
+   rules `selfcert-5`; meaning label `selfcert-label-5`; delivery policy `delivery-v2`; overseer pack 2.3).
    **The meaning label of the self-certification class** (`src/epinoic_logic/selfcert_label/`, the owner's decision 1 of
    25 November) is wired into every release path with the unconfigured default, so every answer the reader passes is
    withheld until labels are configured. The gate is `reader OR validated label`; the label can only withhold, and no label
@@ -56,6 +56,8 @@ that no miscommunication passes from one agent to the next unnamed. It has five 
    the platform's own text is known by where the platform made it, and a specialist-written id is left unread only when it
    equals a value of its own kind the platform supplied. The measurement tool refuses outcomes given in rows when a labeller
    is named, and the acceptance records ship inside the package. Nothing was recorded or measured in this commit either.
+   Its cap round (`selfcert-label-5`) moves the label request's token cap from 1,200 to 2,200 tokens; the cap is part of
+   every request key, so labels recorded under the old cap are not served. Nothing was recorded or measured in this commit.
 2. **STEM support** (`src/epinoic_logic/stem/`, the `sciences`, `mathematics` and `computer_science` branches). A
    front end reads answers that mix equations and prose in LaTeX, Unicode, ASCII and words, and evaluates no text. It
    turns each relation it recognises into an IR problem the engine decides: written arithmetic, substitutions, unit

@@ -75,16 +75,18 @@ def _as_previous_policy(fresh, problem: Problem, config: SolverConfig):
 
 
 def test_the_versions_of_the_c3m_bump():
-    assert POLICY_VERSION == "2026.11-v11" and INTEGRATION_CONTRACT_VERSION == "0.12" and selfcert.SELFCERT_RULES == "selfcert-5"
-    assert L.LABEL_VERSION == "selfcert-label-4"
+    # (pin moved: c3o, 2026.11-v11 to 2026.12-v12, contract 0.12 to 0.13 and selfcert-label-4 to selfcert-label-5; the rules
+    # stay selfcert-5)
+    assert POLICY_VERSION == "2026.12-v12" and INTEGRATION_CONTRACT_VERSION == "0.13" and selfcert.SELFCERT_RULES == "selfcert-5"
+    assert L.LABEL_VERSION == "selfcert-label-5"
     compat = json.loads((ROOT / "integration" / "COMPATIBILITY.json").read_text(encoding="utf-8"))
     # decision D8: only the new versions are accepted, never the previous ones beside them
-    assert compat["components"]["policy"] == ["2026.11-v11"] and compat["components"]["contract"] == ["0.12"]
+    assert compat["components"]["policy"] == ["2026.12-v12"] and compat["components"]["contract"] == ["0.13"]
     assert PREVIOUS not in compat["components"]["policy"] and "0.11" not in compat["components"]["contract"]
     assert "2026.11-v9" not in compat["components"]["policy"] and "0.10" not in compat["components"]["contract"]
     manifest = identity_mod.policy_manifest()
-    assert manifest["policy_version"] == "2026.11-v11"
-    assert manifest["selfcert_meaning_label"] == {"version": "selfcert-label-4", "digest": L.label_digest(), "required": True}
+    assert manifest["policy_version"] == "2026.12-v12"
+    assert manifest["selfcert_meaning_label"] == {"version": "selfcert-label-5", "digest": L.label_digest(), "required": True}
     assert L.label_digest() != LABEL_3_DIGEST
     assert L.REQUEST_FORMAT == "selfcert-label-request/2"
 

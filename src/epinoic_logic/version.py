@@ -162,6 +162,13 @@ History of the self-certification bumps (round-10 clearance c3, its hold remedy 
   self-certification rules ``selfcert-5`` and the request format ``selfcert-label-request/2`` are unchanged. No label is
   recorded or measured in this version. Contract 0.11 to 0.12; delivery policy ``delivery-v2``, overseer pack 2.3 and
   public API 1.5 are unchanged.
+* POLICY_VERSION 2026.12-v12 (c3o, the cap round of stage 2b of the meaning check, the owner's decision of 15 Dec): the
+  meaning label ``selfcert-label-5``. The label request's token cap moves from 1,200 to 2,200 tokens (in the 5-6 Dec
+  recordings 14 of 217 genuine replies per run were cut at 1,200; none would have been at 2,200). The cap is part of every
+  request key, so every request key moves with it and labels recorded under the old cap are not served. The
+  self-certification rules ``selfcert-5`` and the request format ``selfcert-label-request/2`` are unchanged. No label is
+  recorded or measured in this version. Contract 0.12 to 0.13; delivery policy ``delivery-v2``, overseer pack 2.3 and
+  public API 1.5 are unchanged.
 
 Argument diagnostics (ported onto this tree; docs/ARGUMENT_DIAGNOSTICS.md, section "Port onto the
 integrated translator"):
@@ -177,7 +184,7 @@ integrated translator"):
 """
 IR_VERSION = "1.0"
 ENGINE_VERSION = "0.4.0"
-POLICY_VERSION = "2026.11-v11"
+POLICY_VERSION = "2026.12-v12"
 TRANSLATOR_VERSION = "0.4.0"
 #: The version of the argument-diagnosis rules (``named``, ``engine.argument`` and the claim and report rule modules).
 ARG_RULES_VERSION = "argdiag-2"
