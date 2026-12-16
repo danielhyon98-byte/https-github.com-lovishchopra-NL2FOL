@@ -4836,3 +4836,8 @@ Measured results only.
 - Correction to the 09:00 note: the second wave was then further along than it said: its extraction writer was in its third fix round, not its second.
 - Second wave of the rebuilt measurement tools: the keys, briefs and overlap part passed its reviews (992 tests pass in one run; 104 of 104 planted defects caught); the extraction part passes its own gate (848 tests; 225 of 225 planted defects) with one finding left after four reviews, which an extra fix round now addresses, followed by the wave's final check.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 11:00 UTC (16 December)
+- Second wave of the rebuilt measurement tools: the extra fix round is under way; 1 of its 2 fixes has returned, and each fix is re-checked before the wave's final check.
+- Backup checkpoint at 10:01 UTC: all 4 archives passed the check for held-out and key folder names.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
