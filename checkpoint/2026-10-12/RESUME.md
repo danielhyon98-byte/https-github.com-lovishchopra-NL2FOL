@@ -1,3 +1,21 @@
+# Resume notes (16 Dec 2026): restored after the 10 Dec container loss; read this first. Older sections below are history.
+
+- 10 Dec 03:57 the container was replaced. Everything local was lost, including the measurement workspace C (stage 2b
+  glue tools, freeze, keys, final sets, probe, capture and the labels recorded on 5-6 Dec) and every workflow journal.
+  C was never in any checkpoint by design (keys and sealed sets), so it cannot come back.
+- 15 Dec 23:27 Daniel approved: restore only the scripts and tools from checkpoint 21af14f (5 Dec 05:07), leaving out
+  the held-out and key folders, and re-test the upload scripts before any upload; label limit 2,200 tokens; a NEW
+  held-out set (the old one is exposed on this public branch); label the 2 English rows from their text alone.
+- Restored 15 Dec 23:2x-23:35 by section 1 below, with one change: every archive was extracted through exclusion
+  filters (heldout, held-out, held_out, holdout, hold-out, hold_out, sealed, secret, key, keys; wf-reports also *held*).
+  Restore the same way: tar ... --wildcards --ignore-case --exclude='*heldout*' --exclude='*held-out*'
+  --exclude='*held_out*' --exclude='*holdout*' --exclude='*hold-out*' --exclude='*hold_out*' --exclude='*sealed*'
+  --exclude='*secret*' --exclude=keys --exclude=key (and --exclude='*held*' for wf-reports).
+- The checkpoint guard was widened (make_checkpoint.sh, 16 Dec): the old archives also held folders named holdout,
+  which the 5 Dec guard (spelling heldout only) missed; yes/no flags show they are only under wf/argdiag/corpus (the October argument-diagnostics hold-out corpora). Any such path part now stops the build.
+- Next: stage 2b restarts at S0a (wf/phase2/meaning-check/stage2b-plan.md and stage2b-rulings.md) with new sets, a new
+  held-out set and the 2,200-token label limit; then the push check, the upload of rounds 9 and 10, and the handoff.
+
 # Resume notes (17 Nov 18:0x UTC: WEEKLY LIMIT REACHED (99-100%); resolve-c3b (wf_681da8f2-f04) paused in ATTACK round 3; resume after the reset Fri 20 Nov 16:00 UTC). Older sections below are history.
 
 S = /tmp/claude-0/-home-user/a7c3c8b5-0245-5e75-80f1-83ca77b220e6/scratchpad (absolute paths below use S/ as shorthand only in

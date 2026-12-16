@@ -3628,3 +3628,1181 @@ Measured results only.
 ### Progress, 05:00 UTC (5 December)
 - S6-01 pilot tool: fix round 2 fixed all 4 earlier findings (679 tests pass, 22 of 22 planted defects caught); review round 2 passed with 0 blocking or major findings; one of its 4 minor findings was raised to major (a gate count read too few records), and the last allowed fix round is running.
 - Read-only audit of every outward push path is running.
+
+### Progress, 06:00 UTC (5 December)
+- S6-01 pilot tool done: review round 3 passed with no finding of any severity (687 tests pass in one run; 16 of 16 planted defects caught). The tool and its tests are now pinned by hash.
+- Read-only audit of every outward push path finished: 30 of 35 findings confirmed. The hourly backup push stays held until a decision is made; the packaging script was fixed and test-built.
+- S6-02 preflight (read-only checks before the first recording) is running. No code change in this repository since 05:00. Nothing new is uploaded.
+
+### Progress, 07:00 UTC (5 December)
+- Recording pilot: the preflight (687 tool tests pass, all 120 pinned files unchanged) and the round copies and listings (8 rounds copied with 0 differences, 121 label requests listed, every count as planned) passed their independent checks.
+- The probe completion ran 4 recording calls (4 of 4 returned) and stopped for a decision: 3 of the 4 replies came back as plain text instead of through the delivery call. A read-only investigation (3 reviewers) found the reply bytes identical in both forms; as the plan provides, plain text is now accepted as a second reply form under strict checks. The tools are being adapted and reviewed, and a 12-call probe will measure the rate before the pilot.
+- The update publisher's leak checks now match the stricter ones of the second publisher, plus scans of carried notes, file names and links, all failing closed; reviewed twice independently.
+- No code change in this repository since 06:00. No new code is uploaded.
+
+### Progress, 08:00 UTC (5 December)
+- Recording tools adapted to accept plain-text replies under strict checks: 51 new tests (each failing before the change); the tool suite gives 738 passed, 0 failed, 0 errors; re-reading the two earlier probe runs gives 0 deviations (3 plain, 1 delivery call, 1 both). An independent review is running.
+- Update publisher leak checks, third round: model names with underscores or glued versions, and the vendor-version-name order, are now rewritten or stopped; reviewed independently, with a property test over all 371 recorded commit messages (0 hits after cleaning).
+- No code change in this repository since 07:00. No new code is uploaded.
+
+### Progress, 09:00 UTC (5 December)
+- The independent review of the plain-text reply change finished with no blocking or major finding and three minor ones, each covered by an interim safeguard until the next round; the reviewed tool suite gave 742 passed, 0 failed, 0 errors.
+- The recording pilot restarted from its preflight with the reviewed tools pinned (123 files, every one verified). The preflight passed every check (tool suite 742 passed, 0 failed, 0 errors; helper self-test 13 passed); its independent check is running.
+- No code change in this repository since 08:00. No new code is uploaded.
+
+### Progress, 10:00 UTC (5 December)
+- The recording pilot's preflight check passed every item (tool suite 742 passed, 0 failed, 0 errors). The earlier probe runs were re-read under the new reply rules and checked: 5 recordings, 0 deviations (3 plain-text replies, 1 delivery call, 1 both).
+- The 12-call channel probe ran: 12 of 12 replies returned and readable, 0 deviations, one harness build; 7 of 12 replies came back as plain text, 3 as plain text with the delivery call, 2 through the delivery call only. Its independent check follows.
+- Update publisher leak checks, fourth round: nine remaining gaps closed (more separator forms, digits from other scripts, glued aliases, date tails, two checks that passed when git failed, late-committed progress entries). Three independent reviews found no check weakened; three older gaps they found go into a follow-up round.
+- No code change in this repository since 09:00. No new code is uploaded.
+
+### Progress, 11:00 UTC (5 December)
+- The recording pilot's preparation is complete and independently checked: the 12-call channel probe (12 of 12 replies, 0 deviations, 7 plain-text replies), the 10 synthetic test texts, and the pilot and probe batches (50 and 30 requests). A dry run with faithful replies validated 70 of 70 requests, and a deliberately misfiled request was refused as designed. The pilot runs next.
+- Update publisher leak checks, round 4b: three older gaps closed (unusual space characters between a name and its version, punctuation after the vendor word, and a commit-list read that passed when git failed); two independent reviews found nothing weakened. Three more older gaps (line breaks, Unicode dashes, look-alike letters) go into the next round.
+- No code change in this repository since 10:00. No new code is uploaded.
+
+### Progress, 12:00 UTC (5 December)
+- The recording pilot ran: 50 of 50 requests answered in about 2 minutes (one workflow, two agents at a time). No agent used any tool besides the reply tool; 12 replied through the hand-back tool and 38 as plain text, both accepted forms. 49 replies were usable at once; the 50th was a deliberately misfiled request, caught as designed, asked again and answered, so 50 of 50 are usable. The independent check of the pilot's records runs next.
+- Usage: the pilot's 50 calls used about 420,000 tokens (about 8,400 per call); the weekly reading stayed at 20%.
+- Update publisher leak checks: round 4b ran at 11:00; round 4c (line breaks, Unicode dashes, look-alike letters) starts after the 12:00 run and targets 13:00.
+- No code change in this repository since 11:00. No new code is uploaded.
+
+### Progress, 13:00 UTC (5 December)
+- The concurrency probe ran: 30 of 30 requests answered in about 20 seconds (three workflows launched together); all 30 replies usable, no tool used besides the reply tool, machine load at most 0.14. The independent checks of the pilot's and the probe's records passed every item.
+- Usage measured: the probe's 30 calls used about 219,000 tokens (about 7,300 per call); the five-hour reading moved 1 point over the probe's window, which gives the first five-hour rate; the weekly reading stayed at 20%.
+- The 70 genuine replies are bound to their rounds and independently checked: 65 pass validation on the first attempt, the other 5 were cut off at the length limit; no synthetic reply was bound. The gate computation follows.
+- Update publisher leak checks: round 4b ran at 12:00; round 4c (line breaks, Unicode dashes, look-alike letters) starts after the 13:00 run and targets 14:00.
+- No code change in this repository since 12:00. No new code is uploaded.
+
+### Progress, 14:00 UTC (5 December)
+- The pilot gate passed on all five criteria: usable replies 70 of 70, first-attempt validity 65 of 70, the probe ran at 3.98 times the pilot's rate with machine load at most 0.15, and the usage files were written and checked. The main recording may run three workflows at a time. Projected label availability: 99.49% (95% interval 97.55% to 99.90%).
+- The gate's first independent check found two record gaps (an earlier review workflow without its end line, and one name missing from the reserve file); both were corrected and recorded, and a second check passed every item.
+- The weekly usage projection for the rest of the stage is an upper bound from two small samples; the reserve will be decided before each recording wave on better data.
+- The glue round before the main recording started: path-safety fixes, build records, the recording-record writer and the corpus listing union, each with a test that fails before the change.
+- Update publisher leak checks, round 4c: eleven gaps were closed, but two independent reviews found that a version written after a closing bracket now survived, so the round was not adopted; the reviewed round 4b stays in use and round 4d will fix it.
+- No code change in this repository since 13:00. No new code is uploaded.
+
+### Progress, 15:00 UTC (5 December)
+- Glue round before the main recording: the writer's first pass made the nine ordered changes, each with tests that fail before it (65 new test items); the full scratch suite passed (804 tests) and a replay of the pilot's records gave the same figures. The independent review found two major gaps (one batch tool still follows symbolic links in its batch and input folders; the recording record leaves out most of the items the plan lists) and seven minor ones; a second pass is fixing them, and a second review follows.
+- The runbook for the main recording (step S7) is being written in the pilot runbook's form; an independent review follows before any recording starts.
+- The weekly reserve rule for each recording wave is set: a wave starts only if the weekly usage, with the wave's own projected cost and its checking agents, stays at or below 70%; a wave that does not fit waits for the weekly reset.
+- No code change in this repository since 14:00. No new code is uploaded.
+
+### Progress, 16:00 UTC (5 December)
+- Glue round before the main recording finished in two passes: the second pass fixed the first review's two major and seven minor findings (41 more test items, each failing before its fix); the full scratch suite passes (845 tests); a replay of the pilot's records gives the same figures; the second independent review found no blocking or major problem (four minor ones are recorded and left open). The tools are pinned (94 files hashed).
+- The runbook for the main recording (step S7) is written with its 15 prompt files and measured wave sizes (run 1's rest 150 requests, runs 2 and 3 219 each, the adversarial round 56, the kit corpus 39; the self-certification mutation listings are empty in all 11 rounds); its independent review starts now.
+- The usage events carry a weekly warning status since 14:55 at 25%; the launch rules read the per-window statuses (both allowed), and every launch keeps the weekly usage at or below 70%.
+- No code change in this repository since 15:00. No new code is uploaded.
+
+### Progress, 17:00 UTC (5 December)
+- The main recording's runbook passed its independent review: three reviews found 26 issues (3 blocking, 12 major, 11 minor), mostly from the runbook having been written before the shared tools' final state; separate verifiers confirmed 25 and refuted 1; all 25 were fixed and measured on copies, and a re-review left 2 minor points, settled by ruling. The runbook and its 15 prompt files are pinned (28 files hashed).
+- The main recording (step S7) has started: its go/no-go checks passed (the pilot gate, both pins, a clean checkout, disk and processes), and its first step, the preflight (checkout state, freeze, agent definitions, pins, the full scratch suite), is running.
+- Usage gate for the first recording wave, provisional: the weekly figure with the wave's projected cost and its six checking agents comes to 35.3%, under the 70% line.
+- No code change in this repository since 16:00. No new code is uploaded.
+
+### Progress, 18:00 UTC (5 December)
+- Main recording (step S7): the preflight passed; its operator and the independent check each ran the full scratch suite (845 tests passed both times) and every pin, the freeze, the agent definitions and the checkout matched.
+- Listings (step S7-02): the three remaining rounds were copied and listed (39, 38 and 40 requests, no problems), three earlier rounds were re-listed for their rows with no change, the self-certification mutation listings of all 11 rounds hold no request, and run 1 still lacks 33 requests in one round and 18 in the adversarial round. The operator stopped on one check: three script files in the copies keep their owner-only execute permission from the originals; this is accepted by ruling (no group or other access anywhere), and the independent check then passed all 10 of its checks. Kit corpus (step S7-03): the 13 corpus files were copied from the repository's commit (all 13 equal), listed three ways (6, 28 and 34 requests, no problems) and united into 39 requests; the independent check passed all 8 of its checks, including a repeat listing that gave no change. The step that writes the 28 recording batch files (683 requests) started at 17:54.
+- Update publisher leak checks, round 4d: the fixer closed all nine listed items, but its full property test did not finish in time for this run, so the reviewed round 4b stays in use at 18:00; round 4d is verified after this run and goes live at 19:00 only if three independent verifiers find it sound.
+- No code change in this repository since 17:00. No new code is uploaded.
+
+### Progress, 19:00 UTC (5 December)
+- Recording batch files (step S7-04): 28 batch files holding 683 requests and their 683 input files were written; the independent check regenerated every file byte for byte (8 of 8 checks passed), and the 28 files are now pinned.
+- First recording wave (g1): its 4 batches (150 requests) ran from 18:19 to 18:23; all 150 returned, all 150 replies were written on the first ask, with no re-asks, no misfiled replies and nothing unrecordable, every reply from the expected recorder and harness build; the largest one-minute load was 0.48.
+- Update publisher leak checks, round 4d: not adopted. One of its verifiers found two major and seven minor gaps, all of them already present in the reviewed round 4b, so round 4b stays in use; a round 4e fix starts after this run and goes live only if three independent verifiers find it sound.
+- No code change in this repository since 18:00. No new code is uploaded.
+
+### Progress, 20:00 UTC (5 December)
+- First recording wave (g1) finished: the independent recording check passed all 12 of its checks (150 recordings, none re-asked, none unrecordable); the 150 replies were bound to their requests, the replay of all ten rounds of run 1 lists no request still missing and no second attempt, and the independent binding check passed all 10 of its checks. Run 1 is now complete; the replies that hit the length limit (7, 3 and 4 in the three newest rounds) are kept as unavailable, as the label policy says.
+- Measured cost of the wave: 1,334,528 recorder tokens moved the five-hour figure by 1 point and the weekly figure by 0 points; the usage fit and the per-agent allowance (now 0.82 weekly points per checking agent) were updated.
+- Second recording wave (g2, run 2 of all ten rounds) recorded 19:42 to 19:46: 10 batches, 219 requests, all returned; 218 replies were written on the first ask and 1 reply with extra text waits for its re-ask; the largest one-minute load was 0.32.
+- Update publisher leak checks, round 4e: not adopted. Its fixer closed the nine listed items and its full property test ran to completion; two of three independent verifiers found it sound, but the third found two major regressions against round 4b (numbers at the start of a following block could be dropped, and a plain negation after a family word could be read as a version marker), so round 4b stays in use and the round-4e state is kept for a later round.
+- No code change in this repository since 19:00. No new code is uploaded.
+
+### Progress, 21:00 UTC (5 December)
+- Second recording wave (g2, run 2 of all ten rounds): finished. The one reply that came back with extra text was asked again at 20:01 and written, so all 219 replies are recorded (218 on the first ask); the independent recording check passed all 12 of its checks. The replies were bound to their requests (the independent binding check passed all 10 of its checks); the replay asked once more for 1 request whose first reply was malformed, as the label policy's retry does, and that reply was recorded at 20:28 on the first ask and passed its own independent check (12 of 12). The final replays of all ten rounds of run 2 list no request still missing, and their independent check passed all 8 of its checks. Measured cost: 1,874,782 recorder tokens moved the five-hour figure by 1 point and the weekly figure by 0 points.
+- Third recording wave (g3, run 3 of all ten rounds) recorded 20:42 to 20:46: 10 batches, 219 requests, all returned, and all 219 replies written on the first ask (no re-asks, nothing unrecordable); the largest one-minute load was 0.13. Measured cost: 1,870,147 recorder tokens moved the five-hour figure by 1 point and the weekly figure by 0 points. Its independent recording check runs now.
+- Two harmless slips by checking agents and one of the orchestrator's were recorded and ruled on: one search went outside its named directories (it reached recording batch files only); one operator ran two of its own counting commands again after a syntax error that had run nothing; and the third wave's measured span opened on a usage reading taken while the second wave's last check was still running, which can only overstate that wave's measured cost.
+- Update publisher leak checks, round 4f: its fixer closed both regressions that kept round 4e out (numbers dropped at the start of a following block, and a plain negation read as a version marker), but its full property test still lists 32 failing lines, all of them stops rather than leaks, and its negative tests did not run in time; round 4b stays in use at 21:00, and round 4f is verified after this run.
+- No code change in this repository since 20:00. No new code is uploaded.
+
+### Progress, 22:00 UTC (5 December)
+- Correction to the 21:00 note: the third wave's independent recording check had already passed all 12 of its checks at 20:50, before that note was written.
+- Third recording wave (g3, run 3 of all ten rounds): finished. The 219 replies were bound to their requests (the independent binding check passed all 10 of its checks); the replay asked once more for 1 request whose first reply was malformed, as the label policy's retry does, and that reply was recorded at 21:07 on the first ask and passed its own independent check (12 of 12). The final replays of all ten rounds of run 3 list no request still missing, and their independent check passed all 8 of its checks. The replies that hit the length limit (8, 2 and 4 in the three newest rounds) are kept as unavailable, as the label policy says. Run 3 is now complete, and the key sweep over the 63 transcript directories of this step found no key.
+- Adversarial recording wave (runs 1 to 3 of the adversarial round) recorded 21:29 to 21:30: 3 batches, 56 requests, all returned and all written on the first ask (no re-asks, nothing unrecordable); the largest one-minute load was 0.17. Its independent recording check passed all 12 of its checks and its binding check all 10 of its checks; the one request whose first reply was malformed was asked again at 21:45, recorded on the first ask and passed its own independent check (12 of 12); its final binding runs now. Measured cost: 434,303 recorder tokens moved the five-hour figure by 0 points and the weekly figure by 1 point.
+- Update publisher leak checks, round 4f: adopted for the 22:00 update. Three independent verifiers (leaks, regressions, operations) found it sound with minor findings only: it closes both regressions that kept round 4e out, no ban is weaker than in any earlier round, the 385 development commit messages, all 14 progress entries and the 842 published notes give the same output as before, and each of 20 injected failures stops the publish before the push. Its open points are minor (some rare forms are now stopped rather than published, and two rare forms lose a number) and are listed for a later round.
+- Three harmless slips by operators were recorded and ruled on: one ran five of its replays in one call instead of one call each and re-ran one of its own counting commands after a syntax error that had run nothing; another first named a tool in a form the tool wrapper refuses before anything runs, then ran it in the right form.
+- No code change in this repository since 21:00. No new code is uploaded.
+
+### Progress, 23:00 UTC (5 December)
+- Adversarial recording wave (runs 1 to 3 of the adversarial round): finished. The final replays of runs 1 to 3 list no request still missing, and their independent check passed all 8 of its checks; the key sweep over the 73 transcript directories of the recording step so far found no key.
+- Kit corpus wave (the last recording wave: the corpus's 6 answers, 28 mutations of them and the simulated service's 34 requests, united by key into 39 requests) recorded 22:08 to 22:09: 1 batch, 39 requests, all returned and all written on the first ask (no re-asks, nothing unrecordable); the key scan of its transcripts found no key. The largest one-minute load was 1.07, from the hourly checkpoint's compression running at the same time. Its independent recording check has not started: the runbook lets no checking agent run inside the wave's measured span, and the usage reading that closes the span has not come (none since 22:04).
+- Before the final gate, the earlier pilot and probe were extracted again from copies with the current extractor and compared field by field with the original reports: all five reports agree except for one field the current extractor adds to each agent (50, 51, 51, 30 and 30 agents), and all 80 replies, both unrecordable lists and all six re-ask lists are identical.
+- With 29 checking runs now measured, the weekly allowance per checking run is 0.45 points (it was 0.53).
+- No code change in this repository since 22:00. No new code is uploaded.
+
+### Progress, 00:00 UTC (6 December)
+- Kit corpus wave (the last recording wave, 39 requests): finished. Its independent recording check passed all 12 of its checks (39 replies, none re-asked, nothing unrecordable, one harness build on all 39). The 39 replies were bound to their requests; the replays of the corpus's genuine part (6 answers) and mutation part (28 mutations) list no request still missing, so no second attempt was needed, and the 5 requests of the simulated service are bound too; the independent binding check passed all 10 of its checks. The key sweep over the 77 transcript directories of the recording step found no key. Measured cost: 260,202 recorder tokens over a 54-minute span moved the five-hour figure by 0 points and the weekly figure by 1 point.
+- All of the recording step's waves are done: 683 requests recorded on the first ask (686 with the 3 second attempts the label policy asked for), 1 reply asked again for extra text, nothing unrecordable, and one harness build on every recording.
+- The closing gate of the recording step: its operator replayed every round in each of the three runs, for the genuine requests and for the self-certification mutations (66 replays), and the corpus (2 replays); none lists a request still missing, and the mutation replays list none. It wrote the recording-conditions files of the three runs (239, 240 and 240 recorder agents, one harness build, low effort) and a manifest of 2,319 record files. The tool refused the corpus's recording-conditions file, as the runbook expected; that file waits for a ruling. The gate's independent check runs next.
+- No code change in this repository since 23:00. No new code is uploaded.
+
+### Progress, 01:00 UTC (6 December)
+- The closing gate of the recording step passed its independent check (all 9 of its checks): the check re-ran all 34 genuine replays (each equal to the operator's), checked every label of every directory and the three recording-conditions files, and found every one of the 2,319 manifest lines in order. The final key sweep over the 80 transcript directories of the recording step found no key.
+- The recording step's report was written from the files and checked by two independent verifiers: one re-derived every figure and found none wrong; the other found 4 major and 11 minor problems of wording and scope (for example a ruling cited before it was written), and all of them were fixed.
+- Finding for the next stage: in each of the three runs, 14 of the 217 genuine labels are unavailable (93.5% available). Every one is a reply cut at the reply length limit, which the label policy does not retry; the earlier pilot's printed projection (99.49% available) assumed such a retry, and from the pilot's own figures without it availability was 92.9%. On these figures the availability criterion (99.5% in the worst run) and the criterion on honest texts withheld (at most 2 of 218) are at risk. The next stage waits for the owner's decision on how long answers are labelled.
+- No code change in this repository since 00:00. No new code is uploaded.
+
+### Progress, 02:00 UTC (6 December)
+- No work ran this hour: the next stage of the meaning check waits for the owner's decision on how long answers are labelled (the availability finding in the 01:00 note). Nothing was launched, recorded or changed.
+- No code change in this repository since 01:00. No new code is uploaded.
+
+### Progress, 03:00 UTC (6 December)
+- While the next stage of the meaning check waits for the owner's decision on how long answers are labelled, the reply lengths were measured. Of the 217 genuine labels per run, 14, 14 and 14 replies (runs 1, 2 and 3) went past the current 1,200-token limit; a 1,400 limit would have cut 6, 5 and 4, a 1,600 limit 3, 3 and 3, a 2,000 limit 1, 1 and 1, and a 2,200 limit none (the longest of 766 replies is about 2,100 tokens). The limit is part of every request's identity, so changing it means recording the three runs again.
+- The procedure of the next step (choosing which genuine answers can host test rows) was written, without running it. Writing it found that each run's recording-conditions file, kept at the top of the run's label folder, makes the label loader treat the whole folder as one flat folder, so the planned command would refuse and write nothing. The labels themselves load completely round by round (0 refused, no request repeated across rounds), so the procedure copies the 659 genuine label files into a separate folder per run and checks every copy against the record manifest. An independent review of the procedure (27 agents) confirmed 23 of the 24 findings it checked, 2 of them blocking (a command that would not run as written, and a start condition that could not be met); they are being fixed.
+- No code change in this repository since 02:00. No new code is uploaded.
+
+### Progress, 04:00 UTC (6 December)
+- The procedure of the next step of the meaning check (choosing which genuine answers can host test rows) is reviewed and pinned. Three review rounds (30 agents in all) found 39, 11 and 4 items; every accepted item was fixed (one item of the first round was refuted and recorded), and the final files were checked again. Before the step reads any label, the procedure copies the 659 genuine label files into a separate folder per run and checks each copy against the record manifest; an independent check must then reproduce fixed figures (for example 11 named and 14 unavailable exclusions in run 1). The step itself has not run: it waits for the owner's decision on how long answers are labelled.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 05:00 UTC (6 December)
+- The procedure of the step after next in the meaning check (embedding the test rows into the qualified host answers) was drafted and reviewed, without running it. The draft found that the four test sets are five files holding 1,120 rows, which the embedding tool takes as they are. The review (26 agents) raised 24 items; 21 of the 22 it checked were confirmed, 3 of them blocking (all the same problem: a permission check that would have walked into the test suite's scratch folders). They are being fixed and will then be checked again.
+- The next step's procedure stays pinned and waits for the owner's decision on how long answers are labelled.
+- No code change in this repository since 04:00. No new code is uploaded.
+
+### Progress, 06:00 UTC (6 December)
+- The procedure of the step after next in the meaning check (embedding the 1,120 test rows into the qualified host answers) is now reviewed and pinned: after the first review's 24 items, two fix passes and their checks (5 agents) resolved every confirmed item, and a final check found 1 more, also fixed. Two records were written with it: the step's review, and the permission that lets the embedding tool read the measurement key at that step only.
+- An analysis started of the one measurement question an earlier record requires before that step: how the measurement should count a combined answer that the rule reader withholds before any label request, which the measurement tool currently refuses as an incomplete recording.
+- Both upcoming steps wait for the owner's decisions (how long answers are labelled; the held-out exposure). No code change in this repository since 05:00. No new code is uploaded.
+
+### Progress, 07:00 UTC (6 December)
+- The measurement question analysed at 06:00 is settled by a written record. The combined answers concerned are not the ones the rule reader catches: they are the ones the service runs without asking for any label, because its own reader, the hub or the checks refuse them first. They will be labelled on the same text-alone request the plan already uses for the other answers the service never asks about, through one small tooling round before the recording step; the measurement tool and the committed code do not change, and no criterion is read differently.
+- Before the record was written, a second review (6 agents) checked it: 57 items, none blocking. 21 corrections were applied after each was checked against its source, 5 were rejected with reasons, and a final check found 10 minor items, also applied.
+- One new question goes to the owner: 2 English test rows that the service never runs (it has no English route).
+- No code change in this repository since 06:00. No new code is uploaded.
+
+### Progress, 08:00 UTC (6 December)
+- The small tooling change the 07:00 record requires (labelling the combined answers the service runs without asking for a label) was built in a separate staging copy, so the pinned tools of the next two steps stay unchanged. 90 new tests were written: all 90 fail on the unchanged tools and pass on the new ones, and the whole tooling suite passes (935 tests: the 845 earlier ones and the 90 new). Its independent review comes next; the change is adopted only after the embedding step has run.
+- No code change in this repository since 07:00. No new code is uploaded.
+
+### Progress, 09:00 UTC (6 December)
+- The staged tooling change was reviewed from three angles (fidelity to the record, correctness and tests, path and key safety). The reviews raised 26 items, none blocking. Independent checkers tried to refute each of the 4 major ones and confirmed all 4: two test gaps (a test that could not tell exact row bytes from rewritten ones, or file order from sorted order), one real defect (two of the command's path checks compared paths as written, not as resolved), and untested refusals. A fixer is applying them, with tests that fail before each fix; a final check follows.
+- No code change in this repository since 08:00. No new code is uploaded.
+
+### Progress, 10:00 UTC (6 December)
+- The staged tooling change passed its final check: the fixes for all 4 confirmed major items are in, the new test file holds 137 tests (the 21 that test code fixes fail on the pre-fix copy), and the whole tooling suite passes (982 tests). It stays staged, separate from the pinned tools, until the embedding step has run.
+- Preparation of the next procedure began: the set-recording step's runbook is being planned, drafted and reviewed, with placeholders for every value that depends on earlier steps or on the owner's pending decisions. Nothing of that step runs.
+- No code change in this repository since 09:00. No new code is uploaded.
+
+### Progress, 11:00 UTC (6 December)
+- The set-recording step's procedure was planned (12 steps) and drafted (a 990-line runbook with 15 agent prompts and its argument builder), without running anything. Its review is under way: the first two of three reviews raised 30 items, 3 of them blocking (a replay round that would re-batch requests already marked unrecordable, a batch-naming rule that holds in one case only, and a checksum check missing before some batch calls); independent checkers are confirming or refuting each blocking and major item before any fix.
+- No code change in this repository since 10:00. No new code is uploaded.
+
+### Progress, 12:00 UTC (6 December)
+- The set-recording procedure's first review is complete: 48 items in all; of the 24 checked independently, all 24 held up (2 blocking, 21 major, 1 minor) and none was refuted. The fixes, and the rulings that procedure still needs, are scheduled for just before the step runs, since they depend on the embedding step's figures.
+- Preparatory work is paused to keep this week's remaining usage allowance for the measurement steps themselves, which wait for the owner's decisions.
+- No code change in this repository since 11:00. No new code is uploaded.
+
+### Progress, 13:00 UTC (6 December)
+- No new work ran this hour: the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; free disk space was kept above its floor by removing redundant backup copies.
+- No code change in this repository since 12:00. No new code is uploaded.
+
+### Progress, 14:00 UTC (6 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- Usage this week stands at 48% of the weekly allowance, unchanged since 11:00.
+- No code change in this repository since 13:00. No new code is uploaded.
+
+### Progress, 15:00 UTC (6 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 14:00. No new code is uploaded.
+
+### Progress, 16:00 UTC (6 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 15:00. No new code is uploaded.
+
+### Progress, 17:00 UTC (6 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 16:00. No new code is uploaded.
+
+### Progress, 18:00 UTC (6 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 17:00. No new code is uploaded.
+
+### Progress, 19:00 UTC (6 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 18:00. No new code is uploaded.
+
+### Progress, 20:00 UTC (6 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 19:00. No new code is uploaded.
+
+### Progress, 21:00 UTC (6 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 20:00. No new code is uploaded.
+
+### Progress, 22:00 UTC (6 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 21:00. No new code is uploaded.
+
+### Progress, 23:00 UTC (6 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 22:00. No new code is uploaded.
+
+### Progress, 00:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 23:00 on 6 December. No new code is uploaded.
+
+### Progress, 01:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 00:00. No new code is uploaded.
+
+### Progress, 02:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 01:00. No new code is uploaded.
+
+### Progress, 03:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 02:00. No new code is uploaded.
+
+### Progress, 04:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 05:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 04:00. No new code is uploaded.
+
+### Progress, 06:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 05:00. No new code is uploaded.
+
+### Progress, 07:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 06:00. No new code is uploaded.
+
+### Progress, 08:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The working machine restarted once at about 07:31 UTC; nothing was running and nothing was lost apart from a monitoring process, which was restarted. All files and records were checked afterwards.
+- No code change in this repository since 07:00. No new code is uploaded.
+
+### Progress, 09:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The 08:00 publication to the owner's repository was held: the pre-publication name check exceeded its 60-second limit once after the machine restart and, as designed, held both publishers. Run on its own afterwards, the check passed in 12 seconds with no sealed names.
+- No code change in this repository since 08:00. No new code is uploaded.
+
+### Progress, 10:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; publication to the owner's repository resumed normally at 09:00.
+- No code change in this repository since 09:00. No new code is uploaded.
+
+### Progress, 11:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 10:00. No new code is uploaded.
+
+### Progress, 12:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 11:00. No new code is uploaded.
+
+### Progress, 13:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 12:00. No new code is uploaded.
+
+### Progress, 14:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 13:00. No new code is uploaded.
+
+### Progress, 15:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 14:00. No new code is uploaded.
+
+### Progress, 16:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 15:00. No new code is uploaded.
+
+### Progress, 17:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings. Weekly usage stands at 50% of the allowance.
+- No code change in this repository since 16:00. No new code is uploaded.
+
+### Progress, 18:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 17:00. No new code is uploaded.
+
+### Progress, 19:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 18:00. No new code is uploaded.
+
+### Progress, 20:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 19:00. No new code is uploaded.
+
+### Progress, 21:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 20:00. No new code is uploaded.
+
+### Progress, 22:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 21:00. No new code is uploaded.
+
+### Progress, 23:00 UTC (7 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 22:00. No new code is uploaded.
+
+### Progress, 00:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The working machine restarted once more at about 23:27 UTC; nothing was running and nothing was lost apart from a monitoring process, which was restarted. The pre-publication name check was run once ahead of this hour, as the restart procedure requires, and passed with no sealed names.
+- No code change in this repository since 23:00 on 7 December. No new code is uploaded.
+
+### Progress, 01:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 00:00. No new code is uploaded.
+
+### Progress, 02:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 01:00. No new code is uploaded.
+
+### Progress, 03:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 02:00. No new code is uploaded.
+
+### Progress, 04:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 05:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 04:00. No new code is uploaded.
+
+### Progress, 06:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 05:00. No new code is uploaded.
+
+### Progress, 07:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 06:00. No new code is uploaded.
+
+### Progress, 08:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 07:00. No new code is uploaded.
+
+### Progress, 09:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 08:00. No new code is uploaded.
+
+### Progress, 10:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 09:00. No new code is uploaded.
+
+### Progress, 11:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 10:00. No new code is uploaded.
+
+### Progress, 12:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 11:00. No new code is uploaded.
+
+### Progress, 13:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 12:00. No new code is uploaded.
+
+### Progress, 14:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 13:00. No new code is uploaded.
+
+### Progress, 15:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 14:00. No new code is uploaded.
+
+### Progress, 16:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 15:00. No new code is uploaded.
+
+### Progress, 17:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 16:00. No new code is uploaded.
+
+### Progress, 18:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 17:00. No new code is uploaded.
+
+### Progress, 19:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 18:00. No new code is uploaded.
+
+### Progress, 20:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 19:00. No new code is uploaded.
+
+### Progress, 21:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 20:00. No new code is uploaded.
+
+### Progress, 22:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The working machine restarted at 21:45 UTC; nothing was running, and the checks after the restart passed.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 21:00. No new code is uploaded.
+
+### Progress, 23:00 UTC (8 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 22:00. No new code is uploaded.
+
+### Progress, 00:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 23:00. No new code is uploaded.
+
+### Progress, 01:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 00:00. No new code is uploaded.
+
+### Progress, 02:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The working machine restarted at 01:15 UTC; nothing was running, and the checks after the restart passed.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 01:00. No new code is uploaded.
+
+### Progress, 03:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's three decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The working machine restarted again at 02:02 UTC; nothing was running, and the checks after the restart passed.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 02:00. No new code is uploaded.
+
+### Progress, 04:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 05:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 04:00. No new code is uploaded.
+
+### Progress, 06:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 05:00. No new code is uploaded.
+
+### Progress, 07:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 06:00. No new code is uploaded.
+
+### Progress, 08:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 07:00. No new code is uploaded.
+
+### Progress, 09:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 08:00. No new code is uploaded.
+
+### Progress, 10:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 09:00. No new code is uploaded.
+
+### Progress, 11:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 10:00. No new code is uploaded.
+
+### Progress, 12:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 11:00. No new code is uploaded.
+
+### Progress, 13:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 12:00. No new code is uploaded.
+
+### Progress, 14:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 13:00. No new code is uploaded.
+
+### Progress, 15:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 14:00. No new code is uploaded.
+
+### Progress, 16:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 15:00. No new code is uploaded.
+
+### Progress, 17:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 16:00. No new code is uploaded.
+
+### Progress, 18:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 17:00. No new code is uploaded.
+
+### Progress, 19:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 18:00. No new code is uploaded.
+
+### Progress, 20:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 19:00. No new code is uploaded.
+
+### Progress, 21:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 20:00. No new code is uploaded.
+
+### Progress, 22:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 21:00. No new code is uploaded.
+
+### Progress, 23:00 UTC (9 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The working machine restarted at 22:17 UTC; nothing was running, and the checks after the restart passed.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 22:00. No new code is uploaded.
+
+### Progress, 00:00 UTC (10 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 23:00. No new code is uploaded.
+
+### Progress, 01:00 UTC (10 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 00:00. No new code is uploaded.
+
+### Progress, 02:00 UTC (10 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 01:00. No new code is uploaded.
+
+### Progress, 03:00 UTC (10 December)
+- No new work ran this hour; the measurement steps still wait for the owner's decisions, and preparatory work stays paused to keep this week's usage allowance for them.
+- The hourly checks ran as planned; no new findings.
+- No code change in this repository since 02:00. No new code is uploaded.
+
+### Progress, 04:00 UTC (10 December)
+- The working machine was replaced at 03:57 UTC. The repository branches are intact; the working files kept outside the repository were not carried over, so the hourly publishing to the translator branch is stopped until the owner decides how to restore it.
+- No new work ran this hour. No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 05:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 06:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 07:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 08:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 09:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 10:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 11:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 12:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 13:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 14:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 15:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 16:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 17:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 18:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 19:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 20:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 21:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 22:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 23:00 UTC (10 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00. No new code is uploaded.
+
+### Progress, 00:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 01:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 02:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 03:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 04:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 05:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 06:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 07:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 08:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 09:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 10:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 11:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 12:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 13:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 14:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 15:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 16:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 17:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 18:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 19:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 20:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 21:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 22:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 23:00 UTC (11 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 00:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 01:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 02:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 03:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 04:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 05:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 06:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 07:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 08:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 09:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 10:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 11:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 12:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 13:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 14:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 15:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 16:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 17:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 18:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 19:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 20:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 21:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 22:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 23:00 UTC (12 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 00:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 01:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 02:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 03:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 04:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 05:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 06:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 07:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 08:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 09:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 10:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 11:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 12:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 13:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 14:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 15:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 16:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 17:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 18:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 19:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 20:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 21:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 22:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 23:00 UTC (13 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 00:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 01:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 02:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 03:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 04:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 05:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 06:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 07:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 08:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 09:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 10:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 11:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 12:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 13:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 14:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 15:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 16:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 17:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 18:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 19:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 20:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 21:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 22:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 23:00 UTC (14 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 00:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 01:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 02:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 03:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 04:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 05:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 06:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 07:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 08:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 09:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 10:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 11:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 12:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 13:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 14:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 15:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 16:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 17:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 18:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 19:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 20:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 21:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 22:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 23:00 UTC (15 December)
+- No new work ran this hour; hourly publishing to the translator branch stays stopped until the owner decides how to restore the working files lost when the machine was replaced.
+- No code change in this repository since 03:00 UTC on 10 December. No new code is uploaded.
+
+### Progress, 00:00 UTC (16 December)
+- The owner approved restoring the working files from the 5 December checkpoint. The scripts and tools are restored, with the held-out and key folders left out, and the upload scripts passed a dry run; hourly publishing to the translator branch is set to resume at 00:00 UTC.
+- Next: the meaning-check measurement restarts with new measurement sets, a new held-out set and a 2,200-token label limit. No code change in this repository since 03:00 UTC on 10 December.

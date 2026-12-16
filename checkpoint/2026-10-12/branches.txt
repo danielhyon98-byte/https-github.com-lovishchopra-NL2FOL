@@ -10,17 +10,17 @@
   argdiag-port                              e521e94f Port argument diagnostics: fix the verification findings
   argdiag-r6-snapshot                       ac7df9f6 Argument diagnostics: staged tree after repair round 5 (local snapshot, not for upload)
   c1-land2                                  402276da Stage 2 (ported onto ab44c8a)
-+ c1-metanote-fix                           f2329df8 (/home/user/https-github.com-lovishchopra-NL2FOL/.worktrees/c1-metanote) Fix the c1 clearance findings
-* claude/z3-verification-engine-plan-nk3luq 2f0ed5ab [origin/claude/z3-verification-engine-plan-nk3luq] Progress note: 05:00 UTC, 5 December
+  c1-metanote-fix                           f2329df8 Fix the c1 clearance findings
+* claude/z3-verification-engine-plan-nk3luq de39054b [origin/claude/z3-verification-engine-plan-nk3luq] tests: hourly progress note, 00:00 UTC (16 December)
   contained-fix                             6947c2d4 Integration: a correct base-unit conversion of a STEM figure is grounded again
-+ docs/final-z3-handoff                     e88a7934 (/tmp/claude-0/-home-user/a7c3c8b5-0245-5e75-80f1-83ca77b220e6/scratchpad/wf/final-handoff) Handoff: update the completion report and website launch package at 99% weekly usage
+  docs/final-z3-handoff                     e88a7934 Handoff: update the completion report and website launch package at 99% weekly usage
   e2e-fix-channel                           0d28ebad Fix the channel and service bugs of the end-to-end simulation
   e2e-fix-detect                            dae3265a Name the run1 STEM and quotation injections the arena missed
-+ import/translator-baseline                650d1d36 (/home/user/https-github.com-lovishchopra-NL2FOL/.worktrees/import) Baseline evidence, result handling and import record
+  import/translator-baseline                650d1d36 Baseline evidence, result handling and import record
   integ-prebuild                            5697a62b Integration: fix the combinator pre-build verification findings (round 2)
   kit-agents-retarget                       c853ecb0 Integration: retarget the kit to the retrained agents repository
   kit-publish                               f34ff1dd Integration: retarget the kit to the retrained agents repository
-+ overseer-build                            502fcff9 (/home/user/https-github.com-lovishchopra-NL2FOL/.worktrees/overseer) Overseer rebuild: on the STEM-merged translator, with the faulty checks corrected
+  overseer-build                            502fcff9 Overseer rebuild: on the STEM-merged translator, with the faulty checks corrected
   preserve/2026-10-16/overseer-ef4ba9f      405ddf70 Preservation snapshot (UNVERIFIED, not a release): corrected overseer ef4ba9f
   preserve/2026-10-16/overseer-rebuild-wip  d149738c Preservation snapshot (UNVERIFIED, work in progress): overseer rebuild on the STEM-merged translator
   preserve/2026-10-16/review-engine         118bc0db Preservation snapshot (UNVERIFIED, not a release): review-engine fix branch
@@ -30,9 +30,9 @@
   preserve/2026-10-16/review-stem-checks    18d7202f Preservation snapshot (UNVERIFIED, not a release): review-stem-checks (STEM review fixes)
   preserve/2026-10-16/review-translate      f24d8b12 Preservation snapshot (UNVERIFIED, not a release): review-translate fix branch
   r7-ovs-fix                                3ac5d30c Stage 2: restore the contained-run detections the round-8 fixes lost (declined-bound recount, as-written task figures, T5 harness)
-+ review-engine                             f902edd1 (/home/user/https-github.com-lovishchopra-NL2FOL/.worktrees/review-engine) Review fixes (engine)
-+ review-metrics                            2b1cad3d (/home/user/https-github.com-lovishchopra-NL2FOL/.worktrees/review-metrics) Review fixes (metrics)
-+ review-stem-channel                       eb660383 (/home/user/https-github.com-lovishchopra-NL2FOL/.worktrees/review-stem-channel) STEM review fixes (stem-channel)
-+ review-stem-checks                        50611e6c (/home/user/https-github.com-lovishchopra-NL2FOL/.worktrees/review-stem-checks) STEM review fixes (stem-checks)
-+ review-translate                          6c3b802c (/home/user/https-github.com-lovishchopra-NL2FOL/.worktrees/review-translate) Review fixes (translate)
-+ stem-build                                b5cf3124 (/home/user/https-github.com-lovishchopra-NL2FOL/.worktrees/stem) STEM support: documentation and results
+  review-engine                             f902edd1 Review fixes (engine)
+  review-metrics                            2b1cad3d Review fixes (metrics)
+  review-stem-channel                       eb660383 STEM review fixes (stem-channel)
+  review-stem-checks                        50611e6c STEM review fixes (stem-checks)
+  review-translate                          6c3b802c Review fixes (translate)
+  stem-build                                b5cf3124 STEM support: documentation and results
