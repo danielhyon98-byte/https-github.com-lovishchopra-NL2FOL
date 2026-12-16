@@ -4810,3 +4810,7 @@ Measured results only.
 ### Progress, 04:00 UTC (16 December)
 - The meaning label request's cap moved from 1,200 to 2,200 tokens, verified and committed (label version 5, policy 2026.12-v12, contract 0.13): the full suite gave 54,161 passed, 1 skipped and 1 expected failure, and the replay of all 11 recorded rounds equals the earlier counts. The longest reply in the 5-6 December recordings was about 2,100 tokens.
 - The measurement's working tools are being rebuilt (the first of six waves is in review); new measurement sets, a new held-out set and new recordings follow. Hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 05:00 UTC (16 December)
+- No code change this hour. The first of six waves of the rebuilt measurement tools is in its second fix round after its second independent review; the next waves start once it passes.
+- Hourly publishing continues with the code verified at the round-8 architecture fixes; the newer verified commits, the 2,200-token label cap among them, wait for the push check after the measurement.
