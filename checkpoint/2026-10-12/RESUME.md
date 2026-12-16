@@ -16,6 +16,17 @@
 - Next: stage 2b restarts at S0a (wf/phase2/meaning-check/stage2b-plan.md and stage2b-rulings.md) with new sets, a new
   held-out set and the 2,200-token label limit; then the push check, the upload of rounds 9 and 10, and the handoff.
 
+
+## Interim backup of the rebuilt measurement glue (16 Dec 2026, ruling R-88 item 3)
+
+Until the checked glue tier is promoted, the files directly in wf/phase2/c3l/tools and wf/phase2/c3l/tools/tests are
+copied each hour by glue_snapshot.sh into wf-scripts/glue-snapshot/ inside tools.tar.xz. After extracting tools.tar.xz
+with the filtered command below, copy them back: mkdir -p wf/phase2/c3l/tools/tests, then cp -p
+wf-scripts/glue-snapshot/tools/* wf/phase2/c3l/tools/ and cp -p wf-scripts/glue-snapshot/tools/tests/*
+wf/phase2/c3l/tools/tests/ (from the scratchpad). Three files are not in the copy because their names carry a guard
+spelling (renamed by R-88 item 1); rebuild them from GLUE-REBUILD.md W2b and W3. The work order, rulings and plan are in
+wf-reports.tar.xz. The older report folders of wf/phase2/c3l are in checkpoint commit 9960bff2 and earlier.
+
 # Resume notes (17 Nov 18:0x UTC: WEEKLY LIMIT REACHED (99-100%); resolve-c3b (wf_681da8f2-f04) paused in ATTACK round 3; resume after the reset Fri 20 Nov 16:00 UTC). Older sections below are history.
 
 S = /tmp/claude-0/-home-user/a7c3c8b5-0245-5e75-80f1-83ca77b220e6/scratchpad (absolute paths below use S/ as shorthand only in
