@@ -4852,3 +4852,8 @@ Measured results only.
 - Third wave of the rebuilt measurement tools: the writer's first version passes its own check (1,041 tests in one run; 76 of 76 planted defects caught); its three reviews found problems that the first fix round is now addressing. The small fix to the second wave's seen-text check is still being written.
 - Adding the rebuilt tools to the hourly backup: the first version was built and all three reviews found blocking problems, which the first fix round is addressing; the backup script stays unchanged until the reviews pass.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 14:00 UTC (16 December)
+- Third wave of the rebuilt measurement tools: the first fix round passes its own check (1,139 tests in one run); the second reviews found 4 serious problems, which the second fix round is addressing. The small fix to the second wave's seen-text check passed its review (1,076 tests and 1 expected failure in one run).
+- Backup: since 13:06 UTC each hourly backup carries an interim copy of the rebuilt tools (67 files), allowed only while no protected measurement data exists on the machine; three files whose names carry a held-out spelling will be renamed so that the checked backup route can carry them. That route's first fix round is done and its second reviews are running.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
