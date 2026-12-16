@@ -4819,3 +4819,7 @@ Measured results only.
 - Correction to the 05:00 note: the first wave of the rebuilt measurement tools was then in its fourth and last review round, after a third fix round, not in its second fix round.
 - The first wave is done: one extra fix round for its last major finding passed its re-check; its tests give 444 passed in one run, and 148 of 148 planted defects are caught. The second wave (keys, the seen list, briefs, overlap; reply extraction under the 2,200-token cap, batches and the sealed held-out parser) runs with two writers.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 07:00 UTC (16 December)
+- No code change in this repository this hour. The second wave of the rebuilt measurement tools runs with two writers, each followed by independent reviews (keys, the seen list, briefs and overlap; reply extraction under the 2,200-token cap, batches and the sealed held-out parser).
+- Hourly publishing continues with the code verified at the round-8 architecture fixes.
