@@ -4841,3 +4841,9 @@ Measured results only.
 - Second wave of the rebuilt measurement tools: the extra fix round is under way; 1 of its 2 fixes has returned, and each fix is re-checked before the wave's final check.
 - Backup checkpoint at 10:01 UTC: all 4 archives passed the check for held-out and key folder names.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 12:00 UTC (16 December)
+- Second wave of the rebuilt measurement tools: done. Its final check ran the whole scratch suite at once: 1,459 tests passed and 1 expected failure kept by a ruling; the checksum lists of both parts match (19 of 19 and 28 of 28 files); 113 of 113 and 230 of 230 planted defects caught.
+- Third wave (labels merge, usage fit, held-out step, report, combinator rows) has started, beside a small fix to the second wave's seen-text check found in its last review; 2 writers are working.
+- Work started to add the rebuilt tools to the hourly backup behind a check that no file there holds a test row, a recorded reply or a key; the backup script stays unchanged until that work passes its reviews.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
