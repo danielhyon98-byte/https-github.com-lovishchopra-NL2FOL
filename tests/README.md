@@ -4827,3 +4827,7 @@ Measured results only.
 ### Progress, 08:00 UTC (16 December)
 - No code change in this repository this hour. Both writers of the second wave of the rebuilt measurement tools fixed what their first independent reviews found; the second reviews follow.
 - Hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 09:00 UTC (16 December)
+- No code change in this repository this hour. The second wave of the rebuilt measurement tools is in its second round of independent reviews and fixes.
+- Hourly publishing continues with the code verified at the round-8 architecture fixes.
