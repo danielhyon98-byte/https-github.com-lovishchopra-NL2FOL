@@ -4893,3 +4893,8 @@ Measured results only.
 - Hourly backup: since 20:44 UTC it carries the rebuilt measurement tools through the checked route: 112 files, checked in 1.4 seconds for test rows, recorded replies and keys (none found), with every checksum verified; the interim copy is retired.
 - Fourth wave of the rebuilt tools (the capture of the gate scripts' requests): the writer's first version passes the whole scratch suite (2,175 tests in one run, with the 1 expected failure) and catches 46 of 46 planted defects; its three reviews are in and the first fix round is running.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 22:00 UTC (16 December)
+- Fourth wave of the rebuilt measurement tools: its first reviews found 1 blocking and 7 serious problems (the frozen-rows binding must always run; the identity check must refuse an ignored file that shadows a committed module and every edited capture member; the path audit and the request spy need the shared path guard); the first fix round is addressing them.
+- Hourly backup through the checked route: 113 tool files at 21:01 UTC, clean.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
