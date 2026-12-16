@@ -4867,3 +4867,8 @@ Measured results only.
 - Third wave of the rebuilt measurement tools: its four planned review rounds ended with 1 serious and 14 small findings left (18 agents in about 4 hours); the second wave's seen-text fix passed. An extra fix round has started: first the three tool files whose names carry a held-out spelling are renamed with the test and planted-defect counts required to be equal before and after, then the third wave answers all 72 findings of its four reviews one by one, then the wave's final check.
 - Checked backup route for the rebuilt tools: the third fix round is done and its third reviews are running.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 17:00 UTC (16 December)
+- Third wave of the rebuilt measurement tools, extra fix round: the three tool files with a held-out spelling in their names now carry their new names; the check that the test and planted-defect counts are equal before and after is running, then the third wave's fixes follow.
+- Checked backup route for the rebuilt tools: its third reviews found no blocking way for private material to get out; the fourth and last fix round is done and its reviews are running.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
