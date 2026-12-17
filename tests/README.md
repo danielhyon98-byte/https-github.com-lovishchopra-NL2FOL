@@ -4948,3 +4948,9 @@ Measured results only.
 - Fourth wave of the rebuilt measurement tools: the extra fix round passes the whole scratch suite (2,348 tests in one run, with the 1 expected failure) and its planted defects (170 of 170); in the re-checks, the request-identity part (including the sealed-name copies) has no serious finding, the frozen-rows binding part has 2 serious findings, and the path-guard re-check is running.
 - Hourly backup through the checked route continues (117 tool files at 07:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 09:00 UTC (17 December)
+- Fourth wave of the rebuilt measurement tools: the first extra fix round closed the sealed-name copies (no serious finding left on request identity; the whole scratch suite passed 2,348 tests with the 1 expected failure) but left 3 serious findings (scenario tests emptied by the stricter criterion rule, one assertion whose claim is now covered by a stronger check, and a regression in the path audit for forked processes). A second extra fix round has been running since 08:02 UTC.
+- Work space: 148 temporary test folders of finished rounds were removed (about 19 GB); logs and results are kept.
+- Hourly backup through the checked route continues (117 tool files at 08:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
