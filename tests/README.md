@@ -4954,3 +4954,8 @@ Measured results only.
 - Work space: 148 temporary test folders of finished rounds were removed (about 19 GB); logs and results are kept.
 - Hourly backup through the checked route continues (117 tool files at 08:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 10:00 UTC (17 December)
+- Fourth wave of the rebuilt measurement tools: the second extra fix round passes the whole scratch suite (2356 tests in one run, with the 1 expected failure) and catches 179 of 179 planted defects in one full run; its re-checks by the binding and path-guard reviewers are running, then the wave's final check.
+- Hourly backup through the checked route continues (118 tool files at 09:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
