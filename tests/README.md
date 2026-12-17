@@ -5010,3 +5010,8 @@ Measured results only.
 - Rebuilt measurement tools: wave five's pilot tool has its first version; the whole scratch suite passes (2,660 tests, 1 expected failure) and 84 of 84 planted defects are caught. Its independent review and the runbook redraft are running; wave six waits for the weekly usage window reset (18 December, 16:00 UTC).
 - Hourly backup through the checked route continues (120 tool files at 19:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 21:00 UTC (17 December)
+- Rebuilt measurement tools, wave five: the first independent review of the pilot tool found 15 problems (4 major, 11 minor); the first fix round is running. The runbook redraft has its first version (44 of 44 planted defects caught) and is re-running the whole suite. Wave six waits for the weekly usage window reset (18 December, 16:00 UTC).
+- Hourly backup through the checked route continues (161 tool files at 20:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
