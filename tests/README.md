@@ -4985,3 +4985,8 @@ Measured results only.
 - Rebuilt measurement tools: four of the six waves are done; the last two start after the weekly usage window resets (18 December, 16:00 UTC).
 - Hourly backup through the checked route continues (118 tool files at 14:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 16:00 UTC (17 December)
+- Rebuilt measurement tools: four of the six waves are done; the last two start after the weekly usage window resets (18 December, 16:00 UTC).
+- Hourly backup through the checked route continues (118 tool files at 15:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
