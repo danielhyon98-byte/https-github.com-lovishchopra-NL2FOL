@@ -4923,3 +4923,8 @@ Measured results only.
 - Fourth wave of the rebuilt measurement tools: its third reviews found no blocking problem and 2 serious ones (1 in the frozen-rows binding, 1 in the path guard; the request-identity part had none); the third and last planned fix round is addressing them, and a fourth review follows.
 - Hourly backup through the checked route continues (115 tool files at 02:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 04:00 UTC (17 December)
+- Fourth wave of the rebuilt measurement tools: the third and last planned fix round is still addressing the 2 serious findings of the third reviews (frozen-rows binding and path guard); a fourth review follows.
+- Hourly backup through the checked route continues (116 tool files at 03:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
