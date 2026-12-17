@@ -4938,3 +4938,8 @@ Measured results only.
 - Fourth wave of the rebuilt measurement tools: its four planned review rounds ended with 1 serious finding left (its tests copied a committed file whose name has a sealed spelling into their temporary folders) and minor findings only on the binding and path-guard parts; its last fix had passed the whole scratch suite (2,306 tests, 1 expected failure) and caught 143 of 143 planted defects. An extra fix round is running, then the re-checks and the wave's final check.
 - Hourly backup through the checked route continues (116 tool files at 05:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 07:00 UTC (17 December)
+- Fourth wave of the rebuilt measurement tools: the extra fix round is still running (sealed-spelled copies in test folders, the stricter criterion-source rule, and one test assertion to be made meaningful again); the re-checks and the wave's final check follow.
+- Hourly backup through the checked route continues (117 tool files at 06:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
