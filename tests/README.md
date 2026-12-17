@@ -4908,3 +4908,8 @@ Measured results only.
 - Fourth wave of the rebuilt measurement tools: the second fix round is running on 1 blocking and 2 serious findings (the frozen-rows binding, now ruled mandatory on every merge, and the path guard of the request spy); the request-identity part had no serious finding left in its second review.
 - Hourly backup through the checked route continues (114 tool files at 23:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 01:00 UTC (17 December)
+- The machine restarted at 00:39 UTC with every file kept; the fourth wave of the rebuilt measurement tools was resumed from its record. Its second fix round runs again with the ruling that the frozen-rows binding is mandatory on every merge, including the third wave's report tests (their inputs gain the frozen stand-ins; no assertion changes). Before the restart that round had passed the whole scratch suite (2,244 tests in one run, with the 1 expected failure) and caught 112 of 112 planted defects.
+- Hourly backup through the checked route continues (114 tool files at 00:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
