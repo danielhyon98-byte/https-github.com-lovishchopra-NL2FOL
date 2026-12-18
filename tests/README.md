@@ -5120,3 +5120,8 @@ Measured results only.
 - Rebuilt measurement tools, wave six: the measurement-side and recording-side writers finished (52 of 52 and 45 of 45 planted defects caught); the whole scratch suite shows 7 failures, all in older test files that the ruled changes contradict and that no owner of this wave holds yet; their ownership is being transferred. Reviews have started; the S6-side writer is working.
 - Hourly backup through the checked route continues (197 tool files at 17:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 19:00 UTC (18 December)
+- Rebuilt measurement tools, wave six: all three writers have finished their first versions (45, 52 and 50 planted defects caught, all of them); the recording side's first review found 1 blocking and 5 major problems; the measurement side's first review is running.
+- Hourly backup through the checked route continues (198 tool files at 18:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
