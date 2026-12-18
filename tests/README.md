@@ -5130,3 +5130,8 @@ Measured results only.
 - Rebuilt measurement tools, wave six: every owner's first review is done. Measurement side: 1 blocking and 4 major problems; recording side: 1 blocking and 5 major; S6 side: 1 blocking and 4 major. The fix rounds of the recording and measurement sides are running.
 - Hourly backup through the checked route continues (202 tool files at 19:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 21:00 UTC (18 December)
+- Rebuilt measurement tools, wave six: the recording side's first fix round is done (84 of 84 planted defects caught; the whole scratch suite has 5 failures left, in the other two owners' files, which they are fixing); the measurement-side and S6-side fix rounds are running.
+- Hourly backup through the checked route continues (207 tool files at 20:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
