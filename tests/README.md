@@ -5110,3 +5110,8 @@ Measured results only.
 - Rebuilt measurement tools: five of the six waves are done and verified; the last wave starts after this hour's weekly usage window reset.
 - Hourly backup through the checked route continues (173 tool files at 15:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 17:00 UTC (18 December)
+- Rebuilt measurement tools: the sixth and last wave started at 16:01 UTC; its measurement-side and recording-side writers are at their own gates (whole scratch suite, planted defects, pins); the S6-side writer starts next.
+- Hourly backup through the checked route continues (173 tool files at 16:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
