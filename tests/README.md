@@ -5140,3 +5140,8 @@ Measured results only.
 - Rebuilt measurement tools, wave six: the measurement side's first fix round is done (85 of 85 planted defects caught); the recording side's second review is running (one lens: 2 major problems); the S6-side fix round is running.
 - Hourly backup through the checked route continues (212 tool files at 21:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 23:00 UTC (18 December)
+- Rebuilt measurement tools, wave six: the S6 side's first fix round brought the whole scratch suite to 3,393 passed with the one expected failure (0 failed) and 73 of 73 planted defects caught; the measurement and recording sides are in their second review and fix rounds. A machine restart at about 22:54 UTC lost no files; the stopped steps are being continued from their progress notes.
+- Hourly backup through the checked route continues (212 tool files at 22:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
