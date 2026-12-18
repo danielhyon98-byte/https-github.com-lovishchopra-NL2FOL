@@ -5030,3 +5030,8 @@ Measured results only.
 - Rebuilt measurement tools, wave five: the pilot tool's third fix round is done (whole scratch suite 2,929 passed, 163 of 163 planted defects caught); in its fourth review the statistics lens is still running and the gate lens found minor problems only. The runbook redraft's first fix round is done (59 of 59 planted defects caught) and its second review is running. Wave six waits for the weekly usage window reset (18 December, 16:00 UTC).
 - Hourly backup through the checked route continues (170 tool files at 23:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 01:00 UTC (18 December)
+- Rebuilt measurement tools, wave five: the pilot tool passed its fourth review with minor problems only. The runbook redraft's second fix round is done (whole scratch suite 2,946 passed, 76 of 76 planted defects caught) and its third review is running. A machine restart at about 00:12 UTC lost no files; the remaining steps were restarted from their progress notes. Wave six waits for the weekly usage window reset (18 December, 16:00 UTC).
+- Hourly backup through the checked route continues (170 tool files at 00:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
