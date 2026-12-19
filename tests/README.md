@@ -5185,3 +5185,9 @@ Measured results only.
 - Rebuilt measurement tools, wave six: both re-checks found minor problems only; the runbook check against the finished tools changed nothing; the wave gate (whole scratch suite, every pinned file, name and layout rules, runbook command lines) is running.
 - Hourly backup through the checked route continues (233 tool files at 06:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 08:00 UTC (19 December)
+- Rebuilt measurement tools: wave six passed its gate at about 07:05 UTC (whole scratch suite 3,647 passed with the one expected failure, 0 failed; 248 of 248 pinned files match; 225 names and the folder layout clean; 95 runbook command lines parse). All six rebuild waves are done.
+- Next: the backup check's last hardening finding is being fixed on a staged copy; the three recording agent definitions are installed (they register at the next machine restart); a small cleanup round of 7 fixes is planned.
+- Hourly backup through the checked route continues (233 tool files at 07:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
