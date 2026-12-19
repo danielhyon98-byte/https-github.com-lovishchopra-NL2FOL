@@ -5180,3 +5180,8 @@ Measured results only.
 - Rebuilt measurement tools, wave six extra round: both extra fixes are done; the whole scratch suite passes (3,647 passed with the one expected failure, 0 failed) and 159 of 159 and 128 of 128 planted defects are caught. The two re-checks are running; the wave gate follows. A machine restart at about 05:11 UTC lost no files; the round resumed by itself.
 - Hourly backup through the checked route continues (233 tool files at 05:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 07:00 UTC (19 December)
+- Rebuilt measurement tools, wave six: both re-checks found minor problems only; the runbook check against the finished tools changed nothing; the wave gate (whole scratch suite, every pinned file, name and layout rules, runbook command lines) is running.
+- Hourly backup through the checked route continues (233 tool files at 06:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
