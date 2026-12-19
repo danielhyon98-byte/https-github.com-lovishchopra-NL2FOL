@@ -5191,3 +5191,10 @@ Measured results only.
 - Next: the backup check's last hardening finding is being fixed on a staged copy; the three recording agent definitions are installed (they register at the next machine restart); a small cleanup round of 7 fixes is planned.
 - Hourly backup through the checked route continues (233 tool files at 07:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 09:00 UTC (19 December)
+- Measurement, first step: the agent-mechanism probe ran (7 of 7 calls returned; every agent held only its reply-delivery tool; no instruction line reached any agent; no tool was executed). Two differences in how the newer harness writes transcripts are being taken into the shape rules in a small round after the current cleanup round.
+- The label closure is frozen at the 2,200-token version (167 closure files and 79 request-shaping files; the check against the freeze is clean).
+- A counts-only survey of the surviving sources found 8,045 of the earlier 11,993 strings for the seen list and 265 of the earlier 3,112 regression rows; the rest was lost on 10 December.
+- Cleanup round (wave seven) and the backup check's third hardening round are running. Hourly backup through the checked route continues (234 tool files at 08:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
