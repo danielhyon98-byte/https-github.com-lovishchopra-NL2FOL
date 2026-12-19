@@ -5198,3 +5198,9 @@ Measured results only.
 - A counts-only survey of the surviving sources found 8,045 of the earlier 11,993 strings for the seen list and 265 of the earlier 3,112 regression rows; the rest was lost on 10 December.
 - Cleanup round (wave seven) and the backup check's third hardening round are running. Hourly backup through the checked route continues (234 tool files at 08:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 10:00 UTC (19 December)
+- Measurement preparation: the inputs for writing the new test sets are prepared and independently recomputed (a seen list of 8,217 strings including the repository's commit messages, 38 writer briefs, a regression set of 265 rows, 8 subjects with marking hosts); every command line is parsed and none is run yet.
+- Cleanup round (wave seven) and the backup check's third hardening round are running.
+- Hourly backup through the checked route continues (255 tool files at 09:01 UTC, clean; the check now also covers the probe's 7 replies).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
