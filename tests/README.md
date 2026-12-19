@@ -5274,3 +5274,8 @@ Measured results only.
 - Cleanup round (wave seven): the recording side passed its review (the dry run's attempt-1 route is built; whole scratch suite 4,371 passed, 0 failed; 79 of 79 planted defects caught). The pilot side's runbook checker is being rebuilt to accept only the command forms the documents use, under this evening's rulings, in a second follow-up round; the wave gate follows.
 - Hourly backup through the hardened checked route continues (264 tool files at 22:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 00:00 UTC (20 December)
+- Cleanup round (wave seven), second follow-up: the pilot side's runbook checker is being rebuilt to accept only the command forms the documents use; the recording side is fixing two small items (a statement brought in line with a ruling, and one test that failed under machine load); the wave gate follows.
+- Hourly backup through the hardened checked route continues (264 tool files at 23:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
