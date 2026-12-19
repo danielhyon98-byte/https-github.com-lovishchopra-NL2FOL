@@ -5244,3 +5244,8 @@ Measured results only.
 - Cleanup round (wave seven): the pilot side's last fix round is running (landing its statistics change under this afternoon's ruling); the recording side's one remaining finding (the dry run's route for attempt-1 requests, which predates this round) is ruled to be built in a short follow-up round.
 - Hourly backup through the hardened checked route continues (259 tool files at 16:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 18:00 UTC (19 December)
+- Cleanup round (wave seven): the pilot side's last fix passed the whole scratch suite (4,099 passed, 0 failed) and is in its final reviews; the recording side's remaining item follows in a short follow-up round.
+- Hourly backup through the hardened checked route continues (259 tool files at 17:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
