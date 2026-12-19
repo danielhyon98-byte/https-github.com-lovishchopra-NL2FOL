@@ -5175,3 +5175,8 @@ Measured results only.
 - Rebuilt measurement tools, wave six extra round: the measurement side's extra fix is done (159 of 159 planted defects caught); the recording side's extra fix is at its gate. Then one re-check each and the wave gate.
 - Hourly backup through the checked route continues (230 tool files at 04:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 06:00 UTC (19 December)
+- Rebuilt measurement tools, wave six extra round: both extra fixes are done; the whole scratch suite passes (3,647 passed with the one expected failure, 0 failed) and 159 of 159 and 128 of 128 planted defects are caught. The two re-checks are running; the wave gate follows. A machine restart at about 05:11 UTC lost no files; the round resumed by itself.
+- Hourly backup through the checked route continues (233 tool files at 05:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
