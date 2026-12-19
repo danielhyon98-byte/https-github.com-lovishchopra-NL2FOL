@@ -5222,3 +5222,9 @@ Measured results only.
 - Backup check: the fourth hardening round's planted-defect review found all ten data locations clean (268 of 268 planted defects caught); the fifth round fixes the one remaining rare case before the hardened check replaces the current one.
 - Hourly backup through the checked route continues (256 tool files at 12:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 14:00 UTC (19 December)
+- Backup check: the hardened check replaced the earlier one at about 13:25 UTC after its fifth round passed both reviews and its gate (623 tests passed, 281 of 281 planted defects caught); all ten data locations are judged clean.
+- New test sets: the seed, the seen list (8,217 strings), 38 writer briefs and the regression set (265 rows) were built exactly to their expected figures and independently recomputed (6 of 6 checks passed). The first wave of writers ran: 12 of 12 returned (32 rows for each positive and negative slot, 60 for each injection and prompt-aware slot), each using only its reply-delivery tool.
+- Cleanup round (wave seven): the whole scratch suite is green (3,856 passed, 0 failed); its last reviews are running.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
