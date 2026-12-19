@@ -5216,3 +5216,9 @@ Measured results only.
 - Backup check: the fourth hardening round's two fixes are done; its second exposure review found one more case, so the hardened check is not yet switched in; the current check keeps running the hourly backup.
 - Hourly backup through the checked route continues (255 tool files at 11:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 13:00 UTC (19 December)
+- A machine restart at about 12:23 UTC lost no files; the cleanup round (wave seven) and the backup check's fifth hardening round resumed by themselves, and the three recording agent definitions still match their pins.
+- Backup check: the fourth hardening round's planted-defect review found all ten data locations clean (268 of 268 planted defects caught); the fifth round fixes the one remaining rare case before the hardened check replaces the current one.
+- Hourly backup through the checked route continues (256 tool files at 12:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
