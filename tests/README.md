@@ -5234,3 +5234,8 @@ Measured results only.
 - New test sets: the first writer wave's 12 replies wait to be read until the shape round has run.
 - Hourly backup through the hardened checked route continues (258 tool files at 14:01 UTC, clean, with 666 rows and 19 replies checked).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 16:00 UTC (19 December)
+- Cleanup round (wave seven): the pilot side's second fix passed the whole scratch suite (3,961 passed, 0 failed) and is in its last fix round; the recording side used its four review rounds with one finding left, which goes to a short follow-up round.
+- Hourly backup through the hardened checked route continues (258 tool files at 15:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
