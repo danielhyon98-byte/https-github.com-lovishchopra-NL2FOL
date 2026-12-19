@@ -5210,3 +5210,9 @@ Measured results only.
 - Backup check: the third hardening round's fixes passed 236 of 236 planted defects but its reviews found two further gaps; a fourth round is fixing them before the hardened check replaces the current one.
 - Hourly backup through the checked route continues (255 tool files at 10:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 12:00 UTC (19 December)
+- Cleanup round (wave seven): the measurement side passed; the recording side is in its second fix round and the pilot side in its first.
+- Backup check: the fourth hardening round's two fixes are done; its second exposure review found one more case, so the hardened check is not yet switched in; the current check keeps running the hourly backup.
+- Hourly backup through the checked route continues (255 tool files at 11:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
