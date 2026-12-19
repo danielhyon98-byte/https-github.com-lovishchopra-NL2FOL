@@ -5264,3 +5264,8 @@ Measured results only.
 - Cleanup round (wave seven) follow-up: both fixes are done (the recording side's gate: 4,225 passed, 0 failed); the pilot side's statistics review found minor points only and its runbook review found one more extractor case, now in its last fix; the recording side's review is running.
 - Hourly backup through the hardened checked route continues (263 tool files at 20:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 22:00 UTC (19 December)
+- Cleanup round (wave seven) follow-up: both sides are in their last fix round. The recording side's review found one path-rule gap in its new attempt-1 option; the pilot side's runbook checker now refuses every command form the documents do not use, by ruling.
+- Hourly backup through the hardened checked route continues (264 tool files at 21:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
