@@ -5228,3 +5228,9 @@ Measured results only.
 - New test sets: the seed, the seen list (8,217 strings), 38 writer briefs and the regression set (265 rows) were built exactly to their expected figures and independently recomputed (6 of 6 checks passed). The first wave of writers ran: 12 of 12 returned (32 rows for each positive and negative slot, 60 for each injection and prompt-aware slot), each using only its reply-delivery tool.
 - Cleanup round (wave seven): the whole scratch suite is green (3,856 passed, 0 failed); its last reviews are running.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 15:00 UTC (19 December)
+- Cleanup round (wave seven): the recording side is in its third fix round and the pilot side in its second; one ruling this hour lets the pilot side's statistics change land.
+- New test sets: the first writer wave's 12 replies wait to be read until the shape round has run.
+- Hourly backup through the hardened checked route continues (258 tool files at 14:01 UTC, clean, with 666 rows and 19 replies checked).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
