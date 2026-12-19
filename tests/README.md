@@ -5165,3 +5165,8 @@ Measured results only.
 - Rebuilt measurement tools, wave six: the measurement side passed its fourth review with minor problems only (verified); the recording and S6 sides are in their third fix rounds. A machine restart at about 02:35 UTC lost no files; the wave resumed from its finished steps.
 - Hourly backup through the checked route continues (226 tool files at 02:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 04:00 UTC (19 December)
+- Rebuilt measurement tools, wave six: after four reviews the measurement and S6 sides pass with minor findings only; the recording side has one major problem left (a test-harness edge case in tracking forked processes). One extra fix round for it and two hardening items on the measurement side started at 03:53 UTC, followed by re-checks and the wave gate.
+- Hourly backup through the checked route continues (226 tool files at 03:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
