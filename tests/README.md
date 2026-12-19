@@ -5204,3 +5204,9 @@ Measured results only.
 - Cleanup round (wave seven) and the backup check's third hardening round are running.
 - Hourly backup through the checked route continues (255 tool files at 09:01 UTC, clean; the check now also covers the probe's 7 replies).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 11:00 UTC (19 December)
+- Cleanup round (wave seven): the measurement side passed its review; the recording and pilot sides are in their first fix round (two findings each; one needed a ruling, now given).
+- Backup check: the third hardening round's fixes passed 236 of 236 planted defects but its reviews found two further gaps; a fourth round is fixing them before the hardened check replaces the current one.
+- Hourly backup through the checked route continues (255 tool files at 10:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
