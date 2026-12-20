@@ -5340,3 +5340,8 @@ Measured results only.
 - Wave eight: the shape round's third review found one more major point; its third fix round is running, with one more review after it. The cleanup lane passed earlier; one wave gate covers both lanes.
 - Hourly backup through the hardened checked route continues (280 tool files at 11:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 13:00 UTC (20 December)
+- Wave eight: the shape round passed its fourth review (only two minor points left; its third fix ran the whole scratch suite green and caught 69 of 69 planted defects). Both owners have now passed, and the wave gate over both is running.
+- Hourly backup through the hardened checked route continues (280 tool files at 12:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
