@@ -5309,3 +5309,8 @@ Measured results only.
 - Cleanup round (wave seven): the pilot side passed its review under this morning's ruling (whole scratch suite 5,306 passed, 0 failed; 345 of 345 planted defects caught; the review left only minor points). Both sides have now passed; the final synchronisation of the documents is running, then the wave gate.
 - Hourly backup through the hardened checked route continues (269 tool files at 05:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 07:00 UTC (20 December)
+- Cleanup round (wave seven): both sides passed their reviews; the final synchronisation of the documents found nothing to change, and the wave gate (whole scratch suite, every pin file, the name and layout rules, the planted defects) is running. The next wave (the shape round, with a second lane for the cleanup round's five minor points) is prepared.
+- Hourly backup through the hardened checked route continues (269 tool files at 06:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
