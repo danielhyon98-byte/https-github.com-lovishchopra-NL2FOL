@@ -5358,3 +5358,9 @@ Measured results only.
 - The command file for the first wave of new test rows passed its second round of checks with minor points only (its two new counting helpers reviewed on hostile stand-ins); a last fix and check are running.
 - Hourly backup through the hardened checked route continues (282 tool files at 14:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 16:00 UTC (20 December)
+- Last small round for the remaining minor points: both owners passed their independent reviews on the first round (two minor notes in each of the three lenses); the round's gate, which is also the suite run against the new shape record, is running.
+- The command file for the first wave of new test rows (format check, overlap exclusion, sizing) was accepted after two rounds of independent checks; it runs after that gate.
+- Hourly backup through the hardened checked route continues (282 tool files at 15:02 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
