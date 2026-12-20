@@ -5320,3 +5320,8 @@ Measured results only.
 - Wave eight started at 07:14 UTC with two owners side by side: the shape round (the transcript reader accepts exactly the harness's current form and nothing wider) and the cleanup round's five minor points; each has its own reviews, then one wave gate.
 - Hourly backup through the hardened checked route continues (269 tool files at 07:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 09:00 UTC (20 December)
+- Wave eight: the cleanup lane passed its reviews on the first round (whole scratch suite 5,475 passed, 0 failed; 364 of 364 planted defects caught; five minor points left). The shape round's first review found one major point (the reader accepts one harness row type wider than observed) and two minor ones; its first fix round is running. One wave gate covers both lanes.
+- Hourly backup through the hardened checked route continues (277 tool files at 08:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
