@@ -5294,3 +5294,8 @@ Measured results only.
 - Cleanup round (wave seven), second follow-up: the recording side passed its review (one minor wording point left). The pilot side's third fix returned with its whole scratch suite green (4,809 passed, 0 failed) and 305 of 305 planted defects caught; its last review of this round is running; the wave gate follows.
 - Hourly backup through the hardened checked route continues (266 tool files at 02:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 04:00 UTC (20 December)
+- Cleanup round (wave seven): the recording side passed its review. The pilot side's runbook checker passed its whole scratch suite (4,809 passed, 0 failed; 305 of 305 planted defects caught), but its next review found six more command forms that bash runs differently from the checker's reading. Under this morning's ruling the checker now accepts only the documents' exact command lines, each confirmed by a sandboxed bash run with recording stand-ins; that fix round started at 03:50 UTC; the wave gate follows.
+- Hourly backup through the hardened checked route continues (266 tool files at 03:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
