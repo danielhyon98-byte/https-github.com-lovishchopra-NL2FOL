@@ -5352,3 +5352,9 @@ Measured results only.
 - A last small round for the nine remaining minor points is running; its whole-suite gate is also the suite run against the new shape record. The command file for the next step (the first wave of new test rows: format check, overlap exclusion, sizing) is being drafted and independently checked.
 - Hourly backup through the hardened checked route continues (281 tool files at 13:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 15:00 UTC (20 December)
+- Last small round for the nine remaining minor points: both owners' fixes returned with their whole scratch suites green (375 of 375 and 90 of 90 planted defects caught); their independent reviews are running, then the gate, which is also the suite run against the new shape record.
+- The command file for the first wave of new test rows passed its second round of checks with minor points only (its two new counting helpers reviewed on hostile stand-ins); a last fix and check are running.
+- Hourly backup through the hardened checked route continues (282 tool files at 14:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
