@@ -5400,3 +5400,8 @@ Measured results only.
 - Shape round for agents with no harness setup record: the shape lane's third fix returned (195 of 195 planted defects caught) and its fourth review is running; the round's gate follows if it passes. Every other field of the harness's prompt records was measured identical across eight runs and three agent types (hashes only), so the reader will compare each field exactly.
 - Hourly backup through the hardened checked route continues (289 tool files at 22:01 UTC, checked against 759 rows and 37 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 00:00 UTC (21 December)
+- Shape round for agents with no harness setup record: the residue lane passed; the shape lane closed every major point of its first three reviews (last whole-suite run 5,965 passed, 0 failed; 195 of 195 planted defects caught), and its fourth review left one point, an exact comparison of the other prompt-record fields, which a short follow-up round started at 23:17 UTC is adding; that round's gate covers both lanes' files.
+- Hourly backup through the hardened checked route continues (291 tool files at 23:01 UTC, checked against 759 rows and 37 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
