@@ -5390,3 +5390,8 @@ Measured results only.
 - Shape round for agents with no harness setup record: the shape lane's second review found two more major points and two minor ones; its second fix round is running, then a further review and the round's gate. The residue lane passed earlier.
 - Hourly backup through the hardened checked route continues (287 tool files at 20:01 UTC, checked against 759 rows and 37 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 22:00 UTC (20 December)
+- Shape round for agents with no harness setup record: the shape lane's second fix closed both earlier major points; its third review found one more major point and two minor ones, and its third fix round is running, with one more review after it. The residue lane passed earlier.
+- Hourly backup through the hardened checked route continues (288 tool files at 21:01 UTC, checked against 759 rows and 37 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
