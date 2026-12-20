@@ -5314,3 +5314,9 @@ Measured results only.
 - Cleanup round (wave seven): both sides passed their reviews; the final synchronisation of the documents found nothing to change, and the wave gate (whole scratch suite, every pin file, the name and layout rules, the planted defects) is running. The next wave (the shape round, with a second lane for the cleanup round's five minor points) is prepared.
 - Hourly backup through the hardened checked route continues (269 tool files at 06:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 08:00 UTC (20 December)
+- Cleanup round (wave seven) passed its wave gate: whole scratch suite 5,306 passed, 0 failed; every pin file intact; the name and layout rules hold; 447 of 447 planted defects caught across its three parts; every tool command line in the runbook and the capture design parsed by the tools' own argument parsers (95 of 95).
+- Wave eight started at 07:14 UTC with two owners side by side: the shape round (the transcript reader accepts exactly the harness's current form and nothing wider) and the cleanup round's five minor points; each has its own reviews, then one wave gate.
+- Hourly backup through the hardened checked route continues (269 tool files at 07:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
