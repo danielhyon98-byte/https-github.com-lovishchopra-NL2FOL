@@ -5284,3 +5284,8 @@ Measured results only.
 - Cleanup round (wave seven), second follow-up: both fixes have returned (the pilot side's runbook checker rebuilt to accept only the command forms the documents use; the recording side's statement and its test that failed under machine load) and their independent reviews are running; the wave gate follows.
 - Hourly backup through the hardened checked route continues (266 tool files at 00:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 02:00 UTC (20 December)
+- Cleanup round (wave seven), second follow-up: the recording side's review found one minor problem; the pilot side's reviews found one major and one minor problem in its runbook command checker, and its next fix is running; the wave gate follows.
+- Hourly backup through the hardened checked route continues (266 tool files at 01:03 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
