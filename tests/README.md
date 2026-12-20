@@ -5289,3 +5289,8 @@ Measured results only.
 - Cleanup round (wave seven), second follow-up: the recording side's review found one minor problem; the pilot side's reviews found one major and one minor problem in its runbook command checker, and its next fix is running; the wave gate follows.
 - Hourly backup through the hardened checked route continues (266 tool files at 01:03 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 03:00 UTC (20 December)
+- Cleanup round (wave seven), second follow-up: the recording side passed its review (one minor wording point left). The pilot side's third fix returned with its whole scratch suite green (4,809 passed, 0 failed) and 305 of 305 planted defects caught; its last review of this round is running; the wave gate follows.
+- Hourly backup through the hardened checked route continues (266 tool files at 02:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
