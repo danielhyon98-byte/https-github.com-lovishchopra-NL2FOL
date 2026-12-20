@@ -5364,3 +5364,9 @@ Measured results only.
 - The command file for the first wave of new test rows (format check, overlap exclusion, sizing) was accepted after two rounds of independent checks; it runs after that gate.
 - Hourly backup through the hardened checked route continues (282 tool files at 15:02 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 17:00 UTC (20 December)
+- The tool rebuild's last minor-point round passed its gate (whole scratch suite 5,735 passed, 0 failed; all 14 pin files intact; 465 of 465 planted defects caught); this was also the suite run against the new shape record.
+- New test sets: the first wave of rows was parsed and checked. After one re-ask of three writers whose harness setup record was missing, 476 of 496 written rows passed the format check, none overlapped text already seen, and both main sets kept 128 of 128 rows, so the second wave runs at the normal size; 20 rows are owed as top-ups. The second wave's 24 writers returned, but 11 of them also lack the setup record, a harness behaviour rather than a writer error: a short shape round (reading such an agent from its own transcript, exactly as observed) is running before those rows are read.
+- Hourly backup through the hardened checked route continues (282 tool files at 16:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
