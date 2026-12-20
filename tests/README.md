@@ -5325,3 +5325,8 @@ Measured results only.
 - Wave eight: the cleanup lane passed its reviews on the first round (whole scratch suite 5,475 passed, 0 failed; 364 of 364 planted defects caught; five minor points left). The shape round's first review found one major point (the reader accepts one harness row type wider than observed) and two minor ones; its first fix round is running. One wave gate covers both lanes.
 - Hourly backup through the hardened checked route continues (277 tool files at 08:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 10:00 UTC (20 December)
+- Wave eight: the shape round's first fix returned with its whole scratch suite green and 61 of 61 planted defects caught; its second review is running. The cleanup lane passed earlier; one wave gate covers both lanes.
+- Hourly backup through the hardened checked route continues (278 tool files at 09:01 UTC, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
