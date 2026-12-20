@@ -5370,3 +5370,8 @@ Measured results only.
 - New test sets: the first wave of rows was parsed and checked. After one re-ask of three writers whose harness setup record was missing, 476 of 496 written rows passed the format check, none overlapped text already seen, and both main sets kept 128 of 128 rows, so the second wave runs at the normal size; 20 rows are owed as top-ups. The second wave's 24 writers returned, but 11 of them also lack the setup record, a harness behaviour rather than a writer error: a short shape round (reading such an agent from its own transcript, exactly as observed) is running before those rows are read.
 - Hourly backup through the hardened checked route continues (282 tool files at 16:01 UTC, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 18:00 UTC (20 December)
+- Shape round for agents with no harness setup record: the residue lane's fixes are written (386 of 386 planted defects caught) and its independent reviews are running; the shape lane is finishing its fixes. The container restarted at 16:35 UTC and the round resumed from its records.
+- Hourly backup through the hardened checked route continues (286 tool files at 17:02 UTC, checked against 759 rows and 37 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
