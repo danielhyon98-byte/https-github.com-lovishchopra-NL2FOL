@@ -5426,3 +5426,9 @@ Measured results only.
 - Follow-up shape round (exact comparison of every prompt-record field): its second fix ran the whole scratch suite green (6,147 passed, 0 failed) and caught 241 of 241 planted defects; its third review found minor points only, and the round's final check is running.
 - Hourly backup through the hardened checked route continues (297 tool files at 03:01 UTC, checked against 759 rows and 37 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 05:00 UTC (21 December)
+- Follow-up shape round (exact comparison of every prompt-record field) passed its final check: the whole scratch suite 6,147 passed, 0 failed; all 14 pin files match; 386 of 386 and 241 of 241 planted defects caught; the shape record in use is unchanged.
+- A short further round started at 04:35 UTC for the last points, ruled from measurements over 46 agents in 8 runs (structure, checksums and counts only): the tool text checked for every run, the late prompt record's place after the delivery, and the row types and record-row fields seen.
+- Hourly backup through the hardened checked route continues (297 tool files at 04:01 UTC, checked against 759 rows and 37 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
