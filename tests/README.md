@@ -5432,3 +5432,8 @@ Measured results only.
 - A short further round started at 04:35 UTC for the last points, ruled from measurements over 46 agents in 8 runs (structure, checksums and counts only): the tool text checked for every run, the late prompt record's place after the delivery, and the row types and record-row fields seen.
 - Hourly backup through the hardened checked route continues (297 tool files at 04:01 UTC, checked against 759 rows and 37 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 06:00 UTC (21 December)
+- Last short shape round (tool text for every run, the late prompt record's place, row types and record-row fields): its writer ran the whole scratch suite green (6,291 passed, 0 failed) and caught 266 of 266 planted defects; its first independent review is running.
+- Hourly backup through the hardened checked route continues (303 tool files at 05:01 UTC, checked against 759 rows and 37 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
