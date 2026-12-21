@@ -5472,3 +5472,8 @@ Measured results only.
 - The 20 owed top-up rows of the first batch were written (4 writers); a trial parse keeps 18 of them; the real parse follows the fix round.
 - Hourly backup through the hardened checked route continues (312 tool files at 11:01 UTC, checked against 759 rows and 37 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 13:00 UTC (21 December)
+- Fix round for the harness-version check and the empty context field: its writer caught 322 of 322 planted defects; its third whole-suite gate is about 30% through with 0 failures; independent reviews follow.
+- Hourly backup through the hardened checked route continues (313 tool files at 12:01 UTC, checked against 1,560 rows and 45 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
