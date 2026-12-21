@@ -5448,3 +5448,8 @@ Measured results only.
 - Re-recording the shape from the real probe runs then found that the block-length check did not match the form the harness writes (one joined block after a 94-character block, measured on 32 of 32 runs with a cache record, lengths and checksums only); every such run failed it. Test copies with only that check corrected accept the real runs with no deviation and read all 24 agents of the second batch with no problem. A fix round for it started at 07:46 UTC; the shape in use stays unchanged until it passes.
 - Hourly backup through the hardened checked route continues (304 tool files at 07:01 UTC, checked against 759 rows and 37 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 09:00 UTC (21 December)
+- Fix round for the block-length check (the joined form the harness writes): its writer caught 299 of 299 planted defects, 44 of its 46 new tests fail on the tools as they were before, and its whole-suite gate is about 40% through with 0 failures; independent reviews follow.
+- Hourly backup through the hardened checked route continues (309 tool files at 08:01 UTC, checked against 759 rows and 37 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
