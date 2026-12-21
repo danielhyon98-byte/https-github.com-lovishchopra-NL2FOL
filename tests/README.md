@@ -5494,3 +5494,9 @@ Measured results only.
 - The weekly usage reached the planned 30% reserve line; steps that need agents wait for the owner's decision or the weekly reset.
 - Hourly backup through the hardened checked route continues (313 tool files at 15:01 UTC, checked against 1,560 rows and 45 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 17:00 UTC (21 December)
+- The second batch's owed top-up (2 rows) has its instructions and batch file built and checked, and its quota file written; it is not started, because the weekly usage is at the planned 30% reserve line and steps that need agents wait for the owner's decision or the weekly reset.
+- The test-set step holds 1,261 checked rows; nothing is running.
+- Hourly backup through the hardened checked route continues (313 tool files at 16:01 UTC, checked against 1,560 rows and 62 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
