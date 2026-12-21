@@ -5465,3 +5465,10 @@ Measured results only.
 - The second check found one more gap (the harness version is compared only for runs without a cache record); every run so far holds the same version (32 of 32 records, 642 of 642 rows), so current data are not affected; a short fix round for it is prepared.
 - Hourly backup through the hardened checked route continues (309 tool files at 10:01 UTC, checked against 759 rows and 37 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 12:00 UTC (21 December)
+- The whole scratch suite passed against the new shape record (6,344 passed, 0 failed); the pinned inputs of the test-set step were re-taken and every one of its 63 tool calls is accepted by the current tools.
+- Second batch of test rows parsed: 24 agents, 767 rows, no stop; two slots are one row short each. The counting step stopped on 28 rows that hold an empty context field; ruled as "no context", and the parser will drop the field (in the running fix round), after which the batch is parsed again.
+- The 20 owed top-up rows of the first batch were written (4 writers); a trial parse keeps 18 of them; the real parse follows the fix round.
+- Hourly backup through the hardened checked route continues (312 tool files at 11:01 UTC, checked against 759 rows and 37 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
