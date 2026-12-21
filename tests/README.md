@@ -5458,3 +5458,10 @@ Measured results only.
 - Fix round for the block-length check: its writer ran the whole scratch suite green (6,344 passed, 0 failed) and caught 299 of 299 planted defects; its first independent review found minor points only (3), so it passed its review; the round's final check is running.
 - Hourly backup through the hardened checked route continues (309 tool files at 09:01 UTC, checked against 759 rows and 37 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 11:00 UTC (21 December)
+- Fix round for the block-length check passed its final check: the whole scratch suite 6,344 passed, 0 failed; all 14 pin files match; 386 of 386 and 299 of 299 planted defects caught.
+- The shape re-recorded from the real probe runs is usable (7 agents, 0 deviations); an independent recompute matched all 612 of its figures, and every named hostile case of the second check was refused as it should be. It is now in use; the whole suite is running against it.
+- The second check found one more gap (the harness version is compared only for runs without a cache record); every run so far holds the same version (32 of 32 records, 642 of 642 rows), so current data are not affected; a short fix round for it is prepared.
+- Hourly backup through the hardened checked route continues (309 tool files at 10:01 UTC, checked against 759 rows and 37 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
