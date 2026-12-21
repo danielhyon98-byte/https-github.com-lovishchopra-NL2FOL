@@ -5487,3 +5487,10 @@ Measured results only.
 - Fix round for the harness-version check and the empty context field: its first independent review found one minor point only, so it passed its review; the round's final check is running.
 - Hourly backup through the hardened checked route continues (313 tool files at 14:01 UTC, checked against 1,560 rows and 45 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 16:00 UTC (21 December)
+- The last fix round of the measurement tools passed its final check: the whole scratch suite 6,409 passed, 0 failed; all 14 pin files match; 386 of 386 and 322 of 322 planted defects caught; the shape record in use unchanged.
+- Test rows: the first batch's top-ups were parsed (18 of 20 rows kept) and the second batch was parsed again (767 of 767 rows kept, no re-ask, no repeat of an earlier row); every check passed. The test-set step now holds 1,261 checked rows; 2 more top-up rows of the second batch are owed.
+- The weekly usage reached the planned 30% reserve line; steps that need agents wait for the owner's decision or the weekly reset.
+- Hourly backup through the hardened checked route continues (313 tool files at 15:01 UTC, checked against 1,560 rows and 45 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
