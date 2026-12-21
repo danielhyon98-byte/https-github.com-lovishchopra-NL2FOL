@@ -5421,3 +5421,8 @@ Measured results only.
 - A short further round is prepared for two points ruled on from measurements over 46 agents in 8 runs (structure and checksums only): the late prompt record's place after the delivery, and the tool text checked for every run.
 - Hourly backup through the hardened checked route continues (293 tool files at 02:01 UTC, checked against 759 rows and 37 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 04:00 UTC (21 December)
+- Follow-up shape round (exact comparison of every prompt-record field): its second fix ran the whole scratch suite green (6,147 passed, 0 failed) and caught 241 of 241 planted defects; its third review found minor points only, and the round's final check is running.
+- Hourly backup through the hardened checked route continues (297 tool files at 03:01 UTC, checked against 759 rows and 37 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
