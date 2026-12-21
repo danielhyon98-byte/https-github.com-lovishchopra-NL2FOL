@@ -5405,3 +5405,8 @@ Measured results only.
 - Shape round for agents with no harness setup record: the residue lane passed; the shape lane closed every major point of its first three reviews (last whole-suite run 5,965 passed, 0 failed; 195 of 195 planted defects caught), and its fourth review left one point, an exact comparison of the other prompt-record fields, which a short follow-up round started at 23:17 UTC is adding; that round's gate covers both lanes' files.
 - Hourly backup through the hardened checked route continues (291 tool files at 23:01 UTC, checked against 759 rows and 37 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 01:00 UTC (21 December)
+- Follow-up shape round (exact comparison of every prompt-record field): its fix ran the whole scratch suite green (6,064 passed, 0 failed) and caught 218 of 218 planted defects; its first review found one major point and five minor ones, and its first fix round is running.
+- Hourly backup through the hardened checked route continues (292 tool files at 00:01 UTC, checked against 759 rows and 37 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
