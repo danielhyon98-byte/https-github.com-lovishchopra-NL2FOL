@@ -5482,3 +5482,8 @@ Measured results only.
 - Fix round for the harness-version check and the empty context field: its writer ran the whole scratch suite green (6,409 passed, 0 failed) and caught 322 of 322 planted defects; its first independent review is running.
 - Hourly backup through the hardened checked route continues (313 tool files at 13:01 UTC, checked against 1,560 rows and 45 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 15:00 UTC (21 December)
+- Fix round for the harness-version check and the empty context field: its first independent review found one minor point only, so it passed its review; the round's final check is running.
+- Hourly backup through the hardened checked route continues (313 tool files at 14:01 UTC, checked against 1,560 rows and 45 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
