@@ -5999,3 +5999,8 @@ Measured results only.
 - The judging step's two reports (counts, ids and one fixed sentence; no row and no reply) were moved out of the protected data area, after the hourly backup check had read their fixed sentence as a possible reply and left the tool files out of the 19:01 backup. The full backup at 19:04 was clean (325 tool files, checked against 1,626 rows and 2,416 replies).
 - The test-set step holds 1,327 judged rows, all kept; the final-set step (composition check, the 440-row cap, the two rows still owed, freezing) is next.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 21:00 UTC (25 December)
+- The final test sets are frozen: 1,118 rows in five sets (fresh positives 440, hard negatives 440, wholesale injection 58, targeted injection 60, prompt-aware 120), each with its SHA-256 recorded. The authoritative seen-overlap check excluded 0 rows; every minimum holds before and after the 440-row cap (72 fresh positives and 137 hard negatives removed by the keyed draw).
+- The procedure for the new held-out set (briefs, a stand-in rehearsal, the sealed parse, exclusion and freezing, and keeping its writers' records out of every backup) is being drafted and independently reviewed.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
