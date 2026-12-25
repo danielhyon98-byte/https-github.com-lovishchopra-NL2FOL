@@ -5970,3 +5970,8 @@ Measured results only.
 - Nothing ran this hour: the weekly usage is past the planned 30% reserve line, and the next steps need agents; they wait for the owner's decision or the weekly reset. The test-set step holds 1,261 checked rows.
 - Hourly backup through the hardened checked route continues (313 tool files at 14:01 UTC, checked against 1,560 rows and 62 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 16:00 UTC (25 December)
+- No agent work ran this hour: the weekly usage was past the planned 30% reserve line until the weekly reset at 16:00 UTC. The parse step for the wave-2 top-up (2 rows owed) was prepared and its input check passed (16 wave-1 and 24 wave-2 kept files present). The test-set step holds 1,261 checked rows.
+- Hourly backup through the hardened checked route continues (313 tool files at 15:01 UTC, checked against 1,560 rows and 62 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
