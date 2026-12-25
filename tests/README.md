@@ -6009,3 +6009,8 @@ Measured results only.
 - The key step ran: the measurement key exists (fingerprint recorded; nothing of the key was printed), and the hourly backup check now also searches every backed-up tool file for it (325 files, clean).
 - The procedure for the new held-out set is in its first fix round after an independent review (3 major findings on correctness, 7 on sealing).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 23:00 UTC (25 December)
+- The procedure for the new held-out set was simplified: the checkpoint script stays unchanged, and each held-out writer run is listed when it starts, read as soon as it returns and then moved into the sealed area before any checkpoint can include it. The revised procedure is being independently reviewed for correctness and sealing.
+- The key scan of the first planning run's agent records found no trace of the measurement key.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
