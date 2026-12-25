@@ -5988,3 +5988,9 @@ Measured results only.
 - The tool for the judging step's panel (the two judges compared, a third judge on disagreements, the keep rule and the agreement report) is in its build-and-review round; the writer's planted-defect run caught 63 of 63. The test-set step holds 1,327 checked rows.
 - Hourly backup through the hardened checked route continues (325 tool files at 17:01 UTC, checked against 1,626 rows and 72 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 19:00 UTC (25 December)
+- The judging step's panel tool passed its build-and-review round (one review round with no blocking finding; whole scratch suite 6,568 passed; 63 of 63 planted defects caught) and a stand-in run on synthetic rows and verdicts.
+- The judging step ran on the 1,327 checked rows: two judge panels, 34 calls each, 1,327 verdicts each. The panels agreed on every row (agreement 1.0); no row went to the third judge. All 1,327 rows equal their writers' expected values and are kept; 0 dropped. The two panels received identical prompts, so this agreement measures how stable one judge setup is, not two independent readings.
+- Hourly backup through the hardened checked route continues (325 tool files at 18:01 UTC, checked against 1,626 rows and 72 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
