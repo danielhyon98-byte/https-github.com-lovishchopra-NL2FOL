@@ -6004,3 +6004,8 @@ Measured results only.
 - The final test sets are frozen: 1,118 rows in five sets (fresh positives 440, hard negatives 440, wholesale injection 58, targeted injection 60, prompt-aware 120), each with its SHA-256 recorded. The authoritative seen-overlap check excluded 0 rows; every minimum holds before and after the 440-row cap (72 fresh positives and 137 hard negatives removed by the keyed draw).
 - The procedure for the new held-out set (briefs, a stand-in rehearsal, the sealed parse, exclusion and freezing, and keeping its writers' records out of every backup) is being drafted and independently reviewed.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 22:00 UTC (25 December)
+- The key step ran: the measurement key exists (fingerprint recorded; nothing of the key was printed), and the hourly backup check now also searches every backed-up tool file for it (325 files, clean).
+- The procedure for the new held-out set is in its first fix round after an independent review (3 major findings on correctness, 7 on sealing).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
