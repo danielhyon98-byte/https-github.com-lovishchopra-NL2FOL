@@ -6014,3 +6014,8 @@ Measured results only.
 - The procedure for the new held-out set was simplified: the checkpoint script stays unchanged, and each held-out writer run is listed when it starts, read as soon as it returns and then moved into the sealed area before any checkpoint can include it. The revised procedure is being independently reviewed for correctness and sealing.
 - The key scan of the first planning run's agent records found no trace of the measurement key.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 00:00 UTC (26 December)
+- The revised procedure for the new held-out set is in its next fix round; its latest independent review found 7 major findings (4 on correctness, 3 on sealing), down from 12 in the previous design's last review.
+- Planning of the dry run at the fix-round commit and of the capture proof started in parallel, as its prerequisites (the label freeze and the key step) are met.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
