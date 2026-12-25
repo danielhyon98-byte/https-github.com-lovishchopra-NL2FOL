@@ -5983,3 +5983,8 @@ Measured results only.
 - The tool for the judging step's panel (the two judges compared, a third judge on disagreements, the keep rule and the agreement report) is being built and reviewed.
 - Hourly backup through the hardened checked route continues (313 tool files at 16:02 UTC, checked against 1,560 rows and 62 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 18:00 UTC (25 December)
+- The tool for the judging step's panel (the two judges compared, a third judge on disagreements, the keep rule and the agreement report) is in its build-and-review round; the writer's planted-defect run caught 63 of 63. The test-set step holds 1,327 checked rows.
+- Hourly backup through the hardened checked route continues (325 tool files at 17:01 UTC, checked against 1,626 rows and 72 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
