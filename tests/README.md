@@ -5975,3 +5975,11 @@ Measured results only.
 - No agent work ran this hour: the weekly usage was past the planned 30% reserve line until the weekly reset at 16:00 UTC. The parse step for the wave-2 top-up (2 rows owed) was prepared and its input check passed (16 wave-1 and 24 wave-2 kept files present). The test-set step holds 1,261 checked rows.
 - Hourly backup through the hardened checked route continues (313 tool files at 15:01 UTC, checked against 1,560 rows and 62 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 17:00 UTC (25 December)
+- The weekly usage reset at 16:00 UTC and agent work resumed, under the planned 30% reserve line for the new week.
+- A new harness version (2.1.358; the record held 2.1.353) blocked the wave-2 top-up's rows. The expected-shape record was re-made under the new version (7 probe calls, 0 deviations), passed two independent checks (750 of 750 fields recomputed equal; 210 of 210 synthetic cases as expected) and is in use.
+- The wave-2 top-up then gave 66 rows, all kept by the overlap check; the test-set step holds 1,327 checked rows.
+- The tool for the judging step's panel (the two judges compared, a third judge on disagreements, the keep rule and the agreement report) is being built and reviewed.
+- Hourly backup through the hardened checked route continues (313 tool files at 16:02 UTC, checked against 1,560 rows and 62 replies, clean).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
