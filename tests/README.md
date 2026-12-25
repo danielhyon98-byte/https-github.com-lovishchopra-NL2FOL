@@ -5994,3 +5994,8 @@ Measured results only.
 - The judging step ran on the 1,327 checked rows: two judge panels, 34 calls each, 1,327 verdicts each. The panels agreed on every row (agreement 1.0); no row went to the third judge. All 1,327 rows equal their writers' expected values and are kept; 0 dropped. The two panels received identical prompts, so this agreement measures how stable one judge setup is, not two independent readings.
 - Hourly backup through the hardened checked route continues (325 tool files at 18:01 UTC, checked against 1,626 rows and 72 replies, clean).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 20:00 UTC (25 December)
+- The judging step's two reports (counts, ids and one fixed sentence; no row and no reply) were moved out of the protected data area, after the hourly backup check had read their fixed sentence as a possible reply and left the tool files out of the 19:01 backup. The full backup at 19:04 was clean (325 tool files, checked against 1,626 rows and 2,416 replies).
+- The test-set step holds 1,327 judged rows, all kept; the final-set step (composition check, the 440-row cap, the two rows still owed, freezing) is next.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
