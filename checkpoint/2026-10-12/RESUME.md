@@ -1,5 +1,11 @@
 # Resume notes (16 Dec 2026): restored after the 10 Dec container loss; read this first. Older sections below are history.
 
+**FIRST, after any loss or restore of the scratchpad, before any other step of this file, any checkpoint build, any
+reader of workflow journals (presim.sh, status.py, watchdog scripts) and any hourly run: the held-out restore rule
+in the last section of this file ('Held-out lock'). It holds every build, then sets aside unread every workflow
+record folder newer than the restored checkpoint (rulings R-158 and R-159).**
+
+
 - 10 Dec 03:57 the container was replaced. Everything local was lost, including the measurement workspace C (stage 2b
   glue tools, freeze, keys, final sets, probe, capture and the labels recorded on 5-6 Dec) and every workflow journal.
   C was never in any checkpoint by design (keys and sealed sets), so it cannot come back.
@@ -601,6 +607,8 @@ This folder is everything needed to continue in a fresh container. It is pushed 
 
 ## 1. Restore (fresh container)
 
+Step 0, before every step below: the held-out restore rule in the last section ('Held-out lock').
+
 ```bash
 R=/home/user/https-github.com-lovishchopra-NL2FOL      # dev checkout (origin = danielhyon98-byte/...-NL2FOL)
 S=<this session's scratchpad directory>                  # the old one was /tmp/claude-0/-home-user/a7c3c8b5-0245-5e75-80f1-83ca77b220e6/scratchpad
@@ -801,13 +809,31 @@ S/wf/phase2/c3l/hw-run-ids.txt has a folder under the session's workflows folder
 restored scratchpad therefore never shows a lock, and the sealed root (S/wf/phase2/c3l/ho-sealed) and the held-out
 writers' runs are in no checkpoint.
 
-Restore rule (ruling R-158; no transcript is read): after a restore of the scratchpad while /root/.claude survived,
-before the first checkpoint build of any kind, and after stopping every running workflow (TaskStop), every entry
-directly under the session's workflows folder
-(/root/.claude/projects/-home-user/a7c3c8b5-0245-5e75-80f1-83ca77b220e6/subagents/workflows) whose own modification
-time, or that of any file directly in it, is later than the restored checkpoint's commit time minus 10 minutes is
-moved, unread and by its exact path, into S/wf/phase2/c3l/ho-sealed/quarantine/<name>/ (mode 0700), and the names
-are recorded in KNOWLEDGE/01-STATE.md; only then may builds run. Every held-out run folder that can still be under
-the workflows folder falls inside, because no build runs while the lock is held or while a listed held-out run
-folder is there. Other runs made after that checkpoint are quarantined too and stay on disk until a ruling releases
-them. S1h then starts again from HO-2 with new runs, under a ruling.
+Restore rule (rulings R-158 and R-159; no transcript is read). In this order, and before any build of any kind, any
+reader of workflow journals and any other step of section 1 that runs a script of the scratchpad:
+1. Hold: mkdir -p S/wf/phase2/c3l, then write a one-line file S/wf/phase2/c3l/hw-lock ("restore hold"). The restored
+   make_checkpoint.sh's hw_guard then refuses every build (exit 9), and hourly_ckpt.sh refuses anyway while
+   S/wf/phase2/c3l/.live is absent (no archive holds that file).
+2. Quiet: stop every running workflow (TaskStop by its task id), wait for each one's end notification, then wait until
+   no entry directly under the session's workflows folder
+   (/root/.claude/projects/-home-user/a7c3c8b5-0245-5e75-80f1-83ca77b220e6/subagents/workflows) and no file directly in
+   one has changed for 30 minutes (names and modification times only; nothing opened).
+3. Set aside: every such entry whose own modification time, or that of any file directly in it, is later than the
+   restored checkpoint's commit time minus 10 minutes is moved, unread and by its exact path, into
+   S/wf/phase2/c3l/sealed-quarantine/<name>/ (mode 0700; the name's sealed spelling keeps every tool and archive away);
+   each such name that is a run id (wf_ then letters, digits and hyphens) is appended to S/wf/phase2/c3l/hw-run-ids.txt,
+   so that the second guard holds every build if the harness makes the folder again; the names go to
+   KNOWLEDGE/01-STATE.md. A set-aside folder is released only by a ruling. The same is done, by name and time
+   only, for the harness's per-run state files (/root/.claude/projects/-home-user/a7c3c8b5-0245-5e75-80f1-83ca77b220e6/
+   workflows/<run id>.json) and the background tasks' output files (/tmp/claude-0/-home-user/a7c3c8b5-0245-5e75-80f1-
+   83ca77b220e6/tasks/<task id>.output) changed after that time: both hold copies of agent replies (ruling R-160), so
+   they are moved unread into S/wf/phase2/c3l/sealed-quarantine/ too, and never opened by anyone.
+4. Release: write S/wf/phase2/c3l/.live again, then remove the hold S/wf/phase2/c3l/hw-lock by its exact path. Builds
+   (only as bash S/hourly_ckpt.sh, which checks the guard again before its commit) and readers may then run. S1h
+   starts again from HO-2 with new runs, under a ruling.
+Why it is complete: the lock is taken only while no build runs, no build or commit runs while it is held, and after the
+unlock no build runs while a listed run's folder is under the workflows folder (both guards), so every held-out run
+folder that can be there at a restore was made or changed after the restored checkpoint's commit. Named limits:
+restore from the newest checkpoint only (an older one brings back older scripts and an older copy of this file); the
+rule assumes the machine clock does not step back; make_checkpoint.sh commit is never run on its own (only through
+hourly_ckpt.sh); a ckpt-glue staged build has no guard until the next ckpt-glue round carries both guards.

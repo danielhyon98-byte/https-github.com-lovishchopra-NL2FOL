@@ -6039,3 +6039,8 @@ Measured results only.
 - The held-out procedure is adopted for its run: its last confirming review left no major finding on correctness, and its one sealing finding was closed by a restore rule that reads no transcript (every workflow-record folder newer than the restored checkpoint is set aside unread before any build). Its lock tests pass 267 checks.
 - The first line of the procedure ran (the journal readers are paused); the stand-in rehearsal follows once an independent check of the restore rule returns.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 05:00 UTC (26 December)
+- The held-out procedure's stand-in rehearsal passed every step up to its final leak scan, which then found the stand-in marker in two kinds of harness file the procedure did not yet cover (a per-run state file and a background task's output file, three of each). That stop is the rehearsal working as intended: no real held-out row existed, nobody read those files and no backup takes them.
+- The procedure is being changed so that each run's state file and task output move into the sealed area with its run folder, under independent review; the rehearsal then runs again.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
