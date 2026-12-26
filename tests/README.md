@@ -6084,3 +6084,7 @@ Measured results only.
 ### Progress, 14:00 UTC (26 December)
 - The container restarted at 12:49 UTC with nothing lost; the running fix round of the dry-run procedure was resumed by the runtime and continues (its last finding: the checker's figures must be its own whole values).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 15:00 UTC (26 December)
+- The dry-run procedure's review round 13 left 2 major findings: three figures recorded the opposite way to their names, and a launch closed by a ruling no longer being read. Both are ruled for a general fix, and a fix round with an independent review is running.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
