@@ -6104,3 +6104,7 @@ Measured results only.
 ### Progress, 19:00 UTC (26 December)
 - The container restarted at 17:22 UTC with nothing lost; the dry-run procedure's last fix round was resumed by the runtime and continues, with its focused review to follow.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 20:00 UTC (26 December)
+- The dry-run procedure's focused review found no major correctness finding and one integrity finding (a late result after two rare faults could still pass); its small fix and the last focused review are running.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
