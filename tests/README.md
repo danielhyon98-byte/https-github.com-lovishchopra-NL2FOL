@@ -6044,3 +6044,8 @@ Measured results only.
 - The held-out procedure's stand-in rehearsal passed every step up to its final leak scan, which then found the stand-in marker in two kinds of harness file the procedure did not yet cover (a per-run state file and a background task's output file, three of each). That stop is the rehearsal working as intended: no real held-out row existed, nobody read those files and no backup takes them.
 - The procedure is being changed so that each run's state file and task output move into the sealed area with its run folder, under independent review; the rehearsal then runs again.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 06:00 UTC (26 December)
+- The held-out procedure's fix (each run's harness state file and task output move into the sealed area with its run folder, and the lock cannot be removed while one is left) is being drafted and independently reviewed; the stand-in rehearsal then runs again in a new folder.
+- The dry-run procedure's check recording was simplified: the first reading of each check decides, with exact words and recomputed figures equal to the record; anything else fails the attempt. The fix is under independent review.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
