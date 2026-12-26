@@ -6068,3 +6068,7 @@ Measured results only.
 - The first checkpoint after the held-out writing built normally; by member names, no backup (local or pushed) holds any part of the three held-out writer runs, which are only in the sealed area.
 - The dry-run procedure's redesigned check recording is being drafted and independently reviewed.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 11:00 UTC (26 December)
+- The dry-run procedure's redesign (the independent checker's verdict read from the harness's own record; the first reading decides) is in its next fix round; its first review found 4 major findings, all in recording a checker launch under a wrong id or part and in recovery after an unreadable record.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
