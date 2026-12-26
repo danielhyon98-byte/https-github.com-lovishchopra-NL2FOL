@@ -6118,3 +6118,8 @@ Measured results only.
 - The go/no-go suite passed: 6,568 passed, 1 xfailed, 0 failed, 0 errors (39 minutes).
 - The dry run's 11 stages all passed, with every figure as required and equal to its reference (0 failed, 0 differing); the main gate runs took 48 s each, under the 140 s time limit. The first independent check, of the dry part, follows after this hour.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 23:00 UTC (26 December)
+- The dry run's independent check passed: 17 of 17 judged parts reproduced (the one part ruled out of scope stays not shown) and all 104 figure pairs equal.
+- The capture proof's 28 stages all passed, with every figure as required and equal to its reference; the key scans of every output found nothing, and both records were written. The proof's own independent check follows after this hour.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
