@@ -6054,3 +6054,7 @@ Measured results only.
 - The held-out procedure's fix is in place: each run's harness state file and task output now move into the sealed area with its run folder, and the lock cannot be removed while any of the three is left. Its lock tests pass 423 checks; the second stand-in rehearsal has started in a new folder.
 - A session-history check was replaced by a rule: nobody reads the session's history on the service except the hourly usage reading, which is filtered to usage figures only.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 08:00 UTC (26 December)
+- The second stand-in rehearsal of the held-out procedure proved the fix: every count matched, and the stand-in marker was found in the run folder, state file and task output of each finished stand-in run and nowhere else in the harness's folders. Its last check (a dry run of the lock-removal test) stopped only on two background shell-task files of a planning run that was running alongside; the rehearsal is repeated once nothing else runs.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
