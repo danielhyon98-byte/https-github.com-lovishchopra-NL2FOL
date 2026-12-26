@@ -6108,3 +6108,8 @@ Measured results only.
 ### Progress, 20:00 UTC (26 December)
 - The dry-run procedure's focused review found no major correctness finding and one integrity finding (a late result after two rare faults could still pass); its small fix and the last focused review are running.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 21:00 UTC (26 December)
+- The dry-run procedure's plan was adopted after its last focused review found no major finding. Its schema trial passed (3 of 3 launches as wanted: 104 and 164 figure pairs, 0 format errors) and both pin checks passed (this branch differs from the verified code only in this file).
+- The go/no-go suite's first run ended at about 29% for a harness reason (a workflow agent cannot wait for a command the harness moves to the background); it is run again after this hour as the orchestrator's own background command.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
