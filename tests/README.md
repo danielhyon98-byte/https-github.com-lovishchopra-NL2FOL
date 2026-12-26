@@ -6080,3 +6080,7 @@ Measured results only.
 ### Progress, 13:00 UTC (26 December)
 - The dry-run procedure's redesign came down to one major finding after three independent review rounds (4, 3, then 1): figures holding lists or named counts must be the checker's own whole values, never filled into the record's layout. The fix is being made and reviewed once more.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 14:00 UTC (26 December)
+- The container restarted at 12:49 UTC with nothing lost; the running fix round of the dry-run procedure was resumed by the runtime and continues (its last finding: the checker's figures must be its own whole values).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
