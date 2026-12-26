@@ -6063,3 +6063,8 @@ Measured results only.
 - The new held-out set is written and frozen: 286 positive and 262 negative rows (the planned caps), with no overlap with any earlier set, the regression set or the known public strings. Its sixteen writers ran under the held-out lock for 4 minutes; every writer run's folder, harness state file and task output was moved into the sealed area, and the lock was removed only after every check passed. Only counts and file fingerprints were seen outside the sealed area.
 - The dry-run procedure's check recording is being redesigned so that the independent checker's verdict is read from the harness's own record; it is under independent review.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 10:00 UTC (26 December)
+- The first checkpoint after the held-out writing built normally; by member names, no backup (local or pushed) holds any part of the three held-out writer runs, which are only in the sealed area.
+- The dry-run procedure's redesigned check recording is being drafted and independently reviewed.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
