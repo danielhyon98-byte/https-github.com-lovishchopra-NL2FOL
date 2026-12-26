@@ -6088,3 +6088,7 @@ Measured results only.
 ### Progress, 15:00 UTC (26 December)
 - The dry-run procedure's review round 13 left 2 major findings: three figures recorded the opposite way to their names, and a launch closed by a ruling no longer being read. Both are ruled for a general fix, and a fix round with an independent review is running.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 16:00 UTC (26 December)
+- The dry-run procedure's fix round for review 13's two major findings (figure polarity; every launch read at every step) is still being drafted; its independent review follows.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
