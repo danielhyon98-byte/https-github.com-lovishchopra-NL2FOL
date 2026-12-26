@@ -6034,3 +6034,8 @@ Measured results only.
 - The held-out procedure built around the lock passed its independent reviews with no blocking or major finding left (major findings by round: 2, 2, 1, 0); its lock tests pass 164 checks. A short round closes the remaining minor findings before the stand-in rehearsal.
 - The checkpoint guard was extended: builds also stop while any listed held-out run folder is outside the sealed area, and on a malformed run list (9 stand-in cases and a live lock test as expected).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 04:00 UTC (26 December)
+- The held-out procedure is adopted for its run: its last confirming review left no major finding on correctness, and its one sealing finding was closed by a restore rule that reads no transcript (every workflow-record folder newer than the restored checkpoint is set aside unread before any build). Its lock tests pass 267 checks.
+- The first line of the procedure ran (the journal readers are paused); the stand-in rehearsal follows once an independent check of the restore rule returns.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
