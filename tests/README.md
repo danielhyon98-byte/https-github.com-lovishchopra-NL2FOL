@@ -6058,3 +6058,8 @@ Measured results only.
 ### Progress, 08:00 UTC (26 December)
 - The second stand-in rehearsal of the held-out procedure proved the fix: every count matched, and the stand-in marker was found in the run folder, state file and task output of each finished stand-in run and nowhere else in the harness's folders. Its last check (a dry run of the lock-removal test) stopped only on two background shell-task files of a planning run that was running alongside; the rehearsal is repeated once nothing else runs.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 09:00 UTC (26 December)
+- The new held-out set is written and frozen: 286 positive and 262 negative rows (the planned caps), with no overlap with any earlier set, the regression set or the known public strings. Its sixteen writers ran under the held-out lock for 4 minutes; every writer run's folder, harness state file and task output was moved into the sealed area, and the lock was removed only after every check passed. Only counts and file fingerprints were seen outside the sealed area.
+- The dry-run procedure's check recording is being redesigned so that the independent checker's verdict is read from the harness's own record; it is under independent review.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
