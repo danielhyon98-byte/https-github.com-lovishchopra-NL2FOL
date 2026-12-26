@@ -799,6 +799,15 @@ Read STANDING_INSTRUCTIONS.md (in tools.tar.xz) first; it holds every standing i
 No checkpoint is built while the held-out lock (S/wf/phase2/c3l/hw-lock) is held or while a run listed in
 S/wf/phase2/c3l/hw-run-ids.txt has a folder under the session's workflows folder (make_checkpoint.sh's hw_guard). A
 restored scratchpad therefore never shows a lock, and the sealed root (S/wf/phase2/c3l/ho-sealed) and the held-out
-writers' runs are in no checkpoint. After a restore, judge from the orchestrator's own transcript: a "lock taken at"
-line (s1h.sh lock) with no later "held-out lock removed" line (s1h.sh unlock) means the held-out writing was under way
-and its runs are lost with the old machine; S1h then starts again from HO-2 with new runs, under a ruling.
+writers' runs are in no checkpoint.
+
+Restore rule (ruling R-158; no transcript is read): after a restore of the scratchpad while /root/.claude survived,
+before the first checkpoint build of any kind, and after stopping every running workflow (TaskStop), every entry
+directly under the session's workflows folder
+(/root/.claude/projects/-home-user/a7c3c8b5-0245-5e75-80f1-83ca77b220e6/subagents/workflows) whose own modification
+time, or that of any file directly in it, is later than the restored checkpoint's commit time minus 10 minutes is
+moved, unread and by its exact path, into S/wf/phase2/c3l/ho-sealed/quarantine/<name>/ (mode 0700), and the names
+are recorded in KNOWLEDGE/01-STATE.md; only then may builds run. Every held-out run folder that can still be under
+the workflows folder falls inside, because no build runs while the lock is held or while a listed held-out run
+folder is there. Other runs made after that checkpoint are quarantined too and stay on disk until a ruling releases
+them. S1h then starts again from HO-2 with new runs, under a ruling.
