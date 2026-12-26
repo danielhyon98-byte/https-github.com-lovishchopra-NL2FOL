@@ -6096,3 +6096,7 @@ Measured results only.
 ### Progress, 17:00 UTC (26 December)
 - The dry-run procedure's fix round for review 13's two major findings continues, with its independent review to follow.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 18:00 UTC (26 December)
+- The dry-run procedure's review round 15 found no major correctness finding and 2 integrity findings that only follow a system fault and fail safe. A last fix round is running, followed by one focused review of its changes; only a possible false pass, or a step a sound run cannot pass, counts as major. Other faults become stated limits.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
