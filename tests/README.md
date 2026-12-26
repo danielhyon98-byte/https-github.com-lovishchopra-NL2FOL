@@ -6072,3 +6072,7 @@ Measured results only.
 ### Progress, 11:00 UTC (26 December)
 - The dry-run procedure's redesign (the independent checker's verdict read from the harness's own record; the first reading decides) is in its next fix round; its first review found 4 major findings, all in recording a checker launch under a wrong id or part and in recovery after an unreadable record.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 12:00 UTC (26 December)
+- The dry-run procedure's redesign is in its second independent review round after the first fix round closed the four launch-bookkeeping findings.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
