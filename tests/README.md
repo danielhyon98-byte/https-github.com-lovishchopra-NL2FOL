@@ -6019,3 +6019,8 @@ Measured results only.
 - The revised procedure for the new held-out set is in its next fix round; its latest independent review found 7 major findings (4 on correctness, 3 on sealing), down from 12 in the previous design's last review.
 - Planning of the dry run at the fix-round commit and of the capture proof started in parallel, as its prerequisites (the label freeze and the key step) are met.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 01:00 UTC (26 December)
+- Keeping the held-out writers' records out of every backup now rests on one lock: while it is held, every checkpoint build stops before writing anything (tested: an hourly and a staged build both stop and change nothing). The held-out procedure is being revised around it and independently reviewed.
+- The dry-run procedure's first draft covers 35 stages, all of which passed on synthetic stand-in data; its independent reviews are running.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
