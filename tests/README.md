@@ -6024,3 +6024,8 @@ Measured results only.
 - Keeping the held-out writers' records out of every backup now rests on one lock: while it is held, every checkpoint build stops before writing anything (tested: an hourly and a staged build both stop and change nothing). The held-out procedure is being revised around it and independently reviewed.
 - The dry-run procedure's first draft covers 35 stages, all of which passed on synthetic stand-in data; its independent reviews are running.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 02:00 UTC (26 December)
+- The first full checkpoint with the held-out lock check in place built and pushed normally (no lock was set); its backup check was clean (325 tool files against 1,626 rows and 2,419 replies, and the key).
+- The dry-run procedure's first independent review found 2 blocking and 8 major findings, which are being fixed; the held-out procedure's revision around the lock is under review.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
