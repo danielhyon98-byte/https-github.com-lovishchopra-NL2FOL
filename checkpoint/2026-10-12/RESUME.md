@@ -793,3 +793,12 @@ Read STANDING_INSTRUCTIONS.md (in tools.tar.xz) first; it holds every standing i
   speeds up hot paths with no reading changed, checker re-measures under two-process load + readings diff on all recorded
   rounds) -> then resume Workflow({scriptPath: S/wf-scripts/fix-c3e.js, resumeFromRunId: "wf_1fbfc32b-415"}) (cached up to
   repair 2; the verify after repair 2 runs live on the stabilised tree) -> commit -> pushcheck-c3e (ready) -> handoff-c3e.
+
+## Held-out lock (rulings R-155 and R-157, 26 Dec)
+
+No checkpoint is built while the held-out lock (S/wf/phase2/c3l/hw-lock) is held or while a run listed in
+S/wf/phase2/c3l/hw-run-ids.txt has a folder under the session's workflows folder (make_checkpoint.sh's hw_guard). A
+restored scratchpad therefore never shows a lock, and the sealed root (S/wf/phase2/c3l/ho-sealed) and the held-out
+writers' runs are in no checkpoint. After a restore, judge from the orchestrator's own transcript: a "lock taken at"
+line (s1h.sh lock) with no later "held-out lock removed" line (s1h.sh unlock) means the held-out writing was under way
+and its runs are lost with the old machine; S1h then starts again from HO-2 with new runs, under a ruling.

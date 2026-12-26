@@ -6029,3 +6029,8 @@ Measured results only.
 - The first full checkpoint with the held-out lock check in place built and pushed normally (no lock was set); its backup check was clean (325 tool files against 1,626 rows and 2,419 replies, and the key).
 - The dry-run procedure's first independent review found 2 blocking and 8 major findings, which are being fixed; the held-out procedure's revision around the lock is under review.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 03:00 UTC (26 December)
+- The held-out procedure built around the lock passed its independent reviews with no blocking or major finding left (major findings by round: 2, 2, 1, 0); its lock tests pass 164 checks. A short round closes the remaining minor findings before the stand-in rehearsal.
+- The checkpoint guard was extended: builds also stop while any listed held-out run folder is outside the sealed area, and on a malformed run list (9 stand-in cases and a live lock test as expected).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
