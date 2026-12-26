@@ -608,6 +608,9 @@ This folder is everything needed to continue in a fresh container. It is pushed 
 ## 1. Restore (fresh container)
 
 Step 0, before every step below: the held-out restore rule in the last section ('Held-out lock').
+Then, while S/wf/phase2/c3l/hw-run-ids.txt is not empty: the pinned `s1h.sh left-check` line at every session start
+or restore and before any workflow launch (ruling R-162); and nobody reads this session's events except usage
+readings with kinds ["rate_limit_event"].
 
 ```bash
 R=/home/user/https-github.com-lovishchopra-NL2FOL      # dev checkout (origin = danielhyon98-byte/...-NL2FOL)

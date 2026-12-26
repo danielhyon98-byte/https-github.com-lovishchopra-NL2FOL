@@ -6049,3 +6049,8 @@ Measured results only.
 - The held-out procedure's fix (each run's harness state file and task output move into the sealed area with its run folder, and the lock cannot be removed while one is left) is being drafted and independently reviewed; the stand-in rehearsal then runs again in a new folder.
 - The dry-run procedure's check recording was simplified: the first reading of each check decides, with exact words and recomputed figures equal to the record; anything else fails the attempt. The fix is under independent review.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 07:00 UTC (26 December)
+- The held-out procedure's fix is in place: each run's harness state file and task output now move into the sealed area with its run folder, and the lock cannot be removed while any of the three is left. Its lock tests pass 423 checks; the second stand-in rehearsal has started in a new folder.
+- A session-history check was replaced by a rule: nobody reads the session's history on the service except the hourly usage reading, which is filtered to usage figures only.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
