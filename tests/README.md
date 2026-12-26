@@ -6076,3 +6076,7 @@ Measured results only.
 ### Progress, 12:00 UTC (26 December)
 - The dry-run procedure's redesign is in its second independent review round after the first fix round closed the four launch-bookkeeping findings.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 13:00 UTC (26 December)
+- The dry-run procedure's redesign came down to one major finding after three independent review rounds (4, 3, then 1): figures holding lists or named counts must be the checker's own whole values, never filled into the record's layout. The fix is being made and reviewed once more.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
