@@ -6127,3 +6127,7 @@ Measured results only.
 ### Progress, 00:00 UTC (27 December)
 - The capture proof's first independent check reproduced every item with every figure pair equal, but failed its attempt on one self-report entry (one item described as "run again" while it listed one run as not repeated). As the procedure requires, a second attempt started from the last stage, which passed again; a new independent check of the proof follows after this hour and must pass on its own.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 01:00 UTC (27 December)
+- The dry run and the capture proof are finished at the verified code with the 2,200-token label limit: the go/no-go suite passed (6,568 passed, 1 xfailed, 0 failed); all 39 stages passed with every figure as required and equal to its reference; the dry run's independent check reproduced 17 of 17 judged parts (104 figure pairs equal) and the proof's, on its second attempt, 16 of 16 (164 pairs equal). The proof's first attempt failed on one self-report entry and stays on record. Not made, and not to be read as shown: the per-request label comparison.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
