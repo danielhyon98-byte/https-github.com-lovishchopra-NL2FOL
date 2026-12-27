@@ -6196,3 +6196,9 @@ Measured results only.
 - The concurrency probe ran: 30 label requests in three batches of 10 launched together; all three returned 10 of 10 with no error, finishing within 10 seconds of the launch, with nothing else running.
 - Next: the probe's extraction and its independent check, then the rates and the go or no-go decision for the full recording.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 15:00 UTC (27 December)
+- The pilot's labels are bound and checked: 70 genuine labels across 8 rounds, the binding's independent check passed 21 of 21 items, and a sweep of 24 transcript directories found no key.
+- The gate computation stopped on a tool defect, not a pilot failure: one cross-check assumed every label has a request, while one documented label is over the length limit and by design has none (69 of 70 labels valid, 63 needed; measured speed ratio 3.2, 2.5 needed).
+- Next: an independent sweep of the remaining gate steps, then the fix with regression tests and review, the full test suite, and the gate computation again.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
