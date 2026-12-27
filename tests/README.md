@@ -6150,3 +6150,8 @@ Measured results only.
 - The pilot's preflight passed (29 of 29 items recomputed by an independent check), and the listings step passed (26 of 26; all 8 rounds listed with the expected request counts, re-listed byte-identical by the check).
 - The synthetic-answer step stopped safely: a runbook command lacked the folder its tool writes into, and the tool refused, writing nothing. A glue round now sweeps every later step for that class of defect before the fix is made, reviewed and pinned.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 06:00 UTC (27 December)
+- A read-only sweep of the pilot's later steps (5 independent finders, 1 adversarial verifier) confirmed 21 runbook lines that could not work as written, plus 2 more: missing output folders, re-ask commands lacking a required argument, conditional lines run unconditionally, and check lines that did not match a tool's real output.
+- The fixes are ruled; a writer makes them with a test that fails before and passes after, then a focused review, the whole scratch suite and a new pin follow before the pilot goes on.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
