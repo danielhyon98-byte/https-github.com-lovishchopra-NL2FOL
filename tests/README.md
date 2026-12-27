@@ -6207,3 +6207,8 @@ Measured results only.
 - An independent sweep of the remaining gate steps (four finders and an adversarial verifier) confirmed five defects that would have stopped or misjudged the gate's rerun, and found one more; its end-to-end dry run with the fixes applied runs the remaining steps as written.
 - The fix order is set: six corrections made in place, with regression tests that must fail on the old code and pass on the new.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 17:00 UTC (27 December)
+- The fixes to the gate steps are written: 27 new regression tests fail on the old code (24 of 27) and pass on the fixed code, every existing test group run passes, and a trial run of the fixed gate on the pilot's data exits with no failures.
+- Next: the fixes' independent review (correctness and integrity), the full test suite, then the gate computation again.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
