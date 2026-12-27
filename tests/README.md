@@ -6135,3 +6135,8 @@ Measured results only.
 ### Progress, 02:00 UTC (27 December)
 - The pilot runbook's readiness review against the current harness found 10 distinct major findings (for example, agents told to run the 39-minute suite, a five-hour usage figure the events no longer carry, and no harness-build check before recordings). They are being fixed in one tools-and-runbook round with a focused independent review, before the pilot's go/no-go.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 03:00 UTC (27 December)
+- The pilot's tools-and-runbook fix round passed its focused independent review with no major finding (57 new tool tests; 16 pins files, 428 lines, all OK).
+- The pilot's go/no-go has started: its preconditions hold and its run folder, pins check and baselines are recorded; the whole scratch suite runs after this hour as its last line.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
