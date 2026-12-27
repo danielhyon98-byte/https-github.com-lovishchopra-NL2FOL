@@ -6123,3 +6123,7 @@ Measured results only.
 - The dry run's independent check passed: 17 of 17 judged parts reproduced (the one part ruled out of scope stays not shown) and all 104 figure pairs equal.
 - The capture proof's 28 stages all passed, with every figure as required and equal to its reference; the key scans of every output found nothing, and both records were written. The proof's own independent check follows after this hour.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 00:00 UTC (27 December)
+- The capture proof's first independent check reproduced every item with every figure pair equal, but failed its attempt on one self-report entry (one item described as "run again" while it listed one run as not repeated). As the procedure requires, a second attempt started from the last stage, which passed again; a new independent check of the proof follows after this hour and must pass on its own.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
