@@ -6145,3 +6145,8 @@ Measured results only.
 - The pilot's go/no-go passed: the whole scratch suite gave 6,665 passed, 1 xfailed, 0 failed, 0 errors (37.6 minutes; the previous 6,568 plus the fix round's 97 new tests), and every pins file checks. The pilot's own pin covers 280 files.
 - The pilot's preflight (an operator agent and an independent check agent) follows after this hour.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 05:00 UTC (27 December)
+- The pilot's preflight passed (29 of 29 items recomputed by an independent check), and the listings step passed (26 of 26; all 8 rounds listed with the expected request counts, re-listed byte-identical by the check).
+- The synthetic-answer step stopped safely: a runbook command lacked the folder its tool writes into, and the tool refused, writing nothing. A glue round now sweeps every later step for that class of defect before the fix is made, reviewed and pinned.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
