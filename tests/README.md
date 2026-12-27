@@ -6155,3 +6155,8 @@ Measured results only.
 - A read-only sweep of the pilot's later steps (5 independent finders, 1 adversarial verifier) confirmed 21 runbook lines that could not work as written, plus 2 more: missing output folders, re-ask commands lacking a required argument, conditional lines run unconditionally, and check lines that did not match a tool's real output.
 - The fixes are ruled; a writer makes them with a test that fails before and passes after, then a focused review, the whole scratch suite and a new pin follow before the pilot goes on.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 07:00 UTC (27 December)
+- The glue fix round for the pilot's runbook ran this hour: the writer applies the ruled fixes with a test that fails before them, and two independent reviewers check correctness and integrity.
+- The pilot stays paused until the fixes pass review, the whole scratch suite passes and the pilot's files are pinned again.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
