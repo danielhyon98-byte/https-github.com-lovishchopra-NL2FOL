@@ -6223,3 +6223,8 @@ Measured results only.
 - The survey for the full recording's instructions is done: four surveys of the requirements, the reusable machinery, the tools and the data state, and a completeness check that found five problems that would have made the instructions wrong; each is now decided.
 - Next: the instructions are drafted, then tested, reviewed and run through the full test suite before the first recording wave.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 20:00 UTC (27 December)
+- The instructions for the full recording are drafted: 1,028 lines covering the remaining listings, four recording waves (run 1's rest, run 2, run 3 and the kit corpus) with an independent check after each, and a closing gate; with seven agent prompts and their workflow.
+- Next: the tools and tests they need, then an independent review and the full test suite before the first wave.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
