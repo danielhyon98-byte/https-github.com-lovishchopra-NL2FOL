@@ -6181,3 +6181,8 @@ Measured results only.
 - The plant fix passed the whole scratch suite (6,704 passed, 1 xfailed, 0 failed) and an independent review (9 of 9 items), and the pilot's 282 files were pinned again.
 - The batches step then ran cleanly: the pilot's 50 and the probe's 30 requests selected as planned, 4 batch files written and the planted misfiled request in place; its independent check follows this hour, then the pilot recording.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 12:00 UTC (27 December)
+- The pilot recording ran: 50 label requests to the cheapest-tier recorders, all 50 returned in 45 seconds with no error; the batches step's independent check had passed 15 of 15 items first.
+- The first extraction caught the planted misfiled request (the chain's misfile test): 49 replies usable, 1 refused as misfiled, no other re-ask needed; the planted request's re-ask batch is built and its input restored.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
