@@ -6202,3 +6202,8 @@ Measured results only.
 - The gate computation stopped on a tool defect, not a pilot failure: one cross-check assumed every label has a request, while one documented label is over the length limit and by design has none (69 of 70 labels valid, 63 needed; measured speed ratio 3.2, 2.5 needed).
 - Next: an independent sweep of the remaining gate steps, then the fix with regression tests and review, the full test suite, and the gate computation again.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 16:00 UTC (27 December)
+- An independent sweep of the remaining gate steps (four finders and an adversarial verifier) confirmed five defects that would have stopped or misjudged the gate's rerun, and found one more; its end-to-end dry run with the fixes applied runs the remaining steps as written.
+- The fix order is set: six corrections made in place, with regression tests that must fail on the old code and pass on the new.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
