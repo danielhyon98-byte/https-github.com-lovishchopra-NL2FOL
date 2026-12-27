@@ -6165,3 +6165,9 @@ Measured results only.
 - The glue fix round for the pilot's runbook passed its second focused review with no major finding (the first review's two major findings were fixed); its 19 new tests fail on the old runbook and pass on the fixed one, and all 17 pins files check (449 lines).
 - Next: the whole scratch suite as the gate, then the pilot's files are pinned again and the pilot resumes at its synthetic-answer step.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 09:00 UTC (27 December)
+- The glue round's gate passed: the whole scratch suite gave 6,696 passed, 1 xfailed, 0 failed, 0 errors (34 minutes; 31 more tests than before), and the pilot's 282 files were pinned again.
+- The pilot's synthetic-answer step then passed (10 composites built, listed and re-run byte-identical by an independent check).
+- The next step stopped safely: the batch tool writes request names sorted while the plant step expected the listing's order (the same 50 names). The fix is a one-check change, made by a writer with a test that fails before it, then the suite and a reviewer, before the step runs again.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
