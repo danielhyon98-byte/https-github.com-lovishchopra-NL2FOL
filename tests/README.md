@@ -6239,3 +6239,8 @@ Measured results only.
 - The independent review of the full recording's instructions is done: three lenses found 31 problems; a second agent per lens confirmed 8 distinct blocking ones (each would either stop a sound run or let a failed reading pass) and 19 minor ones, and disproved 1.
 - Next: one fix round for all confirmed problems, with a regression test for each blocking one, then a focused review of the fixes and the full test suite.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 23:00 UTC (27 December)
+- The first fix round for the full recording's instructions is done: all 8 blocking problems and 16 minor ones the review confirmed are fixed; each blocking fix has a regression test that fails on the old files or catches a deliberately broken tool; the seven new test files pass (321 tests) and every pin checks (497).
+- Next: a focused review of the fixes, a small second fix round, then the full test suite before the first recording wave.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
