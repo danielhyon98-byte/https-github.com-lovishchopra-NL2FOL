@@ -6140,3 +6140,8 @@ Measured results only.
 - The pilot's tools-and-runbook fix round passed its focused independent review with no major finding (57 new tool tests; 16 pins files, 428 lines, all OK).
 - The pilot's go/no-go has started: its preconditions hold and its run folder, pins check and baselines are recorded; the whole scratch suite runs after this hour as its last line.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 04:00 UTC (27 December)
+- The pilot's go/no-go passed: the whole scratch suite gave 6,665 passed, 1 xfailed, 0 failed, 0 errors (37.6 minutes; the previous 6,568 plus the fix round's 97 new tests), and every pins file checks. The pilot's own pin covers 280 files.
+- The pilot's preflight (an operator agent and an independent check agent) follows after this hour.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
