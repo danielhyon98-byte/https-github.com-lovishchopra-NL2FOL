@@ -6176,3 +6176,8 @@ Measured results only.
 - The plant fix is now a single changed line in the pilot tool (any order of the batch's names; a missing, extra, repeated or non-text name still refuses), with 8 new tests; the two affected test files pass (111 tests), and the tool keeps its 3,287 lines so the earlier line citations hold.
 - Next: the whole scratch suite as the gate, then an independent reviewer and a new pin, then the batches step runs again.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 11:00 UTC (27 December)
+- The plant fix passed the whole scratch suite (6,704 passed, 1 xfailed, 0 failed) and an independent review (9 of 9 items), and the pilot's 282 files were pinned again.
+- The batches step then ran cleanly: the pilot's 50 and the probe's 30 requests selected as planned, 4 batch files written and the planted misfiled request in place; its independent check follows this hour, then the pilot recording.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
