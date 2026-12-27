@@ -6212,3 +6212,9 @@ Measured results only.
 - The fixes to the gate steps are written: 27 new regression tests fail on the old code (24 of 27) and pass on the fixed code, every existing test group run passes, and a trial run of the fixed gate on the pilot's data exits with no failures.
 - Next: the fixes' independent review (correctness and integrity), the full test suite, then the gate computation again.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 18:00 UTC (27 December)
+- The pilot is complete and its gate passes: 70 of 70 replies usable (68 needed), 69 of 70 labels valid on the first attempt (63 needed), the recording mechanism sound, the planted misfile caught; parallel batches ran 3.2 times as fast as one (2.5 needed), and the full recording starts with 2 parallel workflows.
+- The gate fixes passed the full test suite: 6,734 tests, with the one known expected failure.
+- Next: the instructions for the full re-recording of the labels at the 2,200-token limit, then its waves one by one.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
