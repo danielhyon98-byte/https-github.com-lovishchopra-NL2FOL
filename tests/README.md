@@ -6218,3 +6218,8 @@ Measured results only.
 - The gate fixes passed the full test suite: 6,734 tests, with the one known expected failure.
 - Next: the instructions for the full re-recording of the labels at the 2,200-token limit, then its waves one by one.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 19:00 UTC (27 December)
+- The survey for the full recording's instructions is done: four surveys of the requirements, the reusable machinery, the tools and the data state, and a completeness check that found five problems that would have made the instructions wrong; each is now decided.
+- Next: the instructions are drafted, then tested, reviewed and run through the full test suite before the first recording wave.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
