@@ -6228,3 +6228,9 @@ Measured results only.
 - The instructions for the full recording are drafted: 1,028 lines covering the remaining listings, four recording waves (run 1's rest, run 2, run 3 and the kit corpus) with an independent check after each, and a closing gate; with seven agent prompts and their workflow.
 - Next: the tools and tests they need, then an independent review and the full test suite before the first wave.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 21:00 UTC (27 December)
+- The tools and tests for the full recording's instructions are built: a new helper tool with six commands (50 test cases), the batch tool's refusal to write outside its work folder (6 cases that fail on the old tool and pass on the new one), command-line, units, document and probe tests (255 tests in the six new files, all passing) and the pin files (494 checks, all passing).
+- One probe found a wrong file count in the corpus-copy step (12 where the manifest lists 13); the instruction line is corrected.
+- Next: an independent review in three lenses, with every finding checked by a second agent, then fixes and the full test suite.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
