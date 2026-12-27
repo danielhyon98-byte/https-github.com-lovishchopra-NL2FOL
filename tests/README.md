@@ -6234,3 +6234,8 @@ Measured results only.
 - One probe found a wrong file count in the corpus-copy step (12 where the manifest lists 13); the instruction line is corrected.
 - Next: an independent review in three lenses, with every finding checked by a second agent, then fixes and the full test suite.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 22:00 UTC (27 December)
+- The independent review of the full recording's instructions is done: three lenses found 31 problems; a second agent per lens confirmed 8 distinct blocking ones (each would either stop a sound run or let a failed reading pass) and 19 minor ones, and disproved 1.
+- Next: one fix round for all confirmed problems, with a regression test for each blocking one, then a focused review of the fixes and the full test suite.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
