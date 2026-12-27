@@ -6191,3 +6191,8 @@ Measured results only.
 - The pilot's recordings are complete and independently checked: 50 of 50 label requests have a usable reply; the planted misfiled request was refused, asked again and then accepted; the check passed 12 of 12 items with clean key scans.
 - Next: the concurrency probe, 30 requests in three batches of 10 launched together.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 14:00 UTC (27 December)
+- The concurrency probe ran: 30 label requests in three batches of 10 launched together; all three returned 10 of 10 with no error, finishing within 10 seconds of the launch, with nothing else running.
+- Next: the probe's extraction and its independent check, then the rates and the go or no-go decision for the full recording.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
