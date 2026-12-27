@@ -6186,3 +6186,8 @@ Measured results only.
 - The pilot recording ran: 50 label requests to the cheapest-tier recorders, all 50 returned in 45 seconds with no error; the batches step's independent check had passed 15 of 15 items first.
 - The first extraction caught the planted misfiled request (the chain's misfile test): 49 replies usable, 1 refused as misfiled, no other re-ask needed; the planted request's re-ask batch is built and its input restored.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 13:00 UTC (27 December)
+- The pilot's recordings are complete and independently checked: 50 of 50 label requests have a usable reply; the planted misfiled request was refused, asked again and then accepted; the check passed 12 of 12 items with clean key scans.
+- Next: the concurrency probe, 30 requests in three batches of 10 launched together.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
