@@ -6160,3 +6160,8 @@ Measured results only.
 - The glue fix round for the pilot's runbook ran this hour: the writer applies the ruled fixes with a test that fails before them, and two independent reviewers check correctness and integrity.
 - The pilot stays paused until the fixes pass review, the whole scratch suite passes and the pilot's files are pinned again.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 08:00 UTC (27 December)
+- The glue fix round for the pilot's runbook passed its second focused review with no major finding (the first review's two major findings were fixed); its 19 new tests fail on the old runbook and pass on the fixed one, and all 17 pins files check (449 lines).
+- Next: the whole scratch suite as the gate, then the pilot's files are pinned again and the pilot resumes at its synthetic-answer step.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
