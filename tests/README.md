@@ -6360,3 +6360,10 @@ Measured results only.
 - Its first independent review found 20 issues, each confirmed by a separate verifier: 1 serious (a check step would stop because its output folder is never made; it fails safe) and 19 minor (restart-redo gaps, a stricter pre-hash check of the frozen sets, and missing content tests).
 - All 20 are being fixed in one round, with regression tests, then a focused second review.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 18:00 UTC (28 December)
+- Fix round 1 for the host qualification and embedding runbook is done: all 20 review findings are fixed, the serious one with a regression test that fails on the old prompt and passes on the new one.
+- The new test files now hold 356 tests, all passing; every older test group passes again, and all 518 tool-hash lines check.
+- Four deliberate faults planted in a copy of the new counting tool were each caught by their own test.
+- A focused second review of the fixes starts after this hour's upload.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
