@@ -6367,3 +6367,8 @@ Measured results only.
 - Four deliberate faults planted in a copy of the new counting tool were each caught by their own test.
 - A focused second review of the fixes starts after this hour's upload.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 19:00 UTC (28 December)
+- The second independent review of the host qualification and embedding runbook found no serious issue: 8 findings, all minor and fail-safe, in 3 gaps that only matter after a restart or a failed check.
+- Fix round 2 closes those gaps in the runbook text only (no tool change); a short third review and the whole test suite follow.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
