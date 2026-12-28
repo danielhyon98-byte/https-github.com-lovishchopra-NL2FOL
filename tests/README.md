@@ -6348,3 +6348,9 @@ Measured results only.
 - One ruling settles the draft's six open questions. Every qualification and embedding is run twice and must match byte for byte, and copies of test data never leave their protected folders.
 - The build of its counting tool, tests and tool hashes starts after this hour's upload; independent reviews and fix rounds follow before the steps run.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 16:00 UTC (28 December)
+- The build for the host qualification and embedding steps is nearly done: the new counting tool and 8 new test files exist, and the tool hashes are being recorded.
+- Measured run times on synthetic data of real size: qualification about 59 seconds, each 440-row embedding under 2 seconds, each check of the counting tool under a second.
+- Independent reviews and fix rounds follow the build before these steps run.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
