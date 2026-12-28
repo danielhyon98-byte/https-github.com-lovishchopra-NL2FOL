@@ -6266,3 +6266,9 @@ Measured results only.
 - A small fix round changed the instructions to one command per listing line (no command changed; one new test; the new test files pass, 360 tests, and every pin checks, 502); an independent verifier passed it.
 - Next: the listings step again, then its independent check, then the first recording wave.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 04:00 UTC (28 December)
+- The corpus copies and listings for the full recording are done and independently checked (26 of 26 items): 219 genuine requests per run, no self-certification mutations, and a kit corpus of 39 requests.
+- Preparing the first recording wave stopped safely at one round: a partial listing renamed one of two same-named requests to the name of a label already recorded; the name check refused it, so nothing was overwritten. The other four rounds' batches are written.
+- A fix round for that renaming (at the first asks and at the retries of every wave) is under way, with tests and an independent verifier.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
