@@ -6335,3 +6335,10 @@ Measured results only.
 - The recording used about 6.0 million tokens; the weekly figure stayed at 29% throughout.
 - Next: the runbook for host qualification and embedding is being surveyed and written, with independent reviews, before those steps run.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 14:00 UTC (28 December)
+- The survey for the host qualification and embedding runbook is done: four surveys (85, 104, 38 and 31 items) and a completeness critic, which found 3 blocking, 14 major and 11 minor gaps and 10 contradictions.
+- One ruling settles the three blocking gaps: when the measurement key may be read, which step makes the text-only listing (moved to the recording step), and where the new tool hashes are filed so that no earlier runbook or test changes.
+- It also fixes S8's stop figures: 217 host rows read, 10 hosts named in run 1, and 189 to 205 hosts qualified.
+- The runbook's writer starts after this hour's upload; reviews and fix rounds follow before the steps run.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
