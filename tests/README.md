@@ -6306,3 +6306,10 @@ Measured results only.
 - With three logged hours, the estimate for the rest of the measurement fell to 60.6% of the weekly limit at most, back under the 70% line.
 - The third recording run is prepared: 11 batches, 238 first asks, each pinned.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 10:00 UTC (28 December)
+- The third recording run's 238 first asks were all recorded in one hour (11 batches, every request returned), with no re-ask, no misfiled reply and no reply over the 2,200-token cap.
+- No request of the third run needed a retry; every request of all 11 rounds has its label, and all 11 extraction reports were re-run and matched byte for byte.
+- The transcript key scan found nothing in 75 folders; the weekly figure stayed at 29% through the third wave.
+- All three recording runs are complete: 644 of the measurement's 683 first asks; the kit corpus (39) and the closing checks remain.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
