@@ -6354,3 +6354,9 @@ Measured results only.
 - Measured run times on synthetic data of real size: qualification about 59 seconds, each 440-row embedding under 2 seconds, each check of the counting tool under a second.
 - Independent reviews and fix rounds follow the build before these steps run.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 17:00 UTC (28 December)
+- The host qualification and embedding runbook's build is done: a new counting tool with four checks, 8 new test files (309 tests passing together) and 15 recorded tool hashes; no existing file changed, and all 503 older tool-hash lines still check.
+- Its first independent review found 20 issues, each confirmed by a separate verifier: 1 serious (a check step would stop because its output folder is never made; it fails safe) and 19 minor (restart-redo gaps, a stricter pre-hash check of the frozen sets, and missing content tests).
+- All 20 are being fixed in one round, with regression tests, then a focused second review.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
