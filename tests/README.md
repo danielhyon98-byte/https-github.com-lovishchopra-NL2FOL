@@ -6320,3 +6320,10 @@ Measured results only.
 - The third wave used 2,029,145 tokens over 238 agents (about 8,526 per agent); after the refit, the estimate for the rest of the measurement is 58.9% of the weekly limit at most.
 - The kit corpus batch (39 first asks) is written and pinned; it is the last recording wave of this step.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 12:00 UTC (28 December)
+- Correction to the 11:00 note: the three recording runs hold 716 label files (239, 239 and 238), not 717.
+- The kit corpus wave is recorded: 39 of 39 requests returned, with no re-ask and no retry; every request has its label, and its extraction report was re-run and matched byte for byte.
+- All four recording waves of this step are done: 683 of 683 first asks; the transcript key scan found nothing in 77 folders.
+- Next: the corpus wave's independent check, then this step's closing gate and its check.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
