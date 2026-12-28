@@ -6278,3 +6278,9 @@ Measured results only.
 - The first recording wave is fully prepared: five batches, 168 first asks (33, 18, 39, 38 and 40 per round), each pinned; the launch checks were rehearsed and all pass.
 - The wave's estimated size is 1,220,268 tokens.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 06:00 UTC (28 December)
+- The first recording wave's 168 first asks were all recorded in one hour: every request returned (33, 18, 39, 38 and 40 per round), with no re-ask, no misfiled reply and no reply over the 2,200-token cap.
+- All 168 labels are bound, next to the 11 recorded in the pilot; the retry listing needs one planned retry, in one round.
+- The wave's usage check, redone after a fill error before any launch, projected 40.5% of the weekly limit at most, below the 70% line.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
