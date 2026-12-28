@@ -6291,3 +6291,10 @@ Measured results only.
 - The first wave used 1,479,355 tokens over 168 agents (about 8,806 per agent); the weekly figure stayed at 29%.
 - The second recording run is prepared: 11 batches, 238 first asks, each pinned.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 08:00 UTC (28 December)
+- The second recording run's 238 first asks were all recorded in one hour (11 batches, every request returned), with no re-ask, no misfiled reply and no reply over the 2,200-token cap.
+- All 238 labels of the second run are bound; its retry listing needs one planned retry, in one round.
+- The second wave's usage check projected 35.9% of the weekly limit at most, below the 70% line; the weekly figure stayed at 29%.
+- About 60% of the measurement's first asks are now recorded (406 of 683).
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
