@@ -6284,3 +6284,10 @@ Measured results only.
 - All 168 labels are bound, next to the 11 recorded in the pilot; the retry listing needs one planned retry, in one round.
 - The wave's usage check, redone after a fill error before any launch, projected 40.5% of the weekly limit at most, below the 70% line.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 07:00 UTC (28 December)
+- The first recording run is complete and independently checked: every request of all 11 rounds has its label (239 label files), and the wave's check passed all 18 of its items.
+- All eight extraction reports of the run were re-run and matched byte for byte; the transcript key scan found nothing in 50 folders.
+- The first wave used 1,479,355 tokens over 168 agents (about 8,806 per agent); the weekly figure stayed at 29%.
+- The second recording run is prepared: 11 batches, 238 first asks, each pinned.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
