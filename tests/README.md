@@ -6313,3 +6313,10 @@ Measured results only.
 - The transcript key scan found nothing in 75 folders; the weekly figure stayed at 29% through the third wave.
 - All three recording runs are complete: 644 of the measurement's 683 first asks; the kit corpus (39) and the closing checks remain.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 11:00 UTC (28 December)
+- The third recording run is complete and independently checked: every request of all 11 rounds has its label, and the wave's check passed all 16 of its items.
+- All three recording runs are now complete and checked: 644 first asks over three runs, 717 label files with the planned retries, every reply within the 2,200-token cap.
+- The third wave used 2,029,145 tokens over 238 agents (about 8,526 per agent); after the refit, the estimate for the rest of the measurement is 58.9% of the weekly limit at most.
+- The kit corpus batch (39 first asks) is written and pinned; it is the last recording wave of this step.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
