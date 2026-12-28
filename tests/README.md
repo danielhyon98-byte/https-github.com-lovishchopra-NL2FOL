@@ -6254,3 +6254,9 @@ Measured results only.
 - The review loop for the full recording's instructions has passed: the third focused review found no blocking problem, and a third and last fix round closed its four minor findings (the seven new test files pass, 359 tests; every pin checks, 502).
 - Next: a short review of the last fixes, then the full test suite, then the preflight of the full recording.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 02:00 UTC (28 December)
+- The instructions and tools for the full recording are finished and pinned: the full test suite passed (7,095 tests, 1 expected failure) and the file manifest covers 304 files.
+- The recording's preflight passed every check (pins, the earlier stage's records and decision, the label freeze, the 2,200-token cap, the recorder's recorded shape and the machine).
+- Next: the corpus copies and listings with an independent check, then the first of four recording waves.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
