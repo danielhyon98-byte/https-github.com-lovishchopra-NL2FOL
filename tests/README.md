@@ -6327,3 +6327,11 @@ Measured results only.
 - All four recording waves of this step are done: 683 of 683 first asks; the transcript key scan found nothing in 77 folders.
 - Next: the corpus wave's independent check, then this step's closing gate and its check.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 13:00 UTC (28 December)
+- The label recording step is complete: its closing gate holds and its independent check passed all 16 items.
+- The closing gate counts 34 completeness records, 34 recording records and 32 final extraction reports, all on one recording model; five wave and preflight checks passed; the transcript key scans found nothing in 78 folders.
+- In all, 755 label files are recorded at the 2,200-token cap: 239, 239 and 238 over three runs of 11 rounds, and 39 for the kit corpus; no reply was re-asked or went over the cap.
+- The recording used about 6.0 million tokens; the weekly figure stayed at 29% throughout.
+- Next: the runbook for host qualification and embedding is being surveyed and written, with independent reviews, before those steps run.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
