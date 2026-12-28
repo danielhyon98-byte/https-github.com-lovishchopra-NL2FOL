@@ -6378,3 +6378,10 @@ Measured results only.
 - Its new tests number 366, all passing; the whole test suite is running now as the last check before those steps run.
 - The survey for the next runbook (recording the measurement sets) is three-quarters written.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 21:00 UTC (28 December)
+- The whole test suite passed for the host qualification and embedding runbook: 7488 passed, 1 expected failure, in 47 minutes.
+- A third and last fix round makes the runbook's key sweeps read the records of the next runbook's work, which runs alongside; the new tests number 372, all passing, and every older test group passes again.
+- A short fourth review of that change runs next; if it finds nothing serious, host qualification starts.
+- The survey for the next runbook (recording the measurement sets) is done: four surveys and a completeness critic.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
