@@ -6391,3 +6391,10 @@ Measured results only.
 - Host qualification has started: its preconditions and first 14 lines hold, including a 772-line manifest of its inputs; its own suite run starts after this hour's upload.
 - A design memo for the next runbook (recording the measurement sets) proposes 39 rulings, with 4 conflicts to settle and 2 questions for the owner.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 23:00 UTC (28 December)
+- Host qualification's first two steps are done. Its own whole suite passed (7494 passed, 1 expected failure, in 45 minutes) and every preflight check held.
+- The 217 host candidates (119 answers, 98 syntheses) are assembled in a fixed order, with every per-round count as expected; the subject map is 207 bytes with its fixed hash.
+- Next: the public key's fingerprint check, the qualification run twice (the two runs must be byte-equal), its figure gate, a key sweep and an independent check.
+- The design for the next runbook (recording the measurement sets) is adopted: 39 rulings.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
