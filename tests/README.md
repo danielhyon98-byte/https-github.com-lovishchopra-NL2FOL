@@ -6244,3 +6244,8 @@ Measured results only.
 - The first fix round for the full recording's instructions is done: all 8 blocking problems and 16 minor ones the review confirmed are fixed; each blocking fix has a regression test that fails on the old files or catches a deliberately broken tool; the seven new test files pass (321 tests) and every pin checks (497).
 - Next: a focused review of the fixes, a small second fix round, then the full test suite before the first recording wave.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 00:00 UTC (28 December)
+- A focused review of the first fix round confirmed its fixes (all tests pass; 31 of 33 deliberately broken versions of the new tool are caught, one of the other two being equivalent to the real tool) and found 10 smaller problems, 2 of them blocking (each a narrow case in which a sound run would fail a final check); the second fix round for all 10 is under way.
+- Next: one more focused review, the full test suite, then the preflight of the full recording.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
