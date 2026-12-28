@@ -6260,3 +6260,9 @@ Measured results only.
 - The recording's preflight passed every check (pins, the earlier stage's records and decision, the label freeze, the 2,200-token cap, the recorder's recorded shape and the machine).
 - Next: the corpus copies and listings with an independent check, then the first of four recording waves.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 03:00 UTC (28 December)
+- The first agent of the full recording stopped safely: its instructions put all listings into one command, which runs longer than the 10-minute limit for one command. Its partial outputs were moved aside unchanged.
+- A small fix round changed the instructions to one command per listing line (no command changed; one new test; the new test files pass, 360 tests, and every pin checks, 502); an independent verifier passed it.
+- Next: the listings step again, then its independent check, then the first recording wave.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
