@@ -6298,3 +6298,11 @@ Measured results only.
 - The second wave's usage check projected 35.9% of the weekly limit at most, below the 70% line; the weekly figure stayed at 29%.
 - About 60% of the measurement's first asks are now recorded (406 of 683).
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 09:00 UTC (28 December)
+- The second recording run is complete and independently checked: every request of all 11 rounds has its label (239 label files with its one retry), and the wave's check passed all 16 of its items.
+- All 12 extraction reports of the run were re-run and matched byte for byte; the transcript key scan found nothing in 63 folders.
+- The second wave used 2,025,785 tokens over 238 agents (about 8,512 per agent); the weekly figure stayed at 29%.
+- With three logged hours, the estimate for the rest of the measurement fell to 60.6% of the weekly limit at most, back under the 70% line.
+- The third recording run is prepared: 11 batches, 238 first asks, each pinned.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
