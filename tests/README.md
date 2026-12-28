@@ -6372,3 +6372,9 @@ Measured results only.
 - The second independent review of the host qualification and embedding runbook found no serious issue: 8 findings, all minor and fail-safe, in 3 gaps that only matter after a restart or a failed check.
 - Fix round 2 closes those gaps in the runbook text only (no tool change); a short third review and the whole test suite follow.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 20:00 UTC (28 December)
+- The host qualification and embedding runbook has passed three independent reviews with two fix rounds; the third review found nothing serious, and the reviews are closed.
+- Its new tests number 366, all passing; the whole test suite is running now as the last check before those steps run.
+- The survey for the next runbook (recording the measurement sets) is three-quarters written.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
