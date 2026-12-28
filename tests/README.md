@@ -6342,3 +6342,9 @@ Measured results only.
 - It also fixes S8's stop figures: 217 host rows read, 10 hosts named in run 1, and 189 to 205 hosts qualified.
 - The runbook's writer starts after this hour's upload; reviews and fix rounds follow before the steps run.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 15:00 UTC (28 December)
+- The host qualification and embedding runbook is drafted: 745 lines in 12 steps, two independent check prompts and the agent wiring for both steps.
+- One ruling settles the draft's six open questions. Every qualification and embedding is run twice and must match byte for byte, and copies of test data never leave their protected folders.
+- The build of its counting tool, tests and tool hashes starts after this hour's upload; independent reviews and fix rounds follow before the steps run.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
