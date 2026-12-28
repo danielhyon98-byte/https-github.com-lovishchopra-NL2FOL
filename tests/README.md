@@ -6272,3 +6272,9 @@ Measured results only.
 - Preparing the first recording wave stopped safely at one round: a partial listing renamed one of two same-named requests to the name of a label already recorded; the name check refused it, so nothing was overwritten. The other four rounds' batches are written.
 - A fix round for that renaming (at the first asks and at the retries of every wave) is under way, with tests and an independent verifier.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 05:00 UTC (28 December)
+- The fix round for the duplicate-name renaming passed its independent verification: 22 new tests (all failing before the fix, all passing after it); 386 tests in the affected files pass; 503 pin checks pass.
+- The first recording wave is fully prepared: five batches, 168 first asks (33, 18, 39, 38 and 40 per round), each pinned; the launch checks were rehearsed and all pass.
+- The wave's estimated size is 1,220,268 tokens.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
