@@ -6385,3 +6385,9 @@ Measured results only.
 - A short fourth review of that change runs next; if it finds nothing serious, host qualification starts.
 - The survey for the next runbook (recording the measurement sets) is done: four surveys and a completeness critic.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 22:00 UTC (28 December)
+- The host qualification and embedding runbook has passed: four independent reviews, three fix rounds, and the whole test suite (7488 passed, 1 expected failure).
+- Host qualification has started: its preconditions and first 14 lines hold, including a 772-line manifest of its inputs; its own suite run starts after this hour's upload.
+- A design memo for the next runbook (recording the measurement sets) proposes 39 rulings, with 4 conflicts to settle and 2 questions for the owner.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
