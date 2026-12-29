@@ -1,2 +1,2 @@
 /home/user/https-github.com-lovishchopra-NL2FOL                                      92271a13 [claude/z3-verification-engine-plan-nk3luq]
-/home/user/https-github.com-lovishchopra-NL2FOL/.claude/worktrees/wf_7a29b629-f5f-1  92271a13 [worktree-wf_7a29b629-f5f-1] locked
+/home/user/https-github.com-lovishchopra-NL2FOL/.claude/worktrees/wf_7a29b629-f5f-1  92271a13 [worktree-wf_7a29b629-f5f-1]
