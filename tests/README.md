@@ -6482,3 +6482,8 @@ Measured results only.
 - Eight of the nine recording chains have every first-attempt request answered (1,455 replies); the last chain has one re-ask left, launched this hour.
 - First usage measurement of the wave: 6.93 million tokens over 785 requests in its first hour.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 16:00 UTC (29 December)
+- The first recording wave is complete: 1,515 first-attempt and 8 second-attempt labels bound, every chain complete with nothing left unrecorded; all 16 extraction reports re-ran byte for byte; the wave's independent check passed all 15 items on its re-run.
+- The second wave (the capture route) started and stopped at its first set: the committed gate's paths 1-6 raised an exception on 4 of 440 rows, so their capture was refused with nothing written. A diagnosis (row ids, exception kinds and code locations only) runs next, before any remedy.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
