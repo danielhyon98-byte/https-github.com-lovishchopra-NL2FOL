@@ -6404,3 +6404,8 @@ Measured results only.
 - Embedding is done: the five measurement sets (440, 440, 58, 60 and 120 rows) were each embedded twice with byte-equal results, every embedded row on the measurement key; 5 rows of one set have no matching host and are recorded on their own; an independent check passed 11 of 11 items; a key sweep over 92 run folders found nothing.
 - The next runbook (recording the measurement sets) is being written in four parts from the adopted design.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 01:00 UTC (29 December)
+- The next runbook (recording the measurement sets) is drafted: its three parts are written (about 152, 133 and 99 kB), with six independent-check prompts and the agent wiring; the last writer is joining the parts into one runbook (about 381 kB) and checking them against each other, then writes the specification for the build.
+- Next: the build of the new checking tool and its tests, then three independent reviews with fix rounds, the whole test suite and the pins, before any recording starts.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
