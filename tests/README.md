@@ -6435,3 +6435,8 @@ Measured results only.
 - The edit round for the next runbook is near its end: the runbook changes are made and the run times were re-measured; the checking tool's changes, including a new command that counts the recorded labels' fields without reading their text, are being tested; then every new test is re-run and the files are re-pinned.
 - Next: three independent reviews with verifiers, at most three fix rounds, then the whole test suite.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 07:00 UTC (29 December)
+- The next runbook's edit round is done: all 1,016 new tests pass, no existing test fails, and the files are re-pinned; a re-run found an earlier planted-fault figure overstated, and after 99 added tests all 222 planted faults are caught.
+- Its first independent review found 8 problems (4 serious, 4 minor), each confirmed by a verifier and none refuted; a fix round for all of them is running, each tool fix with a test that fails on the old version.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
