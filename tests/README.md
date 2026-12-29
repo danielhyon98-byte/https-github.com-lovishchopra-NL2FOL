@@ -6450,3 +6450,8 @@ Measured results only.
 - The next runbook's second independent review found no serious problem: 3 minor findings, each confirmed by a verifier; with 2 small items carried from the first fix round, they are being fixed now on the runbook and prompt side only, each with a test that fails on the old version.
 - Next: a third review of those changes; if it finds nothing serious, the reviews close and the whole test suite runs (about 51 minutes) before any recording starts.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 10:00 UTC (29 December)
+- The next runbook's reviews are closed: its third independent review found no serious problem (one minor documentation point, confirmed by a verifier); after three reviews of every change, no serious problem is left.
+- A last one-item fix round is correcting that sentence, with its test; then the whole test suite runs (about 51 minutes) before the recording step starts.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
