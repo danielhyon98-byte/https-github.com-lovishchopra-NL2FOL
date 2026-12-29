@@ -1,4 +1,5 @@
-refs/checkpoint/2026-10-12/main-staged 0b9c939f81cff83a8f15f0bc77fa05539465e011
+refs/checkpoint/2026-10-12/main-staged d3cca4ded6356e3db965f77f6ee45470808fe334
+refs/checkpoint/2026-10-12/wf_7a29b629-f5f-1-staged afa32b7c181dcd2b72dfa85bfb92b67acad81993
 refs/heads/argdiag-a 72173b92749880801cad4a709b402695af6fc7f4
 refs/heads/argdiag-accfix-before 4267cb3c6b99f833ec7fa0ac84c6351a563e0d8c
 refs/heads/argdiag-b b3c66f399fa6b4905820a04d1b050aeb00c1633d
@@ -37,4 +38,4 @@ refs/heads/review-stem-channel eb660383ba7abb190b4c030b684a3ef33a9be71a
 refs/heads/review-stem-checks 50611e6cf368b3a766f35c3f91a06a7a607faf69
 refs/heads/review-translate 6c3b802cf07c0788450c8b877d8a2f312f69fd6e
 refs/heads/stem-build b5cf3124c21430e6694435bfb67192cff90fe9a1
-refs/heads/worktree-wf_de68f1b1-1a5-1 92271a135ce1908e7d1960bdb0049054b4c19274
+refs/heads/worktree-wf_7a29b629-f5f-1 92271a135ce1908e7d1960bdb0049054b4c19274

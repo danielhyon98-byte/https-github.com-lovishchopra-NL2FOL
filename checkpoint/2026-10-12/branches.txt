@@ -36,4 +36,4 @@
   review-stem-checks                        50611e6c STEM review fixes (stem-checks)
   review-translate                          6c3b802c Review fixes (translate)
   stem-build                                b5cf3124 STEM support: documentation and results
-+ worktree-wf_de68f1b1-1a5-1                92271a13 (/home/user/https-github.com-lovishchopra-NL2FOL/.claude/worktrees/wf_de68f1b1-1a5-1) Progress note: gate harness diagnosis and remedy (29 Dec 17:00 UTC)
++ worktree-wf_7a29b629-f5f-1                92271a13 (/home/user/https-github.com-lovishchopra-NL2FOL/.claude/worktrees/wf_7a29b629-f5f-1) Progress note: gate harness diagnosis and remedy (29 Dec 17:00 UTC)
