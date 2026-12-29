@@ -6430,3 +6430,8 @@ Measured results only.
 - The edit round for the next runbook is under way: the 33 rulings on its open points and the build's findings are being applied to the runbook, its checking tool and the tests, after which every new test is re-run and the files are re-pinned.
 - Next: three independent reviews (runnability, conformance to the plan and rulings, integrity), each finding checked by a verifier, with at most three fix rounds; then the whole test suite.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 06:00 UTC (29 December)
+- The edit round for the next runbook is near its end: the runbook changes are made and the run times were re-measured; the checking tool's changes, including a new command that counts the recorded labels' fields without reading their text, are being tested; then every new test is re-run and the files are re-pinned.
+- Next: three independent reviews with verifiers, at most three fix rounds, then the whole test suite.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
