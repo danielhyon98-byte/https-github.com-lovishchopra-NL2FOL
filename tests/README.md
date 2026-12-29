@@ -6425,3 +6425,8 @@ Measured results only.
 - Two process findings from the build are being ruled on before the next step: a test run with the tool's path guards removed touched a protected folder (nothing was shown), and two background commands failed the build's tool-use check.
 - Next: an edit round applies the 33 rulings on the open points, then independent reviews and the whole test suite.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 05:00 UTC (29 December)
+- The edit round for the next runbook is under way: the 33 rulings on its open points and the build's findings are being applied to the runbook, its checking tool and the tests, after which every new test is re-run and the files are re-pinned.
+- Next: three independent reviews (runnability, conformance to the plan and rulings, integrity), each finding checked by a verifier, with at most three fix rounds; then the whole test suite.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
