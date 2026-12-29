@@ -6409,3 +6409,8 @@ Measured results only.
 - The next runbook (recording the measurement sets) is drafted: its three parts are written (about 152, 133 and 99 kB), with six independent-check prompts and the agent wiring; the last writer is joining the parts into one runbook (about 381 kB) and checking them against each other, then writes the specification for the build.
 - Next: the build of the new checking tool and its tests, then three independent reviews with fix rounds, the whole test suite and the pins, before any recording starts.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 02:00 UTC (29 December)
+- The next runbook's open points were reviewed by three independent reviewers and a critic and are now ruled: 33 rulings covering all 36 open points, with 81 runbook edits and 17 build edits; where a point allowed a choice, each ruling takes the stricter option.
+- The build of the runbook's new checking tool and its tests is under way (the tool and four test files written so far); an edit round then applies the rulings, followed by independent reviews and the whole test suite.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
