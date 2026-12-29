@@ -6476,3 +6476,9 @@ Measured results only.
 - Four batch files were over the workflow tool's size limit (one launch refused, nothing lost); their 400 requests are re-batched at 50 per batch and every batch's size is now checked before launch.
 - First extractions: 682 replies written across five sets, 3 requests to re-ask; no misfiles, no over-cap replies, no stops.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 15:00 UTC (29 December)
+- Second recording hour: 16 more batches recorded (6 first-ask batches and 10 re-ask or re-batched ones), every batch returning every request it was given; 27 batches and 1,517 requests recorded so far.
+- Eight of the nine recording chains have every first-attempt request answered (1,455 replies); the last chain has one re-ask left, launched this hour.
+- First usage measurement of the wave: 6.93 million tokens over 785 requests in its first hour.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
