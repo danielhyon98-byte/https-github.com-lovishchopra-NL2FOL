@@ -6465,3 +6465,8 @@ Measured results only.
 - The whole test suite passed with the next runbook's files in place: 8562 passed and 1 expected failure, in 49 minutes 30 seconds.
 - The next runbook (recording the measurement sets) is ready; its go/no-go and preflight checks start this hour, then its preparation steps and an independent check before the first recording wave.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 13:00 UTC (29 December)
+- The recording step's go/no-go, preflight and preparation steps are done, every figure as expected: 1,515 label requests in 21 batches across 9 chains (the five measurement sets, the dev gate, two regression sets and one priming set).
+- An independent check recomputed the preparation figures from the files: 16 of 16 items passed.
+- The first recording launches start this hour. No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
