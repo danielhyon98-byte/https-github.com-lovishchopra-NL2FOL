@@ -6460,3 +6460,8 @@ Measured results only.
 - The next runbook (recording the measurement sets) is finished: three independent reviews and three fix rounds, every finding confirmed and none refuted, no serious problem left after the first fix round; all 1,068 of its tests pass with every pin checking.
 - Next: the whole test suite (about 52 minutes), then the recording step starts with its own preflight checks.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 12:00 UTC (29 December)
+- The whole test suite passed with the next runbook's files in place: 8562 passed and 1 expected failure, in 49 minutes 30 seconds.
+- The next runbook (recording the measurement sets) is ready; its go/no-go and preflight checks start this hour, then its preparation steps and an independent check before the first recording wave.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
