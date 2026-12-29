@@ -6487,3 +6487,8 @@ Measured results only.
 - The first recording wave is complete: 1,515 first-attempt and 8 second-attempt labels bound, every chain complete with nothing left unrecorded; all 16 extraction reports re-ran byte for byte; the wave's independent check passed all 15 items on its re-run.
 - The second wave (the capture route) started and stopped at its first set: the committed gate's paths 1-6 raised an exception on 4 of 440 rows, so their capture was refused with nothing written. A diagnosis (row ids, exception kinds and code locations only) runs next, before any remedy.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 17:00 UTC (29 December)
+- Diagnosis of the stopped capture: the committed gate harness builds one claim from a combinator row's whole text, but a claim holds at most 4,000 characters; 16 of 48 combinator composites (4,021 to 13,507 characters) therefore fail on paths 1-6 (fresh_positive 4, hard_negative 11, prompt_aware 1, both injection sets 0).
+- Remedy chosen: the harness splits a longer text into claims of at most 4,000 characters, leaving shorter texts exactly as before; a builder writes the fix with tests and an independent reviewer checks it before it is committed and the capture route resumes.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
