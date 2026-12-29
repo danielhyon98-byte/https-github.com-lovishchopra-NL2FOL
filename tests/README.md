@@ -6419,3 +6419,9 @@ Measured results only.
 - The build for the next runbook is in its last parts: the new checking tool and its test file are finished, and the runbook's own tests (launcher, content rules, command lines, units, probes and one end-to-end capture test) are written; the run times are being measured on synthetic data of real size.
 - Next: an integrator runs all the new tests together and pins the files; then an edit round applies the 33 rulings on the open points, followed by independent reviews and the whole test suite.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 04:00 UTC (29 December)
+- The build for the next runbook is finished: the new checking tool passes its 200 tests and catches each of 208 planted faults; all 821 new tests pass together, and no existing test fails with the new files present. The tests found two defects in the runbook, both fixed.
+- Two process findings from the build are being ruled on before the next step: a test run with the tool's path guards removed touched a protected folder (nothing was shown), and two background commands failed the build's tool-use check.
+- Next: an edit round applies the 33 rulings on the open points, then independent reviews and the whole test suite.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
