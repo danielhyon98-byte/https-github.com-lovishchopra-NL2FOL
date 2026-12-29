@@ -6470,3 +6470,9 @@ Measured results only.
 - The recording step's go/no-go, preflight and preparation steps are done, every figure as expected: 1,515 label requests in 21 batches across 9 chains (the five measurement sets, the dev gate, two regression sets and one priming set).
 - An independent check recomputed the preparation figures from the files: 16 of 16 items passed.
 - The first recording launches start this hour. No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 14:00 UTC (29 December)
+- First recording hour: 785 label requests recorded in 11 batches, each batch returning every request it was given.
+- Four batch files were over the workflow tool's size limit (one launch refused, nothing lost); their 400 requests are re-batched at 50 per batch and every batch's size is now checked before launch.
+- First extractions: 682 replies written across five sets, 3 requests to re-ask; no misfiles, no over-cap replies, no stops.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
