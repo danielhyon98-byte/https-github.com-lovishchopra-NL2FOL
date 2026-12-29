@@ -6414,3 +6414,8 @@ Measured results only.
 - The next runbook's open points were reviewed by three independent reviewers and a critic and are now ruled: 33 rulings covering all 36 open points, with 81 runbook edits and 17 build edits; where a point allowed a choice, each ruling takes the stricter option.
 - The build of the runbook's new checking tool and its tests is under way (the tool and four test files written so far); an edit round then applies the rulings, followed by independent reviews and the whole test suite.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 03:00 UTC (29 December)
+- The build for the next runbook is in its last parts: the new checking tool and its test file are finished, and the runbook's own tests (launcher, content rules, command lines, units, probes and one end-to-end capture test) are written; the run times are being measured on synthetic data of real size.
+- Next: an integrator runs all the new tests together and pins the files; then an edit round applies the 33 rulings on the open points, followed by independent reviews and the whole test suite.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
