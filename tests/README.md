@@ -6398,3 +6398,9 @@ Measured results only.
 - Next: the public key's fingerprint check, the qualification run twice (the two runs must be byte-equal), its figure gate, a key sweep and an independent check.
 - The design for the next runbook (recording the measurement sets) is adopted: 39 rulings.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 00:00 UTC (29 December)
+- Host qualification is done: 203 of 217 candidate hosts qualified (expected 189 to 205); 14 were excluded for issues in their recorded labels (10 in run 1, 2 in run 2, 2 in run 3); the qualification run twice came out byte-equal; an independent check passed 13 of 13 items.
+- Embedding is done: the five measurement sets (440, 440, 58, 60 and 120 rows) were each embedded twice with byte-equal results, every embedded row on the measurement key; 5 rows of one set have no matching host and are recorded on their own; an independent check passed 11 of 11 items; a key sweep over 92 run folders found nothing.
+- The next runbook (recording the measurement sets) is being written in four parts from the adopted design.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
