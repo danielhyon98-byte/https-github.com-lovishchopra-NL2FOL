@@ -6445,3 +6445,8 @@ Measured results only.
 - The next runbook's first fix round is done: all 8 problems from the first review and 2 smaller items are fixed, each tool or tested-line fix with a test that fails on the old version; all 1,056 new tests pass together and every existing test group passes.
 - Next: the second review, which checks only what the fix round changed; at most two more fix rounds, then the whole test suite.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 09:00 UTC (29 December)
+- The next runbook's second independent review found no serious problem: 3 minor findings, each confirmed by a verifier; with 2 small items carried from the first fix round, they are being fixed now on the runbook and prompt side only, each with a test that fails on the old version.
+- Next: a third review of those changes; if it finds nothing serious, the reviews close and the whole test suite runs (about 51 minutes) before any recording starts.
+- No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
