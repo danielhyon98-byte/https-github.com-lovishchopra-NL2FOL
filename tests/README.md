@@ -6502,3 +6502,6 @@ Measured results only.
 ### Progress, 08:00 UTC (30 December)
 - Gate harness fix, sixth round: the builder is closing the last review points (search completeness on synthetic repeated-row texts, the bound on parts after a repair, documentation figures, test runtime); two independent reviews follow.
 - The candidate already packs all 16 real long combinator composites with no error (measured 06:31 UTC); nothing is committed until both reviews pass. No code change in this repository this hour.
+
+### Progress, 09:00 UTC (30 December)
+- Gate harness fix, sixth round: the builder is still working (since 06:35 UTC); two independent reviews follow. The candidate packs all 16 real long combinator composites with no error. No code change in this repository this hour.
