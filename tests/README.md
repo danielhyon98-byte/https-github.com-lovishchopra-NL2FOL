@@ -6514,3 +6514,8 @@ Measured results only.
 
 ### Progress, 12:00 UTC (30 December)
 - Repository suite on the gate harness fix (run from its working copy before the commit): the overseer suite passed in two parts, 6,576 and 7,666 passed (22 skipped); the translator and flash-router suite (39,940 tests) is past 35,400 tests with no failure so far. No code change in this repository this hour.
+
+### Progress, 13:00 UTC (30 December)
+- Gate harness fix committed (1d2ef21a): long combinator answers are carried as whole-sentence claims of at most 4,000 characters. Repository suite before the commit: overseer 14,242 passed (22 skipped); translator and flash-router 39,920 passed (18 skipped, 1 xfailed), with one CPU-time ratio check failing only under parallel load and passing alone 6 of 6, with and without the change. On the main checkout, 168 harness, layout and import tests passed.
+- Re-key check after the commit: the dev gate's listing produced again gives 211 of 211 request keys unchanged; the S10 input hashes and all 26 listing manifests check; a new label freeze was written at the fix commit and checks clean.
+- On the committed code, all 16 real long combinator composites pack (15 into 2 claims, the longest into 4) with no error and no label crossing its size limit. The measurement's capture route resumes this hour.
