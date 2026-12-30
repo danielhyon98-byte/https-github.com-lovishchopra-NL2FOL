@@ -1,2 +1,2 @@
-/home/user/https-github.com-lovishchopra-NL2FOL  cc49901f [claude/z3-verification-engine-plan-nk3luq]
+/home/user/https-github.com-lovishchopra-NL2FOL  45290a2e [claude/z3-verification-engine-plan-nk3luq]
 /home/user/wt-gate-subject                       2a0f87b0 [gate-subject-fix]
