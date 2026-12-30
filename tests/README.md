@@ -6534,3 +6534,7 @@ Measured results only.
 ### Progress, 17:00 UTC (30 December)
 - Measurement capture route: the stop on the first composite set's paths 1-6 capture is diagnosed. 26 of its 440 rows carry a router request whose subject differs from the row's own subject; the paths 1-6 harness built the hub's records from the row's subject, while path 7 and the request listing read the request's subject. Read with the request's subject (in memory only), the 6 unlisted requests went to 0 and every other count stayed the same (76 asked, 74 of other rows). A harness fix with tests is being built and reviewed; nothing was recorded from the affected run.
 - Backup checks: the 16:00 checkpoint carries the glue tier again (392 files checked clean in 24.4 s).
+
+### Progress, 18:00 UTC (30 December)
+- Measurement capture route: the paths 1-6 harness fix (the hub's records take the router request's subject where the request names one, as path 7 and the request listing do) is still being built with its tests, in a separate worktree; two independent reviews and the full suite follow. Nothing was recorded or changed in this repository this hour.
+- Backup checks: the 17:00 checkpoint carried the glue tier (392 files checked clean in 25.8 s).
