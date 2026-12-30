@@ -1,5 +1,5 @@
-refs/checkpoint/2026-10-12/main-staged 25e1860d9eecad1af0d9ec3bc2979a98f60f29e9
-refs/checkpoint/2026-10-12/wf_7a29b629-f5f-1-staged 8e7eda6c1f254147575a4cad269ed93c905e1123
+refs/checkpoint/2026-10-12/main-staged a6a86c9756e3427b514b75119d78e392d82cfd2a
+refs/checkpoint/2026-10-12/wf_7a29b629-f5f-1-staged bd55b7d1f33ce2f381a4104d75b22bc81a87887a
 refs/heads/argdiag-a 72173b92749880801cad4a709b402695af6fc7f4
 refs/heads/argdiag-accfix-before 4267cb3c6b99f833ec7fa0ac84c6351a563e0d8c
 refs/heads/argdiag-b b3c66f399fa6b4905820a04d1b050aeb00c1633d
