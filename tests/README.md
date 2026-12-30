@@ -6522,3 +6522,7 @@ Measured results only.
 
 ### Progress, 14:00 UTC (30 December)
 - Measurement capture route: the capture tool pins the committed code it runs, folder by folder, to the label commit; the gate harness fix changed one pinned folder (overseer/scripts), so the first capture after the fix was refused before it ran, as designed. A glue round is moving that one pin, in both tools that hold it, to the fix commit; the other five pinned folders and three pinned files are unchanged. Nothing was recorded or changed in this repository this hour.
+
+### Progress, 15:00 UTC (30 December)
+- Measurement capture route: the glue round that moves the harness pin to the fix commit is in its second round, which now covers both tools that hold the pin. Nothing was recorded or changed in this repository this hour.
+- Backup checks: the backup tier's checker change (an empty placeholder file counts as a name only) passed both reviews and a staged build on the real data (392 files; 1,626 rows and 4,331 replies checked; clean). Its final check stopped on a timing bound (24 s against 20 s; the tier grew from 256 to 392 files), so the time limits were raised (checker 25 s to 90 s, test 20 s to 75 s) and the final check is running again.
