@@ -6530,3 +6530,7 @@ Measured results only.
 ### Progress, 16:00 UTC (30 December)
 - Measurement capture route: the harness re-pin passed review (one pin rule for the harness folder in both tools that hold it; 2,466 glue tests passed, 0 failed). The paths 1-6 capture of the first composite set then ran all 440 rows, including all 16 long combinator rows (none skipped). 6 of its recorded label requests are outside the earlier listings, which the new whole-sentence parts of the long answers would explain; that is being checked before the capture's check lines run.
 - Backup checks: the hardened backup checker is live; a live build checked the tier clean (392 files; 1,626 rows and 4,331 replies checked) in 25.1 s, against the new 90 s limit.
+
+### Progress, 17:00 UTC (30 December)
+- Measurement capture route: the stop on the first composite set's paths 1-6 capture is diagnosed. 26 of its 440 rows carry a router request whose subject differs from the row's own subject; the paths 1-6 harness built the hub's records from the row's subject, while path 7 and the request listing read the request's subject. Read with the request's subject (in memory only), the 6 unlisted requests went to 0 and every other count stayed the same (76 asked, 74 of other rows). A harness fix with tests is being built and reviewed; nothing was recorded from the affected run.
+- Backup checks: the 16:00 checkpoint carries the glue tier again (392 files checked clean in 24.4 s).
