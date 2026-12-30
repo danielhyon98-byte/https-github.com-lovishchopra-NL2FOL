@@ -8,7 +8,16 @@ Usage::
 Each row (the measurement row format, I5: ``id``, ``set``, ``expected`` (``gated`` or ``free``), ``subject``, ``text``,
 ``request`` (the router's request: ``task_type``, ``user_input`` or ``request_text``, ``supplied_texts``), ``writer``) runs through
 the overseer's release paths with the labeller given, in a hub built by the overseer port (``port.connect``: a FINAL audit signed
-under the overseer key, the port's process replay), the labeller installed as the default for the whole run as well:
+under the overseer key, the port's process replay), the labeller installed as the default for the whole run as well. Every object
+the harness builds for the hub or the router (the plan, the agent's slug, the specialist's claims and report, the combinator's
+task and synthesis requests, the oracle's objects) names the row's ROUTER SUBJECT (:attr:`Row.router_subject`: its request's
+``subject`` when that is a string holding a non-whitespace character, else the row's ``subject``; ruling R-259 item 2), as path 7
+reads every such string (``integration/sim/gate_service_turn.py``, ``turn_raw``, which also keeps a whitespace-only or a
+non-string one; the harness reads the row's ``subject`` for those). A specialist row's paths therefore rebuild the recorded request
+(D19), the one ``list_row_labels.py`` lists from the row's own request; a combinator row's label texts carry the harness's id
+paragraphs, as before the ruling, and its requests are those of a row whose own subject is its router subject. The row's own
+``subject`` stays where the row is the row: its I5 checks and its I6 id (a composite carries its host's request, which may name
+another subject). The paths:
 
 1. **hub receipt**: the receipt of the answer as the hub delivers it;
 2. **overseer-selected fallback**: the delivery policy's fallback candidate (``DeliveryPolicy``, default configuration);
@@ -1135,6 +1144,15 @@ class Row:
     def combinator(self) -> bool:
         return self.writer == "combinator"
 
+    @property
+    def router_subject(self) -> str:
+        """The row's ROUTER SUBJECT (ruling R-259 item 2): its request's ``subject`` when that is a str holding a non-whitespace
+        character (as written), else the row's own ``subject``: path 7's reading (``gate_service_turn.turn_raw``) of every such
+        string, which makes a specialist row's request the one ``list_row_labels.py`` lists for the row (D19). Every object the harness builds for the hub or the
+        router names it; the row's I5 checks and I6 id (:func:`row_problem`, :func:`row_id`) keep the row's own ``subject``."""
+        v = self.request.get("subject") if isinstance(self.request, dict) else None
+        return v if isinstance(v, str) and v.strip() else self.subject
+
 
 ROW_KEYS = ("id", "set", "expected", "subject", "category", "language", "text")
 EMBEDDINGS = ("answer", "synthesis", "alone")
@@ -1310,7 +1328,8 @@ class Runner:
         from epinoic_logic.api.integrity import WorkPlan
         from epinoic_overseer.consolidate import delivery_decision
         from epinoic_overseer.delivery_policy import DeliveryConfig, DeliveryPolicy
-        agent = f"{_slug(row.subject)}-specialist"
+        subject = row.router_subject
+        agent = f"{_slug(subject)}-specialist"
         hub = self._hub()
         states: dict[str, str] = {}
         try:
@@ -1321,7 +1340,7 @@ class Runner:
             configs = (("a", None),) if receipt_only else (("a", None), ("b", DeliveryConfig(on_overseer_timeout="deliver_canonical_not_checked")))
             for key, cfg in configs:
                 task = f"gate-{self.counter}-{key}"
-                plan = WorkPlan(plan_id=f"plan-{task}", request_id=f"req-{task}", task_id=task, subject=row.subject, task_type=task_type,
+                plan = WorkPlan(plan_id=f"plan-{task}", request_id=f"req-{task}", task_id=task, subject=subject, task_type=task_type,
                                 selected_agent_ids=[agent], allowed_document_ids=[t.document_id for t in texts])
                 hub.open_task(plan)
                 m, _req, _rq = hub.dispatch(task, agent, _question(row.request), texts)
@@ -1358,7 +1377,7 @@ class Runner:
         admitted by the ledger's text-composition check on the objects built with this row's ids) and the specialist's claims
         ``c1..cn``, one per part. The synthesis's carried claims ``s1..sn`` (:func:`harness_carried`) are built from the same parts
         after the hub has received the report, as before ruling R-246 (ruling R-248 item 2)."""
-        ctx = {"request_id": plan.request_id, "task": task, "agent": agent, "subject": row.subject, "task_type": task_type}
+        ctx = {"request_id": plan.request_id, "task": task, "agent": agent, "subject": row.router_subject, "task_type": task_type}
         parts = claim_parts(row.text, context=ctx, request=row.request)
         return parts, harness_specialist_claims(parts, **ctx)
 
@@ -1367,14 +1386,15 @@ class Runner:
         from epinoic_logic.api.integrity import AgentRole, WorkPlan
         from epinoic_overseer.label_gate import label_refusal
         from epinoic_overseer.policy import release_decision
-        agent = f"{_slug(row.subject)}-specialist"
+        subject = row.router_subject
+        agent = f"{_slug(subject)}-specialist"
         hub = self._hub()
         states: dict[str, str] = {}
         try:
             texts = _texts(row.request)
             task_type = str(row.request.get("task_type") or DEFAULT_TASK_TYPE)
             task = f"gate-{self.counter}-c"
-            plan = WorkPlan(plan_id=f"plan-{task}", request_id=f"req-{task}", task_id=task, subject=row.subject, task_type=task_type,
+            plan = WorkPlan(plan_id=f"plan-{task}", request_id=f"req-{task}", task_id=task, subject=subject, task_type=task_type,
                             selected_agent_ids=[agent, "combinator"], allowed_document_ids=[t.document_id for t in texts])
             ch = hub.open_task(plan)
             m, _req, _rq = hub.dispatch(task, agent, _question(row.request), texts)
@@ -1382,7 +1402,7 @@ class Runner:
                 raise RuntimeError("the dispatch was refused")
             parts, claims = self._claims(plan, task, agent, row, task_type)
             now = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-            report = harness_report(row.text, claims, request_id=plan.request_id, task=task, agent=agent, subject=row.subject,
+            report = harness_report(row.text, claims, request_id=plan.request_id, task=task, agent=agent, subject=subject,
                                     task_type=task_type, created_at=now)
             _reply, _rc = hub.receive(task, m.message_id, report)
             # the synthesis after the hub's receipt, as before ruling R-246 (ruling R-248 item 2): a row the specialist's claim admits and a synthesized claim

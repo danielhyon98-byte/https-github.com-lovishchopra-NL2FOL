@@ -6548,3 +6548,6 @@ Measured results only.
 
 ### Progress, 21:00 UTC (30 December)
 - Measurement capture route: the paths 1-6 harness subject fix passed both independent reviews in its first round (no blocking or major finding). One review's probe on 48 rows built from the committed development data gave 0 unlisted requests with the fix against 16 without it; the other found all 421 development rows unchanged in states, request keys and label inputs. Two documentation sentences were corrected before the commit (the code is unchanged by that). The suite on the fix: the translator and flash-router tests 39,921 passed (18 skipped, 1 expected failure), the first overseer half 6,582 passed (6 skipped); the second overseer half is running.
+
+### Progress, 22:00 UTC (30 December)
+- Measurement harness: the paths 1-6 subject fix is committed (d2a1e9d8; 3 files, 287 lines added and 8 removed). The suite on it passed in full: 39,921 translator and flash-router tests (18 skipped, 1 expected failure) and 14,248 overseer tests (22 skipped), 0 failed. The re-key check found the development listing unchanged (0 of 211 requests changed), and a new freeze was written at the fix commit. The capture tool's pin of the harness folder is being moved to the new commit, with its review and the pin files; the first composite set's paths 1-6 capture runs again after that.
