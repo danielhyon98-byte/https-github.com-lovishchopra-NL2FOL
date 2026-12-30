@@ -24,8 +24,7 @@ import epinoic_logic
 import epinoic_logic.channel.bus as bus
 import epinoic_logic.named as named_mod
 from epinoic_logic.channel import contracts as channel_contracts
-from epinoic_logic.api.engine import VerificationResult, VerificationStatus
-from epinoic_logic.engine.statuses import DEFINITIVE
+from epinoic_logic.api.engine import DEFINITIVE, VerificationResult, VerificationStatus
 from epinoic_logic.integrity import contracts as integrity_contracts
 from epinoic_logic.ir import schema as ir_schema
 from epinoic_logic.api.ir import SourceRef

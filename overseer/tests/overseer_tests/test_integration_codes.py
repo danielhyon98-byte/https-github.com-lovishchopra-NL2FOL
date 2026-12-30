@@ -31,8 +31,7 @@ from epinoic_logic import named as N
 from epinoic_logic.api.channel import BLOCKING_PREFIXES as _BLOCKING_PREFIXES, TranslatorChannel, TransmissionStatus
 from epinoic_logic.engine import errors as engine_errors
 from epinoic_logic.engine.policies import NAMED_POLICIES as ENGINE_POLICIES
-from epinoic_logic.engine.statuses import DEFINITIVE
-from epinoic_logic.api.engine import VerificationStatus
+from epinoic_logic.api.engine import DEFINITIVE, VerificationStatus
 from epinoic_overseer import emitted as E
 from epinoic_overseer.checks.receipts import FIXED_SEVERITY, VARIABLE_SEVERITY
 from epinoic_overseer.pack import PACK_VERSION, installed_pack_dir
