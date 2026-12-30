@@ -6545,3 +6545,6 @@ Measured results only.
 
 ### Progress, 20:00 UTC (30 December)
 - Measurement capture route: the paths 1-6 harness subject fix is built (3 files, 284 lines added and 8 removed, 259 of them new tests): one documented router subject (the request's subject when it names one, else the row's) now names every hub and router record the harness builds, while the row's identity checks keep its own subject. All 54 gate-script tests and the overseer tests pass in the builder's runs, and the new tests fail when the old reading is put back. Two independent reviews and the full suite (in three lanes) are running on that exact change.
+
+### Progress, 21:00 UTC (30 December)
+- Measurement capture route: the paths 1-6 harness subject fix passed both independent reviews in its first round (no blocking or major finding). One review's probe on 48 rows built from the committed development data gave 0 unlisted requests with the fix against 16 without it; the other found all 421 development rows unchanged in states, request keys and label inputs. Two documentation sentences were corrected before the commit (the code is unchanged by that). The suite on the fix: the translator and flash-router tests 39,921 passed (18 skipped, 1 expected failure), the first overseer half 6,582 passed (6 skipped); the second overseer half is running.
