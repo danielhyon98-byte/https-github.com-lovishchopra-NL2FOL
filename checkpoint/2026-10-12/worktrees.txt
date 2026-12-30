@@ -1,2 +1,2 @@
-/home/user/https-github.com-lovishchopra-NL2FOL  e783ea9e [claude/z3-verification-engine-plan-nk3luq]
+/home/user/https-github.com-lovishchopra-NL2FOL  7a1339cc [claude/z3-verification-engine-plan-nk3luq]
 /home/user/wt-gate-harness-fix                   92271a13 [worktree-wf_7a29b629-f5f-1]
