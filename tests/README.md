@@ -6526,3 +6526,7 @@ Measured results only.
 ### Progress, 15:00 UTC (30 December)
 - Measurement capture route: the glue round that moves the harness pin to the fix commit is in its second round, which now covers both tools that hold the pin. Nothing was recorded or changed in this repository this hour.
 - Backup checks: the backup tier's checker change (an empty placeholder file counts as a name only) passed both reviews and a staged build on the real data (392 files; 1,626 rows and 4,331 replies checked; clean). Its final check stopped on a timing bound (24 s against 20 s; the tier grew from 256 to 392 files), so the time limits were raised (checker 25 s to 90 s, test 20 s to 75 s) and the final check is running again.
+
+### Progress, 16:00 UTC (30 December)
+- Measurement capture route: the harness re-pin passed review (one pin rule for the harness folder in both tools that hold it; 2,466 glue tests passed, 0 failed). The paths 1-6 capture of the first composite set then ran all 440 rows, including all 16 long combinator rows (none skipped). 6 of its recorded label requests are outside the earlier listings, which the new whole-sentence parts of the long answers would explain; that is being checked before the capture's check lines run.
+- Backup checks: the hardened backup checker is live; a live build checked the tier clean (392 files; 1,626 rows and 4,331 replies checked) in 25.1 s, against the new 90 s limit.
