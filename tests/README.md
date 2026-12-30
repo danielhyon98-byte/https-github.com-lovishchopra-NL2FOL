@@ -6492,3 +6492,9 @@ Measured results only.
 - Diagnosis of the stopped capture: the committed gate harness builds one claim from a combinator row's whole text, but a claim holds at most 4,000 characters; 16 of 48 combinator composites (4,021 to 13,507 characters) therefore fail on paths 1-6 (fresh_positive 4, hard_negative 11, prompt_aware 1, both injection sets 0).
 - Remedy chosen: the harness splits a longer text into claims of at most 4,000 characters, leaving shorter texts exactly as before; a builder writes the fix with tests and an independent reviewer checks it before it is committed and the capture route resumes.
 - No code change in this repository this hour; hourly publishing continues with the code verified at the round-8 architecture fixes.
+
+### Progress, 07:00 UTC (30 December)
+- Gate harness fix for long combinator answers (claims of at most 4,000 characters): five build-and-review rounds since 17:00 UTC yesterday; the harness now packs whole sentences into claims, admits a packing only when the product's own text-composition and member self-report checks give the single-claim form's findings, and uses only claim ids the product's reader does not read as self-reports.
+- Evaluated on the measurement's real rows before any commit: all 16 long combinator composites (4,021 to 13,507 characters) pack, 15 into 2 claims and the longest into 4, in under 1 s each; 0 errors on the five composite sets and the dev rows; no label crosses its size limit because of the extra claim ids.
+- Product observation recorded for the findings list: the self-report reader reads some short claim ids (for example s47) as verification claims, so a combinator that numbered its claims that way would be withheld for its ids alone.
+- A sixth round (search completeness on synthetic repeated-row texts, documentation, test runtime) is under review; nothing is committed until both reviews pass. No code change in this repository this hour.
