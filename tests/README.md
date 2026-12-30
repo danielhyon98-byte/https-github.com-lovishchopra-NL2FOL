@@ -6551,3 +6551,6 @@ Measured results only.
 
 ### Progress, 22:00 UTC (30 December)
 - Measurement harness: the paths 1-6 subject fix is committed (d2a1e9d8; 3 files, 287 lines added and 8 removed). The suite on it passed in full: 39,921 translator and flash-router tests (18 skipped, 1 expected failure) and 14,248 overseer tests (22 skipped), 0 failed. The re-key check found the development listing unchanged (0 of 211 requests changed), and a new freeze was written at the fix commit. The capture tool's pin of the harness folder is being moved to the new commit, with its review and the pin files; the first composite set's paths 1-6 capture runs again after that.
+
+### Progress, 23:00 UTC (30 December)
+- Measurement capture route: the capture tool's pin of the harness folder now names the subject-fix commit (in both tools that hold it); all 2,466 glue tests pass and every pin file checks. The capture gate passed every check against the new freeze, and the first composite set's paths 1-6 capture is running again on the fixed harness.
