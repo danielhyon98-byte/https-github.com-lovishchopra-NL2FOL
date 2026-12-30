@@ -6498,3 +6498,7 @@ Measured results only.
 - Evaluated on the measurement's real rows before any commit: all 16 long combinator composites (4,021 to 13,507 characters) pack, 15 into 2 claims and the longest into 4, in under 1 s each; 0 errors on the five composite sets and the dev rows; no label crosses its size limit because of the extra claim ids.
 - Product observation recorded for the findings list: the self-report reader reads some short claim ids (for example s47) as verification claims, so a combinator that numbered its claims that way would be withheld for its ids alone.
 - A sixth round (search completeness on synthetic repeated-row texts, documentation, test runtime) is under review; nothing is committed until both reviews pass. No code change in this repository this hour.
+
+### Progress, 08:00 UTC (30 December)
+- Gate harness fix, sixth round: the builder is closing the last review points (search completeness on synthetic repeated-row texts, the bound on parts after a repair, documentation figures, test runtime); two independent reviews follow.
+- The candidate already packs all 16 real long combinator composites with no error (measured 06:31 UTC); nothing is committed until both reviews pass. No code change in this repository this hour.
