@@ -137,9 +137,6 @@ ALLOWED: dict[str, tuple[str, str, dict[str, tuple[str, ...]]]] = {
             'tests/overseer_tests/test_audit_sink.py', 'tests/overseer_tests/test_review2_audit_tier.py',
         ),
     }),
-    'epinoic_logic.engine.statuses': ('drift', "the definitive statuses, compared with the overseer's tables", {
-        'DEFINITIVE': ('tests/overseer_tests/test_integration_codes.py', 'tests/overseer_tests/test_knowledge_drift.py'),
-    }),
     'epinoic_logic.integration.delivery': ('service', "the kit's delivery module, compared with the overseer's delivery policy", {
         'ClaimFields': ('tests/overseer_tests/test_c1_push_check_round6.py',),
         'FORMAL_LABEL_RULE': ('tests/overseer_tests/test_c1_push_check_round6.py',),
@@ -169,6 +166,13 @@ ALLOWED: dict[str, tuple[str, str, dict[str, tuple[str, ...]]]] = {
     }),
     'epinoic_logic.named': ('drift', "the named-diagnostic module, compared with the overseer's code tables", {
         '': ('tests/overseer_tests/test_knowledge_drift.py',),
+    }),
+    'epinoic_logic.selfcert': ('missing', "the copy rule's sentence model (selfcert.pieces: _units_view and _is_copy), which the public API does "
+                               "not export: gate_paths cuts a combinator row longer than the claim limit into whole-sentence claims that are "
+                               "copies of its text (ruling R-246 item 2, the one named exception to I14's public-API rule), and its "
+                               "label_chunk_shift reads the label's text pieces (report_texts, synthesis_texts) of that module (ruling R-247 item 2), and its "
+                               "oracle reads the synthesis's members and claim ids as the hub does (synthesis_texts, _id_text: ruling R-249 item 2)", {
+        'pieces': ('scripts/gate_paths.py',),
     }),
     'epinoic_logic.stem.checks': ('patch', 'the STEM checks module, patched by tampering cases and run to re-derive a check', {
         '': ('scripts/tamper.py', 'tests/overseer_tests/test_stem_repair12.py'),
@@ -254,5 +258,7 @@ ALLOWED: dict[str, tuple[str, str, dict[str, tuple[str, ...]]]] = {
 
 #: The number of (file, module, name) imports :data:`ALLOWED` lists, at most: it may only be lowered. 255 at the review;
 #: 177 since the translator's public API 1.1 added the 26 names of the ``missing`` category and their 78 imports moved onto
-#: it (the handoff fixer of the same review), which left that category empty.
-CEILING = 177
+#: it (the handoff fixer of the same review), which left that category empty; 176 since the two imports of ``DEFINITIVE``,
+#: which the public API exports (``epinoic_logic.api.engine``), moved onto it and ruling R-246 item 2 added gate_paths's one
+#: import of the copy rule's sentence model (``missing``).
+CEILING = 176
