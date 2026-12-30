@@ -6554,3 +6554,6 @@ Measured results only.
 
 ### Progress, 23:00 UTC (30 December)
 - Measurement capture route: the capture tool's pin of the harness folder now names the subject-fix commit (in both tools that hold it); all 2,466 glue tests pass and every pin file checks. The capture gate passed every check against the new freeze, and the first composite set's paths 1-6 capture is running again on the fixed harness.
+
+### Progress, 00:00 UTC (31 December)
+- Measurement capture route: the first composite set's capture block completed in its runbook form (paths 1-6: 0 unlisted requests; its new listing of 444 label requests for 440 rows equals the earlier listings where they overlap: 0 of 2, 0 of 428 and 0 of 14 changed). The second set's path 7 capture asked 1 request no listing holds: a second attempt the capture's stand-in labeller asked for one row whose first attempt is listed and whose recorded label validated, so the measurement's replay never asks it. The capture tool's listing check is being taught to count such stand-in re-asks apart (with its tests, a review and the pin files); a capture with none prints and writes exactly what it does now.
