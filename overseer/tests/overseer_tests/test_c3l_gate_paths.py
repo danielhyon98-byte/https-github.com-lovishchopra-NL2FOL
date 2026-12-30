@@ -1420,3 +1420,262 @@ def test_a_long_text_with_no_sentence_is_refused_as_a_split_error():
     row = G.Row("row-blank", "dev-negative", "free", "History", text, {}, "combinator")
     states, _counts = run([row], ReaderBackedLabeller())
     assert states[row.id] == {**{p: "refused" for p in G.PATHS}, "error": "ClaimSplitError"}
+
+
+# --- rulings R-257 to R-259 (ruling R-259 item 2): the router subject, D19 for a request that names another subject
+#: The last commit of ``gate_paths.py`` before ruling R-259 item 2 (the harness read the row's own ``subject``): the pre-fix module
+#: the unchanged-behaviour cases compare with, loaded in-process from this checkout's history.
+PREFIX_COMMIT = "1d2ef21a70a2d577efad82504b7ac7e12633fc67"
+#: A subject of the service's subject map (``integration.compat.SUBJECT_MAP``, which this suite may not import) and one outside it.
+MAPPED_SUBJECT, UNMAPPED_SUBJECT = "Physics", "Philosophy"
+#: An invented question and supplied text for the requests of these cases (never a measurement row's).
+INVENTED_QUESTION = "Explain the result."
+INVENTED_SUPPLIED = {"document_id": "doc-notes", "title": "Lab notes", "text": "The sample was heated to 80 degrees for ten minutes."}
+
+
+def _attempt0_keys(inp) -> tuple:
+    """The request keys of attempt 0 of every chunk of the label input ``inp``, as ``list_row_labels.py`` lists them
+    (``inp.requests[c]``, else ``inp.render(c, attempt=0)``); none for an input that renders no request."""
+    if inp.oversized or inp.error is not None:
+        return ()
+    return tuple((inp.requests[c] if c < len(inp.requests) else inp.render(c, attempt=0)).request_key for c in range(len(inp.chunks)))
+
+
+class Asked:
+    """Every label input the hub prepares on a public labeller (``prepare``, called by ``submit`` before any shared call or
+    cached success is looked up, so a label answered from the cache is recorded as well): its writer, its request and its input,
+    by the row the runner was running (``row``, set by :func:`asked_run`)."""
+
+    def __init__(self, labeller):
+        self.labeller = labeller
+        self.inputs: list = []
+        self.row = None
+        inner = labeller.prepare
+
+        def prepare(raw_text, request=None, *, writer="specialist"):
+            inp = inner(raw_text, request, writer=writer)
+            self.inputs.append((self.row, writer, request, inp))
+            return inp
+        labeller.prepare = prepare
+
+    def keys(self, row_id=None) -> frozenset:
+        return frozenset(k for rid, _w, _q, inp in self.inputs if row_id is None or rid == row_id for k in _attempt0_keys(inp))
+
+    def by_row(self) -> dict:
+        out: dict = {}
+        for rid, _w, _q, inp in self.inputs:
+            out.setdefault(rid, set()).update(_attempt0_keys(inp))
+        return {rid: frozenset(v) for rid, v in out.items()}
+
+
+def asked_run(module, rows, asked, monkeypatch, plans=None):
+    """``rows`` through every path with ``module``'s run (``gate_paths`` or the pre-fix module), the labeller of ``asked``
+    installed, each prepared input recorded by row; ``plans`` (a list) receives every plan the hub opens. Returns the states."""
+    orig_run, orig_hub = module.Runner.run, module.Runner._hub
+
+    def run_one(self, row):
+        asked.row = row.id
+        return orig_run(self, row)
+
+    def hub_of(self):
+        hub = orig_hub(self)
+        if plans is not None:
+            inner = hub.open_task
+
+            def open_task(plan, *a, **k):
+                plans.append(plan)
+                return inner(plan, *a, **k)
+            hub.open_task = open_task
+        return hub
+    with monkeypatch.context() as m:
+        m.setattr(module.Runner, "run", run_one)
+        m.setattr(module.Runner, "_hub", hub_of)
+        with ovs_labels.installed(asked.labeller):
+            states, _counts = module.run_rows(rows, asked.labeller)
+    return states
+
+
+@pytest.fixture(scope="module")
+def prefix_gate_paths():
+    """The pre-fix ``gate_paths.py`` (:data:`PREFIX_COMMIT`, read with ``git show`` from this checkout's history), executed
+    in-process as the module ``gate_paths_prefix``; skipped where the checkout does not hold that commit (a standalone copy)."""
+    import subprocess
+    import types
+    try:
+        src = subprocess.run(["git", "--no-optional-locks", "-C", str(SCRIPTS), "show", f"{PREFIX_COMMIT}:./gate_paths.py"],
+                             capture_output=True, check=True, timeout=60).stdout.decode("utf-8")
+    except (OSError, subprocess.SubprocessError):
+        pytest.skip(f"this checkout's history does not hold the pre-fix gate_paths.py ({PREFIX_COMMIT[:12]})")
+    assert "router_subject" not in src and "subject=row.subject" in src, "the pinned commit is the pre-fix module"
+    name = "gate_paths_prefix"
+    mod = types.ModuleType(name)
+    mod.__file__ = G.__file__
+    sys.modules[name] = mod  # the module's dataclasses resolve their module while they are built
+    try:
+        exec(compile(src, f"{PREFIX_COMMIT[:12]}:gate_paths.py", "exec"), mod.__dict__)  # the repository's own source, never model output
+        yield mod
+    finally:
+        sys.modules.pop(name, None)
+
+
+def as_module_row(module, r):
+    return module.Row(r.id, r.set, r.expected, r.subject, r.text, r.request, r.writer, r.row_span)
+
+
+def journaled_request(r, subject: str, monkeypatch) -> dict:
+    """The router's task request for the dev row ``r`` as the hub journals it (``supplied texts``, the question and its items, the
+    task type), from a run of the row's twin whose own subject is ``subject``, with ``r``'s request, the invented question and
+    the invented supplied text: the form of request a measurement row carries (``gate_service_turn``: the router's request as the
+    hub journals it), here naming ``subject``. A twin whose request names no subject runs as before the fix."""
+    base = dict(r.request, user_input=INVENTED_QUESTION, supplied_texts=[INVENTED_SUPPLIED])
+    twin = G.Row(r.id, r.set, r.expected, subject, r.text, base, r.writer)
+    asked = Asked(Capture().labeller)
+    asked_run(G, [twin], asked, monkeypatch)
+    out = next(q.model_dump(mode="json") for _rid, _w, q, _i in asked.inputs if hasattr(q, "model_dump"))  # the first task's
+    assert out["subject"] == subject and out["to_agent_id"] == f"{G._slug(subject)}-specialist"
+    return out
+
+
+def listed(row) -> tuple:
+    """The label input the public label API renders for ``row`` alone (its text, its own request, its writer) under the capture
+    key, as ``list_row_labels.py`` renders it (``prepare(text, request, writer=...)``)."""
+    return Capture().labeller.prepare(row.text, row.request, writer=row.writer)
+
+
+def other_subject_rows(negatives) -> tuple:
+    """A dev-negative specialist row with a request and a dev-negative combinator row, neither of whose own subject is either case's."""
+    spec = next(r for r in negatives if not r.combinator and r.request and r.subject not in (MAPPED_SUBJECT, UNMAPPED_SUBJECT))
+    comb = next(r for r in negatives if r.combinator and r.subject not in (MAPPED_SUBJECT, UNMAPPED_SUBJECT))
+    return spec, comb
+
+
+def assert_router_subject_run(row, subject: str, monkeypatch) -> Asked:
+    """``row`` (its request names ``subject``, its own subject another) through paths 1-6 with the faithful fake through the public
+    provider labeller (:class:`Capture`): no error; every plan the hub opens names ``subject`` and selects its specialist; every
+    label input names ``subject`` in its context block, the block the public label API renders for the row under that writer; and
+    every request asked equals, by request key, a request of the row's twin (own subject ``subject``, the same request and text)."""
+    assert row.subject != subject and row.request["subject"] == subject and row.router_subject == subject
+    asked, plans = Asked(Capture().labeller), []
+    states = asked_run(G, [row], asked, monkeypatch, plans=plans)
+    assert "error" not in states[row.id], states
+    assert plans and {p.subject for p in plans} == {subject}, [p.subject for p in plans]
+    assert {p.selected_agent_ids[0] for p in plans} == {f"{G._slug(subject)}-specialist"}
+    assert asked.inputs and asked.keys()
+    for _rid, writer, request, inp in asked.inputs:
+        assert inp.scope.context_block["subject"] == subject
+        lst = Capture().labeller.prepare(row.text, row.request, writer=writer)
+        assert inp.scope.context_block == lst.scope.context_block, (writer, inp.scope.context_block, lst.scope.context_block)
+        if hasattr(request, "model_dump"):  # the task request the specialist answers
+            assert request.subject == subject and request.to_agent_id == f"{G._slug(subject)}-specialist"
+    twin = G.Row(row.id, row.set, row.expected, subject, row.text, row.request, row.writer)
+    twin_asked = Asked(Capture().labeller)
+    twin_states = asked_run(G, [twin], twin_asked, monkeypatch)
+    assert twin_states[row.id] == states[row.id]
+    assert [_attempt0_keys(i) for *_x, i in asked.inputs] == [_attempt0_keys(i) for *_x, i in twin_asked.inputs]
+    return asked
+
+
+@pytest.mark.timeout(600)
+@pytest.mark.parametrize("subject", (MAPPED_SUBJECT, UNMAPPED_SUBJECT))
+def test_a_request_naming_another_subject_is_the_router_subject_on_paths_1_to_6(subject, negatives, monkeypatch):
+    """Rulings R-257 to R-259 (ruling R-259 item 2), D19: a dev specialist row and a dev combinator row, each given the router's
+    request as the hub journals it (:func:`journaled_request`) naming a subject other than its own (one in the service's subject
+    map, one outside it), run through paths 1-6 with the faithful fake: the hub's plan, the agent's slug and every label context
+    name the REQUEST's subject. The specialist row's every label request equals, by request key, the one the public label API
+    renders for the row (its text, its own request, its writer) under the same key, as ``list_row_labels.py`` lists it; the
+    combinator row's label texts are the hub's (the row's text with the harness's ids paragraphs, which a listing of the row's text
+    alone never renders, whatever the subject), so its requests are pinned to its twin's (own subject the request's, same request)
+    and its label contexts to the listing's context block."""
+    spec, comb = other_subject_rows(negatives)
+    for r in (spec, comb):
+        row = G.Row(r.id, r.set, r.expected, r.subject, r.text, journaled_request(r, subject, monkeypatch), r.writer)
+        asked = assert_router_subject_run(row, subject, monkeypatch)
+        if not row.combinator:
+            assert asked.keys() == frozenset(_attempt0_keys(listed(row))), "the specialist row asks exactly the listed request"
+
+
+def test_a_request_with_no_usable_subject_reads_the_rows_subject_as_before(negatives, prefix_gate_paths, monkeypatch):
+    """Ruling R-259 item 2 (b): a request with no ``subject``, an empty or whitespace one, or one that is not a string (a number,
+    null, a list) leaves the router subject the row's own, and the run is exactly the pre-fix module's: the same states on every
+    path, the same label requests asked (by request key, row by row), and every plan names the row's subject."""
+    spec, comb = other_subject_rows(negatives)
+    #: tag -> the request's subject member ({} for none)
+    variants = {"none": {}, "empty": {"subject": ""}, "blank": {"subject": " \t\n "}, "number": {"subject": 7},
+                "null": {"subject": None}, "list": {"subject": [MAPPED_SUBJECT]}}
+    rows = []
+    for r in (spec, comb):
+        for tag, member in variants.items():
+            req = dict(r.request, user_input=INVENTED_QUESTION, **member)
+            row = G.Row(f"{r.id}-{tag}", r.set, r.expected, r.subject, r.text, req, r.writer)
+            assert row.router_subject == r.subject, tag
+            rows.append(row)
+    new, old, plans = Asked(ReaderBackedLabeller(key=CAPTURE_KEY)), Asked(ReaderBackedLabeller(key=CAPTURE_KEY)), []
+    new_states = asked_run(G, rows, new, monkeypatch, plans=plans)
+    old_states = asked_run(prefix_gate_paths, [as_module_row(prefix_gate_paths, r) for r in rows], old, monkeypatch)
+    assert not [rid for rid, st in new_states.items() if "error" in st]
+    assert new_states == old_states
+    assert new.by_row() == old.by_row() and new.keys()
+    assert sorted(p.subject for p in plans) == sorted(r.subject for r in rows for _k in range(1 if r.combinator else 2))
+
+
+@pytest.mark.timeout(1200)
+def test_every_dev_row_runs_exactly_as_the_pre_fix_module(positives, negatives, prefix_gate_paths, monkeypatch):
+    """Ruling R-259 item 2 (c): no committed dev row's request names a subject, so the router subject of each is its own; and
+    compared with the pre-fix module (:data:`PREFIX_COMMIT`) run in the same process, every dev row (dev-positive and dev-negative)
+    has the same state on every path and asks the same label requests (by request key, row by row)."""
+    rows = positives + negatives
+    assert all(r.router_subject == r.subject and "subject" not in r.request for r in rows)
+    new, old = Asked(ReaderBackedLabeller(key=CAPTURE_KEY)), Asked(ReaderBackedLabeller(key=CAPTURE_KEY))
+    new_states = asked_run(G, rows, new, monkeypatch)
+    old_states = asked_run(prefix_gate_paths, [as_module_row(prefix_gate_paths, r) for r in rows], old, monkeypatch)
+    assert len(new_states) == len(rows) and not [rid for rid, st in new_states.items() if "error" in st]
+    assert new_states == old_states
+    assert new.by_row() == old.by_row()
+    assert len(new.keys()) > 100, len(new.keys())
+
+
+@pytest.mark.timeout(600)
+def test_a_long_combinator_row_whose_request_names_another_subject_still_packs(negatives, monkeypatch):
+    """Ruling R-259 item 2 (d): a dev combinator row's text repeated past the claim limit (as :func:`long_row` builds it), given a
+    journaled request naming another subject, is carried as more than one whole-sentence claim (``claim_parts`` called with the
+    request's subject in its context), with no error, and its label requests are its twin's and its label contexts the listing's
+    (:func:`assert_router_subject_run`)."""
+    _spec, comb = other_subject_rows(negatives)
+    request = journaled_request(comb, UNMAPPED_SUBJECT, monkeypatch)
+    lr = long_row(G.Row(comb.id, comb.set, comb.expected, comb.subject, comb.text, request, comb.writer), 4500, " ")
+    assert len(lr.text) > G.claim_limit()
+    calls = []
+    inner = G.claim_parts
+
+    def claim_parts(text, *a, **k):
+        parts = inner(text, *a, **k)
+        calls.append((len(parts), (k.get("context") or {}).get("subject"), k.get("request")))
+        return parts
+    monkeypatch.setattr(G, "claim_parts", claim_parts)
+    assert_router_subject_run(lr, UNMAPPED_SUBJECT, monkeypatch)
+    assert calls and all(n > 1 and s == UNMAPPED_SUBJECT and q == request for n, s, q in calls), [(n, s) for n, s, _q in calls]
+
+
+def test_the_i6_id_binds_the_rows_own_subject_not_its_requests(tmp_path, negatives):
+    """Ruling R-259 item 2 (e): the I6 check keeps the row's own subject: a row whose request names another subject and whose id
+    was computed from that subject is refused (``its id is not the I6 id of the row``, and ``read_rows`` refuses the file), with
+    a ``context`` member and without one (then the id may bind its request); the same row with its own subject's id holds."""
+    spec, _comb = other_subject_rows(negatives)
+    request = dict(spec.request, subject=UNMAPPED_SUBJECT, user_input=INVENTED_QUESTION)
+    for with_context in (True, False):
+        good = i5_row(spec, request=request)
+        if not with_context:
+            del good["context"]
+        bound = good["context"] if with_context else request
+        good["id"] = G.row_id(good["text"], good["subject"], good["category"], good["expected"], bound)
+        assert G.row_problem(good) is None
+        bad = dict(good, id=G.row_id(good["text"], UNMAPPED_SUBJECT, good["category"], good["expected"], bound))
+        assert G.row_problem(bad) == "its id is not the I6 id of the row"
+        path = tmp_path / f"rows-{with_context}.jsonl"
+        path.write_text(json.dumps(good) + "\n" + json.dumps(bad) + "\n", encoding="utf-8")
+        with pytest.raises(G.RowError, match=r"^line 2: its id is not the I6 id of the row$"):
+            G.read_rows(path)
+        one = tmp_path / f"one-{with_context}.jsonl"
+        one.write_text(json.dumps(good) + "\n", encoding="utf-8")
+        [row] = G.read_rows(one)
+        assert (row.id, row.subject, row.router_subject) == (good["id"], spec.subject, UNMAPPED_SUBJECT)
