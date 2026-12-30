@@ -6538,3 +6538,7 @@ Measured results only.
 ### Progress, 18:00 UTC (30 December)
 - Measurement capture route: the paths 1-6 harness fix (the hub's records take the router request's subject where the request names one, as path 7 and the request listing do) is still being built with its tests, in a separate worktree; two independent reviews and the full suite follow. Nothing was recorded or changed in this repository this hour.
 - Backup checks: the 17:00 checkpoint carried the glue tier (392 files checked clean in 25.8 s).
+
+### Progress, 19:00 UTC (30 December)
+- Measurement capture route: the paths 1-6 harness subject fix is still in its build step (its change to the harness and about 260 lines of new tests are written; its test runs continue), with two independent reviews and the full suite to follow. Nothing was recorded or changed in this repository this hour.
+- Backup checks: the 18:00 checkpoint carried the glue tier (392 files checked clean in 24.6 s).
