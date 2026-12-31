@@ -6583,3 +6583,6 @@ Measured results only.
 
 ### Progress, 08:00 UTC (31 December)
 - The tools fix for the two-chunk count check passed its independent review (verdict pass, no blocking or major finding; 4 minor notes) and is in its last step, the checksum update. The tools' own test run follows, then runs 2 and 3 of the measurement.
+
+### Progress, 09:00 UTC (31 December)
+- The tools fix for the two-chunk count check is complete: its independent review passed and every checksum list verifies (56 of 56 targeted tests pass). Run 2 of the measurement is prepared: all six request lists were rebuilt and match run 1's exactly, and 18 recording batches are written and pinned. Three of them are over the launch size limit, the same three as in run 1, and are set aside to be re-batched in halves after the first pass, as in run 1.
