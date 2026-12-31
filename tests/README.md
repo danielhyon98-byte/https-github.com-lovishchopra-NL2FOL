@@ -6586,3 +6586,6 @@ Measured results only.
 
 ### Progress, 09:00 UTC (31 December)
 - The tools fix for the two-chunk count check is complete: its independent review passed and every checksum list verifies (56 of 56 targeted tests pass). Run 2 of the measurement is prepared: all six request lists were rebuilt and match run 1's exactly, and 18 recording batches are written and pinned. Three of them are over the launch size limit, the same three as in run 1, and are set aside to be re-batched in halves after the first pass, as in run 1.
+
+### Progress, 10:00 UTC (31 December)
+- Run 2 of the measurement: all 15 first recording batches ran and returned 1,011 replies for 1,011 requests, and every one was read back with 0 re-asks, 0 misfiled and 0 unrecordable replies. The 300 requests of the three oversized batches are re-batched into 6 batches of 50, waiting to launch.
