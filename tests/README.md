@@ -6560,3 +6560,6 @@ Measured results only.
 
 ### Progress, 01:00 UTC (31 December)
 - Measurement capture route: the capture tool's change that counts the stand-in labeller's own re-asks apart is built, with its tests; all 40 glue test files that name the capture tool or its listing check pass on the real checkout. Its independent review is running, then the pin files; the second composite set's capture block runs again after that.
+
+### Progress, 02:00 UTC (31 December)
+- Measurement capture route: the capture tool's listing check now counts the stand-in labeller's own re-asks apart (reviewed; 2,452 related glue tests pass; every pin file checks). The second composite set's capture block then ran all 22 of its lines: its path 7 capture lists 0 of 387 requests of other rows as unlisted (the one stand-in re-ask counted apart). Two of the six sets' capture blocks are now complete.
