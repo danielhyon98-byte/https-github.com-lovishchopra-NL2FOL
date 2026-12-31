@@ -6595,3 +6595,6 @@ Measured results only.
 
 ### Progress, 12:00 UTC (31 December)
 - Run 2's independent check passed all 16 items, with two minor findings: the checking-tool fault already being fixed, and the over-length reply counts (1 reply over the length limit and 14 close to it, across three sets). A tool fix round covering every form of the first-run reading and the final close step is next, before run 3.
+
+### Progress, 13:00 UTC (31 December)
+- The tool fix round for the first-run reading and the final close step is in progress. Runs 1 and 2 of the measurement stay recorded and checked; run 3 waits for this round to pass.
