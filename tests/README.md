@@ -6563,3 +6563,6 @@ Measured results only.
 
 ### Progress, 02:00 UTC (31 December)
 - Measurement capture route: the capture tool's listing check now counts the stand-in labeller's own re-asks apart (reviewed; 2,452 related glue tests pass; every pin file checks). The second composite set's capture block then ran all 22 of its lines: its path 7 capture lists 0 of 387 requests of other rows as unlisted (the one stand-in re-ask counted apart). Two of the six sets' capture blocks are now complete.
+
+### Progress, 03:00 UTC (31 December)
+- Measurement capture route: all six sets' capture blocks are complete in their runbook form, and the runbook's figures checks pass for every set (48 of 48). Each set's new listing equals its earlier listings where they overlap (0 requests changed in every comparison), and the listings partition exactly: 428 + 2 + 14 = 444, 419 + 26 + 3 = 448, 58, 60, 120 + 2 + 2 = 124 and 211 + 2 = 213 requests. The recording batches are being made: the first set's are written (2, 2 and 14 requests, each capture confirmed unchanged when run again).
