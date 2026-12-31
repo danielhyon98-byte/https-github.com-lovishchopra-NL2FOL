@@ -6604,3 +6604,6 @@ Measured results only.
 
 ### Progress, 15:00 UTC (31 December)
 - The tool fix round for the first-run reading and the final close step has finished its build stages and is in review. Runs 1 and 2 of the measurement stay recorded and checked; run 3 waits for this round to pass.
+
+### Progress, 16:00 UTC (31 December)
+- The tool fix round's review passed one reviewer and failed the other on one major point (the runbook's safety rules did not yet name the new keyed tool) and three minor ones. A short follow-up round with both reviews again comes next. Runs 1 and 2 of the measurement stay recorded and checked.
