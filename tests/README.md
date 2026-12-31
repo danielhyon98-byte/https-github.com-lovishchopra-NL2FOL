@@ -6620,3 +6620,7 @@ Measured results only.
 ### Progress, 20:00 UTC (31 December)
 - Run 3 of the measurement has started: its launch check passed, and its 15 first batches returned 811 replies for 811 requests, read back with 0 re-asks. The 300 requests of the three oversized batches are re-batched into 6 batches of 50, waiting to launch.
 - Correction to the 10:00 and 11:00 notes: run 2's first pass was 811 requests and replies (not 1,011), and run 2 recorded 1,111 first replies (not 1,311) plus 4 retries. The totals were misadded; the recorded material is unaffected.
+
+### Progress, 21:00 UTC (31 December)
+- Run 3 of the measurement is recorded: its 300 re-batched requests returned 300 replies, every reply read back with 0 re-asks and 0 unrecordable, and all 10 rounds of run 3 are written to their record files. Every first-run reading of run 3 holds; the two inputs whose second part was never asked (one in each of two sets) were counted apart as the corrected tools now do.
+- Next: the independent check of run 3, then the replacement readings of the five held rounds and the measurement's close.
