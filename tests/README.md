@@ -6589,3 +6589,6 @@ Measured results only.
 
 ### Progress, 10:00 UTC (31 December)
 - Run 2 of the measurement: all 15 first recording batches ran and returned 1,011 replies for 1,011 requests, and every one was read back with 0 re-asks, 0 misfiled and 0 unrecordable replies. The 300 requests of the three oversized batches are re-batched into 6 batches of 50, waiting to launch.
+
+### Progress, 11:00 UTC (31 December)
+- Run 2 of the measurement is recorded: 1,311 first replies and 4 retries for as many requests, 0 re-asks, every completeness check holding, and all 10 rounds written to their record files. One first-run reading was held under a ruling: a two-part request whose first reply ran over the length limit leaves its second part unused, which the checking tool did not allow for; a tool fix is scheduled before run 3.
