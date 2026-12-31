@@ -6616,3 +6616,7 @@ Measured results only.
 
 ### Progress, 19:00 UTC (31 December)
 - The tool fix for the first-run reading and the final close step passed both reviews after its follow-up round, and 1,327 tests passed on the changed files; it is adopted. Run 3's 18 first-ask batches are prepared (3 oversized ones set aside unlaunched, as in runs 1 and 2); its launches start once its launch check allows.
+
+### Progress, 20:00 UTC (31 December)
+- Run 3 of the measurement has started: its launch check passed, and its 15 first batches returned 811 replies for 811 requests, read back with 0 re-asks. The 300 requests of the three oversized batches are re-batched into 6 batches of 50, waiting to launch.
+- Correction to the 10:00 and 11:00 notes: run 2's first pass was 811 requests and replies (not 1,011), and run 2 recorded 1,111 first replies (not 1,311) plus 4 retries. The totals were misadded; the recorded material is unaffected.
