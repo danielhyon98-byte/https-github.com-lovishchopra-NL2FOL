@@ -6566,3 +6566,6 @@ Measured results only.
 
 ### Progress, 03:00 UTC (31 December)
 - Measurement capture route: all six sets' capture blocks are complete in their runbook form, and the runbook's figures checks pass for every set (48 of 48). Each set's new listing equals its earlier listings where they overlap (0 requests changed in every comparison), and the listings partition exactly: 428 + 2 + 14 = 444, 419 + 26 + 3 = 448, 58, 60, 120 + 2 + 2 = 124 and 211 + 2 = 213 requests. The recording batches are being made: the first set's are written (2, 2 and 14 requests, each capture confirmed unchanged when run again).
+
+### Progress, 04:00 UTC (31 December)
+- Measurement recording, wave 2: all 11 first-ask batches ran in one hour, 113 requests and 113 replies returned, with no launch error. Every extraction came out as expected: 0 re-asks, 0 misfiled, 0 over the cap and 0 unrecordable replies. All 11 chains are bound (2/2/14, 26/52/3, 2/4/2 and 2/4 labels) and every text-alone listing is complete (14, 3 and 2 labelled). Every path-7 replay over the run-1 labels lists 0 missing requests at its first round. The gate copies of all six sets' rounds match the run-1 rounds exactly (19 count comparisons equal, every folder comparison 0 lines). The paths 1-6 replays over the gate copies are under way: the first set's lists 0 missing requests.
