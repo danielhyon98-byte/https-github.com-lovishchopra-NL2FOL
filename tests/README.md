@@ -6627,3 +6627,6 @@ Measured results only.
 
 ### Progress, 22:00 UTC (31 December)
 - The independent check of run 3 stopped at the 7th of its 16 items on an error in its own commands; every item it ran held, including the batch regeneration of 8 of its 10 chains. A full repeat check is ordered for this hour.
+
+### Progress, 23:00 UTC (31 December)
+- The second check of run 3 passed its first 9 of 16 items, including every batch file of the run rebuilt byte for byte, and stopped at the 10th on a wrong folder path in its own instructions; the two folders it should compare match exactly. A third check with the path corrected runs this hour, and the remaining six items already came out clean in a read-only pre-run.
