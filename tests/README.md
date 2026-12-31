@@ -6624,3 +6624,6 @@ Measured results only.
 ### Progress, 21:00 UTC (31 December)
 - Run 3 of the measurement is recorded: its 300 re-batched requests returned 300 replies, every reply read back with 0 re-asks and 0 unrecordable, and all 10 rounds of run 3 are written to their record files. Every first-run reading of run 3 holds; the two inputs whose second part was never asked (one in each of two sets) were counted apart as the corrected tools now do.
 - Next: the independent check of run 3, then the replacement readings of the five held rounds and the measurement's close.
+
+### Progress, 22:00 UTC (31 December)
+- The independent check of run 3 stopped at the 7th of its 16 items on an error in its own commands; every item it ran held, including the batch regeneration of 8 of its 10 chains. A full repeat check is ordered for this hour.
