@@ -6607,3 +6607,6 @@ Measured results only.
 
 ### Progress, 16:00 UTC (31 December)
 - The tool fix round's review passed one reviewer and failed the other on one major point (the runbook's safety rules did not yet name the new keyed tool) and three minor ones. A short follow-up round with both reviews again comes next. Runs 1 and 2 of the measurement stay recorded and checked.
+
+### Progress, 17:00 UTC (31 December)
+- The follow-up tool fix round is running: it brings the runbook's safety rules and reference sections up to date, adds the missing protection tests, and is reviewed again by both reviewers. Runs 1 and 2 of the measurement stay recorded and checked.
