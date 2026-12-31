@@ -6580,3 +6580,6 @@ Measured results only.
 
 ### Progress, 07:00 UTC (31 December)
 - Measurement recording: wave 2 is complete and its review passed all 16 checks. The tools fix that corrects the replay count check for long inputs split into two chunks is being built and reviewed; runs 2 and 3 of the measurement start once it passes and the tools' tests run clean.
+
+### Progress, 08:00 UTC (31 December)
+- The tools fix for the two-chunk count check passed its independent review (verdict pass, no blocking or major finding; 4 minor notes) and is in its last step, the checksum update. The tools' own test run follows, then runs 2 and 3 of the measurement.
