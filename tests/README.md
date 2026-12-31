@@ -6577,3 +6577,6 @@ Measured results only.
 ### Progress, 06:00 UTC (31 December)
 - Measurement recording, wave 2 is complete. Its independent review passed all 16 of its checks: every capture, listing, batch, extraction, label bind, replay, recording record and key scan of the wave was recomputed from the files and matched. The hand-off record for the next stage lists 10 files, all checksums verified, with 211 + 2 labels under the run-1 copy and 211 + 2 + 4 under the gate copy of the dev set.
 - Next: the tools fix that corrects the count check for two-chunk inputs, then runs 2 and 3 of the measurement.
+
+### Progress, 07:00 UTC (31 December)
+- Measurement recording: wave 2 is complete and its review passed all 16 checks. The tools fix that corrects the replay count check for long inputs split into two chunks is being built and reviewed; runs 2 and 3 of the measurement start once it passes and the tools' tests run clean.
