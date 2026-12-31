@@ -6610,3 +6610,6 @@ Measured results only.
 
 ### Progress, 17:00 UTC (31 December)
 - The follow-up tool fix round is running: it brings the runbook's safety rules and reference sections up to date, adds the missing protection tests, and is reviewed again by both reviewers. Runs 1 and 2 of the measurement stay recorded and checked.
+
+### Progress, 18:00 UTC (31 December)
+- The follow-up tool fix round's fixes are made (145 test cases passing in its new test file) and are under their second review. Runs 1 and 2 of the measurement stay recorded and checked; run 3 waits for this round to pass.
