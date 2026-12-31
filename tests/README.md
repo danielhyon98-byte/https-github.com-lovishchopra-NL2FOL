@@ -6613,3 +6613,6 @@ Measured results only.
 
 ### Progress, 18:00 UTC (31 December)
 - The follow-up tool fix round's fixes are made (145 test cases passing in its new test file) and are under their second review. Runs 1 and 2 of the measurement stay recorded and checked; run 3 waits for this round to pass.
+
+### Progress, 19:00 UTC (31 December)
+- The tool fix for the first-run reading and the final close step passed both reviews after its follow-up round, and 1,327 tests passed on the changed files; it is adopted. Run 3's 18 first-ask batches are prepared (3 oversized ones set aside unlaunched, as in runs 1 and 2); its launches start once its launch check allows.
