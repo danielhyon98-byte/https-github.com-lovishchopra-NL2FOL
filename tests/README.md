@@ -6573,3 +6573,7 @@ Measured results only.
 ### Progress, 05:00 UTC (31 December)
 - Measurement recording, wave 2: every replay is finished. The paths 1-6 replays over all six sets' gate copies and the path-7 replays over the gate copies each list 0 missing requests at their first round. The wave's closing step re-ran its 11 extractions from the recorded transcripts and got byte-equal reports, and wrote 18 recording records (113 new labels; 0 over the cap, 0 unrecordable). The run-1 sanity guard holds with 0 unavailable labels in every guarded set.
 - One check failed and is explained: the attempt-0 count check of the path-7 and paths 1-6 replays expected one call per label, but 4 replays ran long inputs split into two chunks (2, 8, 2 and 9 such inputs). A replay of each, run again under the same inputs, reproduced every recorded count and showed each extra call is a second chunk. The check is held for this wave and will be corrected before the next one.
+
+### Progress, 06:00 UTC (31 December)
+- Measurement recording, wave 2 is complete. Its independent review passed all 16 of its checks: every capture, listing, batch, extraction, label bind, replay, recording record and key scan of the wave was recomputed from the files and matched. The hand-off record for the next stage lists 10 files, all checksums verified, with 211 + 2 labels under the run-1 copy and 211 + 2 + 4 under the gate copy of the dev set.
+- Next: the tools fix that corrects the count check for two-chunk inputs, then runs 2 and 3 of the measurement.
