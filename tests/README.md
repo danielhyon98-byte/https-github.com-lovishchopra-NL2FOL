@@ -6592,3 +6592,6 @@ Measured results only.
 
 ### Progress, 11:00 UTC (31 December)
 - Run 2 of the measurement is recorded: 1,311 first replies and 4 retries for as many requests, 0 re-asks, every completeness check holding, and all 10 rounds written to their record files. One first-run reading was held under a ruling: a two-part request whose first reply ran over the length limit leaves its second part unused, which the checking tool did not allow for; a tool fix is scheduled before run 3.
+
+### Progress, 12:00 UTC (31 December)
+- Run 2's independent check passed all 16 items, with two minor findings: the checking-tool fault already being fixed, and the over-length reply counts (1 reply over the length limit and 14 close to it, across three sets). A tool fix round covering every form of the first-run reading and the final close step is next, before run 3.
