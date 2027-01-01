@@ -6651,3 +6651,6 @@ Measured results only.
 
 ### Progress, 05:00 UTC (1 January)
 - The runbook for the last five steps is being written: the outline and shared sections first, then one part per step in parallel, then the join and the build specification. Nothing of those steps runs before the runbook passes its reviews.
+
+### Progress, 06:00 UTC (1 January)
+- The runbook draft for the last five steps is complete (4,813 lines) and its 76 open points are ruled: 70 rulings, with 185 edits to the runbook and 42 to the new tools, and seven flaws that would each have stopped a run removed. The build of the five new tools and their tests is under way.
