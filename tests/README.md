@@ -6675,3 +6675,6 @@ Measured results only.
 
 ### Progress, 13:00 UTC (1 January)
 - Fix round 1 of the last five steps' runbook starts this hour on the fresh usage reading: it makes the first review's 13 confirmed findings (3 blocking) and the four follow-ups already ruled, then the files are re-tested and re-pinned for the second review.
+
+### Progress, 14:00 UTC (1 January)
+- Fix round 1 of the last five steps' runbook is in its second hour: a tools fixer and a runbook fixer make the first review's 13 confirmed findings and four ruled follow-ups in parallel, each blocking fix with a test that fails on the old file; then every test is re-run and the files are re-pinned.
