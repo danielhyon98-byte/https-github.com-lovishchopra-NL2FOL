@@ -6699,3 +6699,6 @@ Measured results only.
 
 ### Progress, 21:00 UTC (1 January)
 - A route for the two new helpers to use the public key without reading it themselves was designed and independently checked, so the older key-safety guards stay unchanged; the repair that puts it in place is running, and the whole test suite runs again after it.
+
+### Progress, 22:00 UTC (1 January)
+- The keyless repair is done: the two new helpers now give the public key only to a committed program, both older key-safety guards pass unchanged, and all 1,135 new test cases pass with 0 failing; the whole test suite runs again now.
