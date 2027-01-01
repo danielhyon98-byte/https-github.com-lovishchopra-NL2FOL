@@ -6633,3 +6633,6 @@ Measured results only.
 
 ### Progress, 00:00 UTC (1 January)
 - Run 3 of the measurement passed its independent check (16 of 16 items) on the third attempt. The five earlier held rounds now pass with the corrected tools, and the measurement's close holds with 0 problems over 40 round records and 46 final reports; its key scan of 214 transcript folders found no key. The close's own check runs this hour.
+
+### Progress, 01:00 UTC (1 January)
+- The independent check of the measurement's close stopped at its 5th of 14 items on an error in its own commands; its first four items, including a full re-run of the close that matched byte for byte, held. A second attempt runs this hour.
