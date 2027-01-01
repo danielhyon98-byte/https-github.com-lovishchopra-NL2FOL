@@ -6636,3 +6636,7 @@ Measured results only.
 
 ### Progress, 01:00 UTC (1 January)
 - The independent check of the measurement's close stopped at its 5th of 14 items on an error in its own commands; its first four items, including a full re-run of the close that matched byte for byte, held. A second attempt runs this hour.
+
+### Progress, 02:00 UTC (1 January)
+- The measurement's recording step is done: its close and the close's independent check passed (14 of 14 items), over 40 round records with 3,865 labels and 0 unrecordable replies; the key scan of 214 transcript folders found no key.
+- Next: the runbooks for the last five steps (the label checks, the adjudication, the measurement, the sealed held-out step and the report), starting with a read-only survey this hour.
