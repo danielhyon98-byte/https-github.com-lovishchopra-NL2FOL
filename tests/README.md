@@ -6702,3 +6702,6 @@ Measured results only.
 
 ### Progress, 22:00 UTC (1 January)
 - The keyless repair is done: the two new helpers now give the public key only to a committed program, both older key-safety guards pass unchanged, and all 1,135 new test cases pass with 0 failing; the whole test suite runs again now.
+
+### Progress, 23:00 UTC (1 January)
+- The second whole-suite run with the last five steps' runbook is past the point where the first run failed, with no failure so far (about two thirds done).
