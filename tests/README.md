@@ -6696,3 +6696,6 @@ Measured results only.
 
 ### Progress, 20:00 UTC (1 January)
 - The whole test suite with the last five steps' runbook ran in 68 minutes: 9,924 passed and 2 failed. Both failures are older key-safety guards, which caught a new helper reading the public key itself; the guards stay unchanged and the helper is being redesigned to read no key, then the suite runs again.
+
+### Progress, 21:00 UTC (1 January)
+- A route for the two new helpers to use the public key without reading it themselves was designed and independently checked, so the older key-safety guards stay unchanged; the repair that puts it in place is running, and the whole test suite runs again after it.
