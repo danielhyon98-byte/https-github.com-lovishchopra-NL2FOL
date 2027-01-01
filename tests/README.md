@@ -6648,3 +6648,6 @@ Measured results only.
 ### Progress, 04:00 UTC (1 January)
 - The design for the last five steps' runbooks is done: five design memos and 77 proposed rulings, adopted with their three open conflicts settled.
 - Next: seven writers draft the runbook this hour (an outline, then one part per step in parallel, then the join and the build specification).
+
+### Progress, 05:00 UTC (1 January)
+- The runbook for the last five steps is being written: the outline and shared sections first, then one part per step in parallel, then the join and the build specification. Nothing of those steps runs before the runbook passes its reviews.
