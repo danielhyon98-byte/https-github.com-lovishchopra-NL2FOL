@@ -6705,3 +6705,6 @@ Measured results only.
 
 ### Progress, 23:00 UTC (1 January)
 - The second whole-suite run with the last five steps' runbook is past the point where the first run failed, with no failure so far (about two thirds done).
+
+### Progress, 00:00 UTC (2 January)
+- The second whole-suite run of the last five steps' runbook passed: 9,950 passed and 0 failed in 68 minutes, so those runbooks are done. The six helper scripts the last steps use were written and independently checked (clean on the first pass); a check of the folder where disputed cases will be judged is running before the measurement's readings are frozen.
