@@ -6663,3 +6663,6 @@ Measured results only.
 
 ### Progress, 09:00 UTC (1 January)
 - The ruled edits to the last five steps' runbook are in their last part: two of the three runbook editors have made 134 edits, and the third editor and the tool builder are finishing; then every test is re-run and the files are pinned before the reviews.
+
+### Progress, 10:00 UTC (1 January)
+- The runbook, tools and tests for the last five steps are built and edited: 187 ruled runbook edits and 34 tool edits made; all 14 new test files pass (1,023 cases, 0 failed) and every older test group still passes. The first independent review starts this hour.
