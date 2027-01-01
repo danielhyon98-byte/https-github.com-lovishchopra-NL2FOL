@@ -6693,3 +6693,6 @@ Measured results only.
 
 ### Progress, 19:00 UTC (1 January)
 - The last five steps' runbook passed its three reviews and three fix rounds: 1,111 new tests pass with 0 failing and the pins check. The whole test suite is running (over half done); its result decides whether the runbook is complete.
+
+### Progress, 20:00 UTC (1 January)
+- The whole test suite with the last five steps' runbook ran in 68 minutes: 9,924 passed and 2 failed. Both failures are older key-safety guards, which caught a new helper reading the public key itself; the guards stay unchanged and the helper is being redesigned to read no key, then the suite runs again.
