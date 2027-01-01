@@ -6684,3 +6684,6 @@ Measured results only.
 
 ### Progress, 16:00 UTC (1 January)
 - The second review of the last five steps' runbook found no blocking problem; its 8 smaller findings (6 distinct) and two ruled follow-ups go to fix round 2, which starts this hour, then a third review over its changes and the whole test suite.
+
+### Progress, 17:00 UTC (1 January)
+- Fix round 2 of the last five steps' runbook is done: the second review's 6 distinct findings and 2 ruled follow-ups are made, 1,094 new tests pass with 0 failing, and the pins check. The third review, over that round's changes only, is running; the whole test suite follows it.
