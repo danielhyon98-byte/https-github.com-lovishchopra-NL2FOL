@@ -6672,3 +6672,6 @@ Measured results only.
 
 ### Progress, 12:00 UTC (1 January)
 - The first independent review of the last five steps' runbook is done: three lenses with a verifier each found 13 points, of which 3 are confirmed as blocking (Class A) and go to the first fix round with the four follow-ups already ruled; every pin and all 1,023 new tests checked clean.
+
+### Progress, 13:00 UTC (1 January)
+- Fix round 1 of the last five steps' runbook starts this hour on the fresh usage reading: it makes the first review's 13 confirmed findings (3 blocking) and the four follow-ups already ruled, then the files are re-tested and re-pinned for the second review.
