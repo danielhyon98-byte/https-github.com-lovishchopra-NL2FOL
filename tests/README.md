@@ -6640,3 +6640,7 @@ Measured results only.
 ### Progress, 02:00 UTC (1 January)
 - The measurement's recording step is done: its close and the close's independent check passed (14 of 14 items), over 40 round records with 3,865 labels and 0 unrecordable replies; the key scan of 214 transcript folders found no key.
 - Next: the runbooks for the last five steps (the label checks, the adjudication, the measurement, the sealed held-out step and the report), starting with a read-only survey this hour.
+
+### Progress, 03:00 UTC (1 January)
+- The read-only survey for the last five steps' runbooks is done: four surveys (149 requirements, 102 machinery points, 92 tool details and the data state) and a completeness check with 3 blocking gaps for the design to settle.
+- Next: the design part (five memos and a consolidating check) starts this hour.
