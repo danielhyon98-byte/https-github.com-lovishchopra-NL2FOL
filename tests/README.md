@@ -6657,3 +6657,6 @@ Measured results only.
 
 ### Progress, 07:00 UTC (1 January)
 - The build of the five new tools and their tests for the last five steps is in its second hour; the 185 runbook edits and 42 tool edits follow it, then the reviews.
+
+### Progress, 08:00 UTC (1 January)
+- The build of the last five steps' tools and tests is done: five new tools and twelve test files, 769 tests passing, every older test group still passing, and the pins checking; the 9 failing tests are runbook and template findings, now being fixed with the 185 ruled runbook edits and 42 tool edits.
