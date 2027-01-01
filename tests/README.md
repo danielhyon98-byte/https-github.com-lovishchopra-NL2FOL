@@ -6690,3 +6690,6 @@ Measured results only.
 
 ### Progress, 18:00 UTC (1 January)
 - The third review of the last five steps' runbook found no blocking problem (two small findings, confirmed); the last fix round makes them, then the whole test suite runs.
+
+### Progress, 19:00 UTC (1 January)
+- The last five steps' runbook passed its three reviews and three fix rounds: 1,111 new tests pass with 0 failing and the pins check. The whole test suite is running (over half done); its result decides whether the runbook is complete.
