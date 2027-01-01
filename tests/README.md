@@ -6669,3 +6669,6 @@ Measured results only.
 
 ### Progress, 11:00 UTC (1 January)
 - The last five steps' runbook, tools and tests wait for their first independent review, which starts on this hour's usage reading: three review lenses (can every step run as written, does it match the plan and the rulings, do the sealed and no-text rules hold), each followed by a verifier that tries to disprove the findings.
+
+### Progress, 12:00 UTC (1 January)
+- The first independent review of the last five steps' runbook is done: three lenses with a verifier each found 13 points, of which 3 are confirmed as blocking (Class A) and go to the first fix round with the four follow-ups already ruled; every pin and all 1,023 new tests checked clean.
