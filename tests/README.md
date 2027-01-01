@@ -6644,3 +6644,7 @@ Measured results only.
 ### Progress, 03:00 UTC (1 January)
 - The read-only survey for the last five steps' runbooks is done: four surveys (149 requirements, 102 machinery points, 92 tool details and the data state) and a completeness check with 3 blocking gaps for the design to settle.
 - Next: the design part (five memos and a consolidating check) starts this hour.
+
+### Progress, 04:00 UTC (1 January)
+- The design for the last five steps' runbooks is done: five design memos and 77 proposed rulings, adopted with their three open conflicts settled.
+- Next: seven writers draft the runbook this hour (an outline, then one part per step in parallel, then the join and the build specification).
