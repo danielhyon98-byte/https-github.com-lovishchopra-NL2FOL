@@ -6630,3 +6630,6 @@ Measured results only.
 
 ### Progress, 23:00 UTC (31 December)
 - The second check of run 3 passed its first 9 of 16 items, including every batch file of the run rebuilt byte for byte, and stopped at the 10th on a wrong folder path in its own instructions; the two folders it should compare match exactly. A third check with the path corrected runs this hour, and the remaining six items already came out clean in a read-only pre-run.
+
+### Progress, 00:00 UTC (1 January)
+- Run 3 of the measurement passed its independent check (16 of 16 items) on the third attempt. The five earlier held rounds now pass with the corrected tools, and the measurement's close holds with 0 problems over 40 round records and 46 final reports; its key scan of 214 transcript folders found no key. The close's own check runs this hour.
