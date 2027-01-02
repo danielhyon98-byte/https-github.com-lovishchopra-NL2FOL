@@ -6708,3 +6708,6 @@ Measured results only.
 
 ### Progress, 00:00 UTC (2 January)
 - The second whole-suite run of the last five steps' runbook passed: 9,950 passed and 0 failed in 68 minutes, so those runbooks are done. The six helper scripts the last steps use were written and independently checked (clean on the first pass); a check of the folder where disputed cases will be judged is running before the measurement's readings are frozen.
+
+### Progress, 01:00 UTC (2 January)
+- The check of the folder where disputed cases will be judged found two gaps in the backup's safety check before any data exists there: one would have left the tools out of every hourly backup, the other left some judge replies unscanned. The first is being fixed in the checker with tests; the second is closed by one added record line; reviews and a gate follow.
