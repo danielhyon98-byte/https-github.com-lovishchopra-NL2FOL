@@ -6753,3 +6753,6 @@ Measured results only.
 
 ### Progress, 15:00 UTC (2 January)
 - The merge repair is integrated: every test file of the S11 to S15 tools passes (1,228 cases), every older group run passes, all 16 planted defects are caught and the pin files check (34, 19, 15 and 503 lines). The whole test suite is running again after it (about 53% of its cases so far, no failure printed); then the tool manifest is rebuilt and the gate figures are computed with the new per-family rule.
+
+### Progress, 16:00 UTC (2 January)
+- The whole test suite passed after the merge repair (10,043 passed, 1 expected failure), the tool manifest was rebuilt (379 files, all checking), and the gate figures passed with the new per-family rule: 1 combinator row set apart with its id (withheld on paths 1 to 6, released on path 7, by their different label requests), 0 other disagreements, the per-family check equal (35 named and 35 withheld; 33 and 33), and every other figure as stated (421 rows, 208 skipped by the reader, denominators 213, 2 and 204, 0 unrecorded, missing or off their paths). The two spy runs start now.
