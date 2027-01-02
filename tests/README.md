@@ -6726,3 +6726,6 @@ Measured results only.
 
 ### Progress, 06:00 UTC (2 January)
 - All 33 harness runs with the recorded labels passed and were compared with the baseline: every difference (7) is one the recorded label names, none unavailable, unexplained or delivered. The parity check then stopped the verification step: the 217 genuine rows pair and agree in every run, but the adversarial round's 19 rows (20 expected) found no matching record. A read-only diagnosis runs before anything continues.
+
+### Progress, 07:00 UTC (2 January)
+- The parity stop is diagnosed and the cause confirmed by an independent check: in the adversarial round, 23 answer files share 4 task names, so each (round, task, kind) key holds 4 to 6 result records and the check's exactly-one rule paired none of the 19 rows. 19 rows is the correct count (20 labels, 19 requests; the 20th answer was over the size limit and never asked). The data agree in all three runs. Next: a repair of the check with new tests, the whole suite, then the check again.
