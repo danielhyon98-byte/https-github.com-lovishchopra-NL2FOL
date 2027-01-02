@@ -6717,3 +6717,6 @@ Measured results only.
 
 ### Progress, 03:00 UTC (2 January)
 - The backup's fixed safety check passed its gate and is in use; the measurement's readings and the owner's open questions are frozen at their recorded defaults; the verification step's preflight passed every check (73 input files and 379 tool files hashed), and its first harness runs start now.
+
+### Progress, 04:00 UTC (2 January)
+- The verification step's baseline passed: all 11 rounds ran with the plain labeller (13 to 303 seconds each, no problems), and their line equals the pinned one exactly (r1 30/30, r1-adv 150/151, r2 to r6 46/46, r7 177/177, c1 203/203, c2 188/188, c3 164/176). The 33 runs with the recorded labels start now.
