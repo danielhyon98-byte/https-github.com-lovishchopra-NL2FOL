@@ -6723,3 +6723,6 @@ Measured results only.
 
 ### Progress, 05:00 UTC (2 January)
 - 21 of the 33 harness runs with the recorded labels are done and compared with the faithful baseline: every run exited cleanly with no problems, and every difference (4 in all) is one the recorded label names; no label was unavailable, nothing was unexplained and nothing was delivered. The last 12 runs start now.
+
+### Progress, 06:00 UTC (2 January)
+- All 33 harness runs with the recorded labels passed and were compared with the baseline: every difference (7) is one the recorded label names, none unavailable, unexplained or delivered. The parity check then stopped the verification step: the 217 genuine rows pair and agree in every run, but the adversarial round's 19 rows (20 expected) found no matching record. A read-only diagnosis runs before anything continues.
