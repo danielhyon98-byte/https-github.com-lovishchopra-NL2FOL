@@ -6729,3 +6729,6 @@ Measured results only.
 
 ### Progress, 07:00 UTC (2 January)
 - The parity stop is diagnosed and the cause confirmed by an independent check: in the adversarial round, 23 answer files share 4 task names, so each (round, task, kind) key holds 4 to 6 result records and the check's exactly-one rule paired none of the 19 rows. 19 rows is the correct count (20 labels, 19 requests; the 20th answer was over the size limit and never asked). The data agree in all three runs. Next: a repair of the check with new tests, the whole suite, then the check again.
+
+### Progress, 08:00 UTC (2 January)
+- The repair of the parity check is in its last step. The check now pairs a row by (round, task, kind) when one record holds the key, and otherwise by the task the row's request came from, never using a record twice; the one over-size answer with no row is counted apart, pinned at exactly 1. Its file gained 9 tests (130 pass); 13 of the 14 selected tests fail on the old code, and two planted defects are caught. The final check's figures now read 19 adversarial rows. The whole suite and the check itself run next.
