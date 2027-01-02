@@ -6750,3 +6750,6 @@ Measured results only.
 
 ### Progress, 14:00 UTC (2 January)
 - The merge repair's integrator is finishing: every test file of the S11 to S15 tools ran clean before the map step (the runbook tests 671, the S11 tool 159, the S12 and S13 tools 158, the S14 and S15 tools 223). Of 16 planted defects, 3 first survived; new cases were added and all 16 are now caught. The test map and the pin files are being brought up to date; then the whole suite runs again.
+
+### Progress, 15:00 UTC (2 January)
+- The merge repair is integrated: every test file of the S11 to S15 tools passes (1,228 cases), every older group run passes, all 16 planted defects are caught and the pin files check (34, 19, 15 and 503 lines). The whole test suite is running again after it (about 53% of its cases so far, no failure printed); then the tool manifest is rebuilt and the gate figures are computed with the new per-family rule.
