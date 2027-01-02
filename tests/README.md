@@ -6735,3 +6735,6 @@ Measured results only.
 
 ### Progress, 09:00 UTC (2 January)
 - The parity check's repair is finished and integrated: every test file of the S11 to S15 tools passes (1,163 cases), every older group run passes, and the pin files check (34, 19, 15 and 503 lines). Only the parity function and the module's description changed in the S11 tool. The whole test suite is running again (about 70 minutes); then the tool manifest is rebuilt and the parity check runs again.
+
+### Progress, 10:00 UTC (2 January)
+- The whole test suite is running again after the parity repair, past three quarters of its cases so far with no failure printed. When it passes, the tool manifest is rebuilt, the stopped parity record is moved aside with its checksums, and the parity check runs again against the corrected figures (per run: 217 genuine and 19 adversarial rows paired and agreeing, the one over-size answer counted apart).
