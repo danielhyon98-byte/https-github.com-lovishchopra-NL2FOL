@@ -6732,3 +6732,6 @@ Measured results only.
 
 ### Progress, 08:00 UTC (2 January)
 - The repair of the parity check is in its last step. The check now pairs a row by (round, task, kind) when one record holds the key, and otherwise by the task the row's request came from, never using a record twice; the one over-size answer with no row is counted apart, pinned at exactly 1. Its file gained 9 tests (130 pass); 13 of the 14 selected tests fail on the old code, and two planted defects are caught. The final check's figures now read 19 adversarial rows. The whole suite and the check itself run next.
+
+### Progress, 09:00 UTC (2 January)
+- The parity check's repair is finished and integrated: every test file of the S11 to S15 tools passes (1,163 cases), every older group run passes, and the pin files check (34, 19, 15 and 503 lines). Only the parity function and the module's description changed in the S11 tool. The whole test suite is running again (about 70 minutes); then the tool manifest is rebuilt and the parity check runs again.
