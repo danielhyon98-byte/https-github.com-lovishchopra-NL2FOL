@@ -6711,3 +6711,6 @@ Measured results only.
 
 ### Progress, 01:00 UTC (2 January)
 - The check of the folder where disputed cases will be judged found two gaps in the backup's safety check before any data exists there: one would have left the tools out of every hourly backup, the other left some judge replies unscanned. The first is being fixed in the checker with tests; the second is closed by one added record line; reviews and a gate follow.
+
+### Progress, 02:00 UTC (2 January)
+- The judging-folder check of the backup's safety check is in its review stage after a fix round; the readings freeze and the next step start when it closes. The 01:00 upload to the owner's repository was refused by GitHub (403) and nothing was pushed there; it is tried once more at 02:00 by the usual route.
