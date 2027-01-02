@@ -6747,3 +6747,6 @@ Measured results only.
 
 ### Progress, 13:00 UTC (2 January)
 - The glue repair for the gate merge is in its last step. The S11 figures step now sets apart, with their ids, combinator rows that one path family withholds and the other allows, and checks per family that the labels which named something equal the rows withheld; the S13 merges get the same rule through a new step. The fixers' test files pass (S11 tool 159 cases, S13 tool 57, the runbook tests 647), and the new cases fail on the old code as they should. The integrator's full run of these tests and the re-pinning are running.
+
+### Progress, 14:00 UTC (2 January)
+- The merge repair's integrator is finishing: every test file of the S11 to S15 tools ran clean before the map step (the runbook tests 671, the S11 tool 159, the S12 and S13 tools 158, the S14 and S15 tools 223). Of 16 planted defects, 3 first survived; new cases were added and all 16 are now caught. The test map and the pin files are being brought up to date; then the whole suite runs again.
