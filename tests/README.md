@@ -6738,3 +6738,6 @@ Measured results only.
 
 ### Progress, 10:00 UTC (2 January)
 - The whole test suite is running again after the parity repair, past three quarters of its cases so far with no failure printed. When it passes, the tool manifest is rebuilt, the stopped parity record is moved aside with its checksums, and the parity check runs again against the corrected figures (per run: 217 genuine and 19 adversarial rows paired and agreeing, the one over-size answer counted apart).
+
+### Progress, 11:00 UTC (2 January)
+- The whole test suite passed after the parity repair (9,978 passed, 1 expected failure), the tool manifest was rebuilt (379 files, all checking), and the parity check passed on its re-run in all three runs: 236 rows paired and agreeing each (217 genuine by their key, 19 adversarial by the task their request came from), 0 mismatches, 0 unpaired rows or records, the one over-size answer counted apart. The criterion 7 counts and both capture replays over the gate root passed (0 requests missing). The two gate runs come next.
