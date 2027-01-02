@@ -6714,3 +6714,6 @@ Measured results only.
 
 ### Progress, 02:00 UTC (2 January)
 - The judging-folder check of the backup's safety check is in its review stage after a fix round; the readings freeze and the next step start when it closes. The 01:00 upload to the owner's repository was refused by GitHub (403) and nothing was pushed there; it is tried once more at 02:00 by the usual route.
+
+### Progress, 03:00 UTC (2 January)
+- The backup's fixed safety check passed its gate and is in use; the measurement's readings and the owner's open questions are frozen at their recorded defaults; the verification step's preflight passed every check (73 input files and 379 tool files hashed), and its first harness runs start now.
