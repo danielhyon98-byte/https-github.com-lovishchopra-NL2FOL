@@ -6720,3 +6720,6 @@ Measured results only.
 
 ### Progress, 04:00 UTC (2 January)
 - The verification step's baseline passed: all 11 rounds ran with the plain labeller (13 to 303 seconds each, no problems), and their line equals the pinned one exactly (r1 30/30, r1-adv 150/151, r2 to r6 46/46, r7 177/177, c1 203/203, c2 188/188, c3 164/176). The 33 runs with the recorded labels start now.
+
+### Progress, 05:00 UTC (2 January)
+- 21 of the 33 harness runs with the recorded labels are done and compared with the faithful baseline: every run exited cleanly with no problems, and every difference (4 in all) is one the recorded label names; no label was unavailable, nothing was unexplained and nothing was delivered. The last 12 runs start now.
